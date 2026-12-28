@@ -70,7 +70,7 @@ columns    = 1;
 rows       = 8;
 col_gap    = 2;               // gap between box columns
 notch_depth = 9;              // back-notch depth into the board thickness; the pane's nailing land is this wide
-slit_depth  = 4;              // slit depth into the board thickness; beyond the lid overlap it is the box's lateral play and the bearing strip
+slit_depth  = 9;              // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
 top_gap    = 25;              // clearance band between the topmost slit and the top board; the hanger plate lives here
 
 /* Material and tooling */
@@ -152,6 +152,12 @@ assert(slit_depth >= lid_overlap + 1.5,
     str("slit_depth (", slit_depth, ") must exceed the lid overlap (",
         lid_overlap, ") by at least 1.5 — the bearing strip under the",
         " shoulder; deepen the slit or narrow the opening (base_side_clear)"));
+assert(slit_depth >= lid_overlap + base_side_clear,
+    str("slit_depth (", slit_depth, ") must keep the grooves looser than",
+        " the base (lid overlap ", lid_overlap, " + base_side_clear ",
+        base_side_clear, ") — otherwise the grooves bind first and the",
+        " tilt entry over-constrains; grow slit_depth or shrink",
+        " base_side_clear"));
 assert(slit_depth <= notch_depth,
     str("slit_depth (", slit_depth, ") must not exceed notch_depth (",
         notch_depth, ") — the slits merge into the back notch;",
@@ -190,8 +196,9 @@ assert(part == "all" || part == "side" || part == "bottom" || part == "top"
 echo(str("carcass: ", inner_w + 2 * wood, " wide x ", depth, " deep x ",
     side_h, " high (", columns, " column(s) x ", rows, " rows)"));
 echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep (lateral play ",
-    slit_depth - lid_overlap, "), ", pitch, " mm pitch, first cheek at Z = ",
-    cheek_1, "; lid rims overlap the grooves by ", lid_overlap));
+    min(base_side_clear, slit_depth - lid_overlap), "), ", pitch,
+    " mm pitch, first cheek at Z = ", cheek_1,
+    "; lid rims overlap the grooves by ", lid_overlap));
 echo(str("back notch: ", notch_depth, " deep x ", notch_width,
     " wide; side boards stopped at Z = ", notch_stop,
     " (full-thickness rear band above carries the hanger plate)"));

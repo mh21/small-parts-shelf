@@ -66,10 +66,13 @@ identical.
   no end blocks. Row *k*'s bottom cheek sits at `cheek_1 + (k − 1) ×
   pitch`, where the first cheek clears the bottom board by the hanging
   base; the lid's shoulder rides the cheek, the rim overlapping the
-  groove by `lid_overlap` — the rest of the slit's depth is the box's
-  lateral play and the bearing strip. Setting `slit_depth` equal to
-  `notch_depth` gives one router plunge setting for every groove, at the
-  cost of that play. The slit height exceeds the bit diameter:
+  groove by `lid_overlap`. The box's lateral play is the tighter of the
+  base's clearance (`base_side_clear`) and the groove clearance
+  (`slit_depth − lid_overlap`) — groove depth costs no play while the
+  grooves stay looser than the base. `slit_depth` defaults to
+  `notch_depth`: one router plunge setting for every groove and a
+  seamless slit-to-notch floor at the merge; diverge only for a reason,
+  such as minimal routing. The slit height exceeds the bit diameter:
   route each slit in two stacked passes against a guide rail, offset by
   roughly `slit_h − bit_d` so the passes overlap; the lower pass's floor
   is the finished bearing cheek.
@@ -138,7 +141,7 @@ parameter block — replace the measured ones before cutting wood.
 | `plywood` | Back pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
 | `notch_depth` | Back-notch depth into the board thickness; the pane's nailing land is this wide | choose |
-| `slit_depth` | Slit depth into the board thickness; beyond the lid overlap it is the box's lateral play and the bearing strip | choose |
+| `slit_depth` | Groove depth into the board thickness; equals `notch_depth` by default — one plunge setting for every groove | choose |
 | `vert_clear` | Vertical gap above each box's lid, under the next box's hanging base | tune |
 | `front_recess` | Box front sits this far behind the carcass front | tune |
 | `base_side_clear` | Play between each box's hanging base and the sides' inner faces, per side | tune |
