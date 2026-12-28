@@ -10,7 +10,7 @@
 // nothing sits below or between boxes. Boxes enter by tilt: hook the lid
 // rim into the slit mouth at the front, flatten, push home; reverse to
 // remove. A plywood pane closes the rear, stops the boxes and
-// stiffens the carcass: seated in half-thickness back notches up to
+// stiffens the carcass: seated in back notches up to
 // notch_stop, riding between the side boards' inner faces above (stepped
 // in width there), and slid in from behind — through the groove mouths
 // at the rear edge — once the top board is on.
@@ -69,7 +69,8 @@ step       = 2.5;             // how much narrower the lower section is, per sid
 columns    = 1;
 rows       = 8;
 col_gap    = 2;               // gap between box columns
-notch_width = 12;             // back notch removes this strip from the back edge; cut by a rail-offset pass, bit_d only sets the tool
+notch_depth = 9;              // back-notch depth into the board thickness; the pane's nailing land is this wide
+slit_depth  = 4;              // slit depth into the board thickness; beyond the lid overlap it is the box's lateral play and the bearing strip
 top_gap    = 25;              // clearance band between the topmost slit and the top board; the hanger plate lives here
 
 /* Material and tooling */
@@ -85,6 +86,7 @@ slit_top_clear = 1.5;         // play above the lid section inside its slit
 base_hang_clear = 2;          // the first slit's cheek clears the bottom board by the hanging base plus this
 pane_side_clear = 0.5;        // pane side play, per side: lower edges stop short of the groove floors, upper section clears the sides
 pane_step_clear = 2;          // pane step sits this far below the groove stop line, measured at the pane's front-face plane
+notch_width_clear = 2;        // back-notch width beyond the pane thickness: the pane seats near-flush, easier to nail from behind
 
 /* Toggles */
 wall_mount = true;            // keyhole-plate wall-mount documentation
@@ -127,8 +129,7 @@ base_w      = box.x - 2 * step;     // the box's narrow lower section
 inner_w     = columns * base_w + (columns - 1) * col_gap + 2 * base_side_clear;
 lid_overlap = (columns * box.x + (columns - 1) * col_gap - inner_w) / 2;  // lid rims overlap the grooves
 slit_h      = box.z - lower_h + slit_top_clear;  // slit houses the lid section
-slit_depth  = step + 4;             // slit depth: the lid rim clears the step with margin
-notch_depth = wood / 2;             // back notch depth: half the stock
+notch_width = plywood + notch_width_clear;  // back notch width: seats the pane near-flush
 pitch       = box.z + vert_clear;   // vertical level pitch
 cheek_1     = wood + lower_h + base_hang_clear;  // first slit's cheek: clears the bottom board by the hanging base
 side_h      = wood + (cheek_1 - wood) + (rows - 1) * pitch
@@ -147,11 +148,20 @@ assert(base_w < inner_w && inner_w < columns * box.x + (columns - 1) * col_gap,
         ") and the lid span"));
 assert(slit_h < pitch,
     str("slit_h (", slit_h, ") must be below the level pitch (", pitch, ")"));
-assert(lid_overlap < slit_depth,
-    str("lid_overlap (", lid_overlap, ") must stay under slit_depth (",
-        slit_depth, ") so a bearing strip remains under the lid's shoulder"));
-assert(slit_depth < notch_depth,
-    str("slit_depth (", slit_depth, ") must be below notch_depth (", notch_depth, ")"));
+assert(slit_depth >= lid_overlap + 1.5,
+    str("slit_depth (", slit_depth, ") must exceed the lid overlap (",
+        lid_overlap, ") by at least 1.5 — the bearing strip under the",
+        " shoulder; deepen the slit or narrow the opening (base_side_clear)"));
+assert(slit_depth <= notch_depth,
+    str("slit_depth (", slit_depth, ") must not exceed notch_depth (",
+        notch_depth, ") — the slits merge into the back notch;",
+        " equal depths give one plunge setting for every groove"));
+assert(notch_depth >= 5,
+    str("notch_depth (", notch_depth,
+        ") must give the pane a nailing land at least 5 wide"));
+assert(wood - notch_depth >= 5,
+    str("the rear rim (", wood - notch_depth,
+        " thick) must stay sound — shrink notch_depth or use thicker stock"));
 assert(notch_stop >= cheek_1 + (rows - 1) * pitch + slit_h + 2,
     str("notch_stop (", notch_stop, ") must clear the top slit's ceiling (",
         cheek_1 + (rows - 1) * pitch + slit_h,
@@ -179,9 +189,9 @@ assert(part == "all" || part == "side" || part == "bottom" || part == "top"
 /* Cut list and wall-mount positions — echoed on every render */
 echo(str("carcass: ", inner_w + 2 * wood, " wide x ", depth, " deep x ",
     side_h, " high (", columns, " column(s) x ", rows, " rows)"));
-echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep, ", pitch,
-    " mm pitch, first cheek at Z = ", cheek_1,
-    "; lid rims overlap the grooves by ", lid_overlap));
+echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep (lateral play ",
+    slit_depth - lid_overlap, "), ", pitch, " mm pitch, first cheek at Z = ",
+    cheek_1, "; lid rims overlap the grooves by ", lid_overlap));
 echo(str("back notch: ", notch_depth, " deep x ", notch_width,
     " wide; side boards stopped at Z = ", notch_stop,
     " (full-thickness rear band above carries the hanger plate)"));
@@ -192,11 +202,12 @@ echo(str("back pane: ", inner_w + 2 * (notch_depth - pane_side_clear),
     " above, step ", pane_step - pane_bottom, " from the bottom edge, ",
     pane_top - pane_bottom, " tall, ", plywood, " thick"));
 echo(str("routing, side board (x2): back notch — 1 rail-offset pass removing exactly ",
-    notch_width, ", half stock deep, against a stop block at notch_stop; slits — ",
-    2 * rows, " passes (2 per row, offset ~", slit_h - bit_d,
-    "), rail-guided, full depth"));
+    notch_width, " wide by ", notch_depth,
+    " deep, against a stop block at notch_stop; slits — ",
+    2 * rows, " passes (2 per row, offset ~", slit_h - bit_d, "), each ",
+    slit_depth, " deep, rail-guided, full depth"));
 echo(str("routing, bottom + top boards (identical pieces): back notch — 1 rail-offset pass each, removing exactly ",
-    notch_width, ", edge to edge"));
+    notch_width, " wide by ", notch_depth, ", edge to edge"));
 echo("routing, pane: circular saw — rip to the wide lower width, crosscut to overall height (the precision edges); jigsaw — the two step corners, just outside the line (clearance only, no routing)");
 echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass centerline (spacing ",
     inner_w + wood, "), keyhole centers z = ", keyhole_z,
@@ -236,7 +247,7 @@ module side_board() {
     difference() {
         cube([wood, depth, side_h]);
 
-        // Back notch: half the stock deep, notch_width wide, cut into the
+        // Back notch: notch_depth deep, notch_width wide, cut into the
         // inner face at the back edge (open at the back), stopped at
         // notch_stop — just below the hanger plate, so the rear edge above
         // it keeps its full thickness and carries the plate. One
