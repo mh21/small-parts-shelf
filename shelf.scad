@@ -311,7 +311,7 @@ module back_pane() {
    and rendered PNGs. Headless text rendering needs a system font; when
    none is available openscad warns and draws nothing — disable with
    show_labels. */
-module panel_label(txt) {
+module panel_label(txt, valign = "baseline") {
     color("DimGray")
         linear_extrude(height = 2)
             text(txt, size = 48, halign = "center", valign = "baseline");
@@ -351,8 +351,8 @@ module all_boards() {
         translate([inner_w / 2, depth + 15, 0]) panel_label("bottom");
         translate([right_x + side_h / 2, depth + 15, 0]) panel_label("side");
         translate([top_x + inner_w / 2, depth + 15, 0]) panel_label("top");
-        translate([inner_w + notch_depth + 55, -net_gap - pane_h / 2, 0])
-            panel_label("pane");
+        translate([inner_w / 2, -(net_gap + pane_h) - 15, 0])
+            panel_label("pane", valign = "top");
     }
 }
 
