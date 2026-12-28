@@ -134,7 +134,7 @@ cheek_1     = wood + lower_h + base_hang_clear;  // first slit's cheek: clears t
 side_h      = wood + (cheek_1 - wood) + (rows - 1) * pitch
               + (box.z - lower_h) + top_gap + wood;
 depth       = notch_width + box.y + front_recess;
-plate_x     = wood / 2;                  // plate center across the rear edge thickness
+plate_x     = wood - plate_w / 2;        // plate center: flush against the outer face, so its screws clear the scalloped notch end
 keyhole_z   = side_h - plate_z;          // keyhole center height on the side board
 notch_stop  = keyhole_z - plate_len / 2 - band_clear;  // notch stops just below the plate; the band above carries it
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
@@ -187,6 +187,11 @@ assert(keyhole_z + plate_len / 2 <= side_h - 5,
         ") — grow top_gap, raise the plate, or use a shorter plate"));
 assert(plate_w <= wood,
     str("plate_w (", plate_w, ") must fit the full stock thickness (", wood, ")"));
+assert(plate_x - plate_screw_d / 2 >= notch_depth,
+    str("the plate's fastening screws (inner edge ", plate_x - plate_screw_d / 2,
+        ") must clear the notch's depth range (", notch_depth,
+        ") — the scalloped stopped end tapers through it; use a narrower",
+        " plate or smaller screws, or square the stopped end with a chisel"));
 assert(pane_top > pane_step && pane_step > pane_bottom,
     str("pane heights out of order: bottom ", pane_bottom, ", step ",
         pane_step, ", top ", pane_top));
@@ -223,14 +228,15 @@ echo(str("routing, bottom + top boards (identical pieces): back notch — 1 rail
     notch_width, " wide by ", notch_depth, ", edge to edge"));
 echo("routing, pane: circular saw — rip to the wide lower width, crosscut to overall height (the precision edges); jigsaw — the two step corners, just outside the line (clearance only, no routing)");
 echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass centerline (spacing ",
-    inner_w + wood, "), keyhole centers z = ", keyhole_z,
+    inner_w + 2 * plate_x, "), keyhole centers z = ", keyhole_z,
     " above the bottom edge; heads settle ", keyhole_drop, " lower"));
 
 /* Keyhole hanger plate (Schrankaufhänger mit Schlüssellochung), picture-
    frame style, drawn in the side board's frame on the rear edge: the plate
    lies flat on the full-thickness band above notch_stop (the stopped back
-   notch keeps the rear edge's full stock there), centered across the
-   thickness, its plane parallel to the wall, long axis vertical, round
+   notch keeps the rear edge's full stock there), flush against the outer
+   face so its fastening screws clear the notch's rounded end by
+   construction, its plane parallel to the wall, long axis vertical, round
    keyhole entry on top with the slot below. Placeholder geometry —
    substitute the real plate's measurements. */
 module hanger_plate() {

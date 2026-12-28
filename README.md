@@ -185,11 +185,12 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
 
 - The side boards' back notch stops just below the plate — the band above
   the stop is sized by the plate placement. The plate screws flat onto
-  that band, centered across the thickness — a full-width landing with
-  solid long grain behind both fastening screws. The stopped end comes
-  out bit-rounded in the real cut: bias the plate toward the outer face,
-  or square the end with a chisel, if the plate's lower fastening screw
-  would land near the stop.
+  that band, flush against the outer face: its fastening screws then land
+  entirely in the outer solid half, clear of the notch's rounded end by
+  construction. Centering the plate across the thickness would graze the
+  lower screw on the scallop — the model asserts the clearance; a plate
+  too wide for it needs a narrower plate, smaller screws, or the stopped
+  end squared with a chisel.
 - The keyhole center sits `plate_z` below the top edge, in the
   full-thickness band above the topmost slit, round entry up and the slot
   below.
