@@ -20,7 +20,8 @@
 // -D 'part="..."'). The default "all" lays out every board side by side
 // for orientation; the individual values render one part cleanly for
 // inspection and PNG/SVG export:
-//   "all"    side board + bottom board + top board, side by side
+//   "all"    the carcass unfolded paper-box-style into one flat strip:
+//            side, bottom, side, top — every routed face up
 //   "side"   one side board — routed on the inner face; one drawing serves
 //            both sides, the second board is simply flipped in use
 //   "bottom" bottom board — spans between the sides, back notch on its
@@ -67,6 +68,7 @@ wall_mount = true;            // keyhole-plate wall-mount documentation
 anti_tip   = false;           // lower wall-screw through-hole in the bottom board
 show_dowels = true;           // dowel-hole documentation
 show_screws = true;           // screw through-hole documentation
+show_labels = true;           // panel labels in the "all" net view
 
 /* Keyhole hanger plate — placeholder dims, replace with measured values */
 plate_len  = 30;   // plate length, vertical on the rear edge
@@ -81,6 +83,7 @@ plate_screw_dz = 13;  // screw offset above/below the keyhole center
 
 /* Part selector: "all", "side", "bottom" or "top" */
 part = "all";
+net_gap = 25;                // "all" net view: presentation gap between adjacent boards
 
 $fn = 32;
 
@@ -251,21 +254,49 @@ module deck_board(is_top) {
     }
 }
 
-/* Presentation layout ("all"): every board side by side, row along +X,
-   back edges on the y = 0 plane, routed faces toward +Y and +Z. The top
-   board is shown flipped — inner face up like the bottom board — because
-   the two deck pieces are identical; each is flipped as needed at
-   assembly. */
+/* Flat label for the "all" net view: thin extruded text lying in the net
+   plane, in the empty space just beyond a panel's front edge, in a
+   contrasting color so it pops against the wood-toned geometry in preview
+   and rendered PNGs. Headless text rendering needs a system font; when
+   none is available openscad warns and draws nothing — disable with
+   show_labels. */
+module panel_label(txt) {
+    color("DimGray")
+        linear_extrude(height = 2)
+            text(txt, size = 48, halign = "center", valign = "baseline");
+}
+
+/* Presentation layout ("all"): the carcass unfolded paper-box-style into
+   one flat strip — side, bottom, side, top — in ring order, with a small
+   presentation gap (net_gap) between adjacent boards. Every panel lies one
+   stock thickness deep in Z with its routed face up and its back edge on
+   the common y = 0 line, so a single view shows the full cut set. The
+   left side panel hinges at the bottom board's left end, the right side
+   panel at its right end, and the top board unfolds from the right side
+   board's far (top) edge, flipped inner-face-up because the two deck
+   pieces are identical. The back pane (a later module) will lie flat
+   behind the strip: hinged at the bottom board's back edge — net_gap
+   behind it — extending in -Y, front face up. */
 module all_boards() {
-    gap = 90;
-    translate([0, 18, 0])
-        rotate([0, 0, -90])
+    right_x = inner_w + net_gap;            // right side panel, near edge
+    top_x = inner_w + side_h + 2 * net_gap; // top panel, near edge
+    translate([-net_gap, 0, wood])
+        mirror([1, 0, 0])
+            rotate([0, 90, 0])
+                side_board();
+    deck_board(false);
+    translate([right_x, 0, wood])
+        rotate([0, 90, 0])
             side_board();
-    translate([depth + gap, 0, 0])
-        deck_board(false);
-    translate([depth + gap + inner_w + gap + inner_w, 0, wood])
+    translate([top_x + inner_w, 0, wood])
         rotate([0, 180, 0])
             deck_board(true);
+    if (show_labels) {
+        translate([-net_gap - side_h / 2, depth + 15, 0]) panel_label("side");
+        translate([inner_w / 2, depth + 15, 0]) panel_label("bottom");
+        translate([right_x + side_h / 2, depth + 15, 0]) panel_label("side");
+        translate([top_x + inner_w / 2, depth + 15, 0]) panel_label("top");
+    }
 }
 
 if (part == "all")
