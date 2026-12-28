@@ -42,7 +42,9 @@
 //
 // The joinery holes, the keyhole hanger plate and the anti-tip hole are
 // documentation of drilling and hardware positions, toggleable so the pure
-// routed part can be rendered.
+// routed part can be rendered. Flat material colors (wood-tone boards,
+// ply-tone pane, metal plates, placeholder boxes) are hints for the
+// preview renders; CGAL --render and STL export ignore them.
 //
 // Every measured value below is a placeholder to be replaced with real
 // measurements of your boxes, stock, bit and hanger plates before cutting.
@@ -173,6 +175,7 @@ echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass cente
    keyhole entry on top with the slot below. Placeholder geometry —
    substitute the real plate's measurements. */
 module hanger_plate() {
+    color("Silver")
     difference() {
         translate([plate_x - plate_w / 2, -plate_t, keyhole_z - plate_len / 2])
             cube([plate_w, plate_t, plate_len]);
@@ -194,6 +197,7 @@ module hanger_plate() {
 /* Side board: one drawing serves both sides — the second board is flipped
    in use, so no mirrored geometry is needed. */
 module side_board() {
+    color("Peru")
     difference() {
         cube([wood, depth, side_h]);
 
@@ -248,6 +252,7 @@ module side_board() {
    structural — no box touches it. The back notch is cut into the inner
    face: the bottom board's top face, the top board's bottom face. */
 module deck_board(is_top) {
+    color("Peru")
     difference() {
         cube([inner_w, depth, wood]);
 
@@ -290,6 +295,7 @@ module deck_board(is_top) {
    (the Z = plywood face is the front, toward the boxes). */
 module back_pane() {
     lower_w = inner_w + 2 * notch_depth;
+    color("BurlyWood")
     linear_extrude(height = plywood)
         polygon([[0, 0], [lower_w, 0], [lower_w, pane_step - pane_bottom],
                  [lower_w - notch_depth, pane_step - pane_bottom],
