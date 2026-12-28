@@ -151,7 +151,7 @@ parameter block — replace the measured ones before cutting wood.
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `plywood` | Back pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
-| `notch_depth` | Back-notch depth into the board thickness; the pane's nailing land is this wide | choose |
+| `notch_depth` | Back-notch depth into the board thickness; the pane's nailing land is this wide — bounded from the plate side, whose fastening screws need clearance past the scallop's depth range | choose |
 | `slit_depth` | Groove depth into the board thickness; equals `notch_depth` by default — one plunge setting for every groove | choose |
 | `vert_clear` | Vertical gap above each box's lid, under the next box's hanging base | tune |
 | `front_recess` | Box front sits this far behind the carcass front | tune |
@@ -166,6 +166,7 @@ parameter block — replace the measured ones before cutting wood.
 | `show_pane` | "assembly" view: hide the pane to see the boxes through the carcass | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
 | `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
+| `screw_scallop_clear` | Drill-wander margin between the plate's screws and the scallop's depth range | choose |
 | `band_clear` | Gap between the plate's bottom edge and the notch stop | choose |
 
 ## Cut list
@@ -190,9 +191,10 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
   that band, flush against the outer face: its fastening screws then land
   entirely in the outer solid half, clear of the notch's rounded end by
   construction. Centering the plate across the thickness would graze the
-  lower screw on the scallop — the model asserts the clearance; a plate
-  too wide for it needs a narrower plate, smaller screws, or the stopped
-  end squared with a chisel.
+  lower screw on the scallop — the model asserts the clearance with
+  drill-wander margin; a plate too wide for it calls for a shallower
+  notch, a narrower plate, smaller screws, or the stopped end squared
+  with a chisel.
 - The keyhole center sits `plate_z` below the top edge, in the
   full-thickness band above the topmost slit, round entry up and the slot
   below.

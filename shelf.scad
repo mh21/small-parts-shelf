@@ -69,8 +69,8 @@ step       = 2.5;             // how much narrower the lower section is, per sid
 columns    = 1;
 rows       = 8;
 col_gap    = 2;               // gap between box columns
-notch_depth = 9;              // back-notch depth into the board thickness; the pane's nailing land is this wide
-slit_depth  = 9;              // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
+notch_depth = 8;              // back-notch depth into the board thickness; the pane's nailing land is this wide — bounded from the plate side: the fastening screws need clearance past the scallop's depth range
+slit_depth  = 8;              // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
 top_gap    = 25;              // clearance band between the topmost slit and the top board; the hanger plate lives here
 
 /* Material and tooling */
@@ -107,6 +107,7 @@ plate_z    = 20;      // keyhole center this far below the top edge
 band_clear = 2;       // gap between the plate's bottom edge and the notch stop
 plate_screw_d  = 3;   // plate fastening screws (2 x ø3) — match the real plate
 plate_screw_dz = 13;  // screw offset above/below the keyhole center
+screw_scallop_clear = 1;  // drill-wander margin: the plate's screws clear the scallop's depth range by this
 
 /* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */
 part = "all";
@@ -187,11 +188,12 @@ assert(keyhole_z + plate_len / 2 <= side_h - 5,
         ") — grow top_gap, raise the plate, or use a shorter plate"));
 assert(plate_w <= wood,
     str("plate_w (", plate_w, ") must fit the full stock thickness (", wood, ")"));
-assert(plate_x - plate_screw_d / 2 >= notch_depth,
+assert(plate_x - plate_screw_d / 2 >= notch_depth + screw_scallop_clear,
     str("the plate's fastening screws (inner edge ", plate_x - plate_screw_d / 2,
-        ") must clear the notch's depth range (", notch_depth,
-        ") — the scalloped stopped end tapers through it; use a narrower",
-        " plate or smaller screws, or square the stopped end with a chisel"));
+        ") must clear the notch's depth range (", notch_depth, ") plus ",
+        screw_scallop_clear, " of drill-wander margin — reduce notch_depth,",
+        " use a narrower plate or smaller screws, or square the stopped",
+        " end with a chisel"));
 assert(pane_top > pane_step && pane_step > pane_bottom,
     str("pane heights out of order: bottom ", pane_bottom, ", step ",
         pane_step, ", top ", pane_top));
