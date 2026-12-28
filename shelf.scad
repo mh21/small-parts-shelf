@@ -78,6 +78,7 @@ side_clear = 2;               // play between box and side boards, per side
 vert_clear = 7;               // vertical gap above each box
 front_recess = 4;             // box front sits this far behind the carcass front
 pane_side_clear = 0.5;        // pane side play, per side: lower edges stop short of the groove floors, upper section clears the sides
+pane_step_clear = 2;          // pane step sits this far below the groove stop line, measured at the pane's front-face plane
 
 /* Toggles */
 wall_mount = true;            // keyhole-plate wall-mount documentation
@@ -128,7 +129,7 @@ keyhole_z   = side_h - plate_z;          // keyhole center height on the side bo
 notch_stop  = keyhole_z - plate_len / 2 - band_clear;  // notch stops just below the plate; the band above carries it
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
 pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below the top board's land
-pane_step   = notch_stop - bit_d / 2 - 1;  // pane step: clears the stopped notch's rounded end
+pane_step   = notch_stop - pane_step_clear;  // pane step: clears the groove stop line at the pane's front-face plane
 
 /* Sanity guards */
 assert(slit_depth < notch_depth,
@@ -302,10 +303,13 @@ module deck_board(is_top) {
    thickness above the notch stop, so only the wide lower section seats
    in the side-board notch voids (its edges reach the notch floors minus
    pane_side_clear) while the narrow upper section rides between the
-   side boards' inner faces (clearing them by pane_side_clear per side),
-   clearing the stopped notches' rounded ends. Modeled flat in its own
-   frame: X = width, Y = height from the bottom edge, Z = thickness (the
-   Z = plywood face is the front, toward the boxes). */
+   side boards' inner faces (clearing them by pane_side_clear per side).
+   The step tops out pane_step_clear below the groove stop line,
+   evaluated at the pane's front-face plane — the bit's rounded end does
+   not bind there; tool-mark clearances belong at the seating plane, not
+   the tool's apex. Modeled flat in its own frame: X = width, Y = height
+   from the bottom edge, Z = thickness (the Z = plywood face is the
+   front, toward the boxes). */
 module back_pane() {
     lower_w = inner_w + 2 * (notch_depth - pane_side_clear);
     color("BurlyWood")
