@@ -1,0 +1,278 @@
+// small-parts-shelf — a parametric rack for small-parts organizer boxes
+//
+// The boxes (Sortimentskasten style, ca. 399 x 303 x 50 mm) have a stepped
+// cross-section: the lower section (height `lower_h`) is narrower than the
+// lid section by `step` per side. They lie flat, lid up, and slide
+// horizontally into slits routed directly into the side boards' inner
+// faces: each box's base sinks into its slit and rests on the slit's bottom
+// cheek, the lid shoulder clears the slit top, and nothing sits below or
+// between boxes. A plywood pane closes the rear, stops the boxes and
+// stiffens the carcass: seated in half-thickness back notches up to
+// notch_stop, riding between the side boards' inner faces above (stepped
+// in width there), and slid in from the front once the top board is on.
+//
+// One straight router bit cuts everything: the back notches are single
+// plunge passes (the side boards' pass stops at notch_stop, every other
+// pass runs edge to edge); each slit is two stacked passes against a guide
+// rail (the bit diameter is smaller than the slit height).
+//
+// Top-level `part` selector picks the render target (override with
+// -D 'part="..."'). The default "all" lays out every board side by side
+// for orientation; the individual values render one part cleanly for
+// inspection and PNG/SVG export:
+//   "all"    side board + bottom board + top board, side by side
+//   "side"   one side board — routed on the inner face; one drawing serves
+//            both sides, the second board is simply flipped in use
+//   "bottom" bottom board — spans between the sides, back notch on its
+//            top face (the face toward the boxes)
+//   "top"    top board — same board with the back notch on its bottom face
+//
+// Axis conventions (each part in its own frame):
+//   side board   X: thickness, inner face at X = 0, +X outward through the
+//                board; Y: depth, back edge at Y = 0, +Y toward the front;
+//                Z: height, lower edge at Z = 0.
+//   deck boards  X: width; Y: depth, back edge at Y = 0; Z: thickness,
+//                bottom-board orientation (top face = the inner face).
+//
+// The joinery holes, the keyhole hanger plate and the anti-tip hole are
+// documentation of drilling and hardware positions, toggleable so the pure
+// routed part can be rendered.
+//
+// Every measured value below is a placeholder to be replaced with real
+// measurements of your boxes, stock, bit and hanger plates before cutting.
+
+/* Box — replace with measured values before cutting */
+box        = [399, 303, 50];  // lid-section outer dims: width (across shelf) x depth x height
+lower_h    = 30;              // height of the narrower lower box section
+step       = 2.5;             // how much narrower the lower section is, per side
+
+/* Layout */
+columns    = 1;
+rows       = 8;
+col_gap    = 2;               // gap between box columns
+notch_stop = 455;             // side-board back notch stops here; the full-thickness band above carries the hanger plate
+
+/* Material and tooling */
+wood       = 18;              // side/bottom/top stock thickness
+plywood    = 4;               // back pane thickness
+bit_d      = 16;              // straight router bit diameter; also the back-notch width
+
+/* Clearances */
+side_clear = 2;               // play between box and side boards, per side
+vert_clear = 7;               // vertical gap above each box
+front_recess = 4;             // box front sits this far behind the carcass front
+
+/* Toggles */
+wall_mount = true;            // keyhole-plate wall-mount documentation
+anti_tip   = false;           // lower wall-screw through-hole in the bottom board
+show_dowels = true;           // dowel-hole documentation
+show_screws = true;           // screw through-hole documentation
+
+/* Keyhole hanger plate — placeholder dims, replace with measured values */
+plate_len  = 30;   // plate length, vertical on the rear edge
+plate_w    = 15;   // plate width, across the board thickness
+plate_t    = 1.5;  // plate thickness
+keyhole_d  = 8;    // round entry hole diameter
+keyhole_slot_w = 5;   // narrow slot width
+keyhole_drop = 10;    // vertical drop from hole center to slot bottom
+plate_z    = 20;      // keyhole center this far below the top edge
+plate_screw_d  = 3;   // plate fastening screws (2 x ø3) — match the real plate
+plate_screw_dz = 13;  // screw offset above/below the keyhole center
+
+/* Part selector: "all", "side", "bottom" or "top" */
+part = "all";
+
+$fn = 32;
+
+/* Joinery hardware (documented hole sizes) */
+dowel_d     = 8;    // fluted beech dowels 8 x 40: 20 mm into each board
+dowel_depth = 20;   // dowel hole depth per joint
+screw_d     = 4.5;  // screws 4.5 x 60-70, driven through the sides
+anti_tip_d  = 8;    // anti-tip lower wall-screw through-hole
+
+/* Joinery layout, fractions of the board depth */
+dowel_yf = [0.30, 0.70];  // dowel holes per corner zone
+screw_yf = [0.15, 0.85];  // screw through-holes per corner zone
+
+/* Derived values */
+slit_h      = lower_h + 1.5;        // slit height: lower section + insertion play
+slit_depth  = step + 4;             // slit depth: base sinks past its step
+notch_depth = wood / 2;             // back notch depth: half the stock
+notch_width = bit_d;                // back notch width: one pass of the bit
+pitch       = box.z + vert_clear;   // vertical level pitch
+inner_w     = columns * box.x + (columns - 1) * col_gap + 2 * side_clear;
+side_h      = 2 * wood + rows * pitch;
+depth       = notch_width + box.y + front_recess;
+plate_x     = wood / 2;                  // plate center across the rear edge thickness
+keyhole_z   = side_h - plate_z;          // keyhole center height on the side board
+
+/* Sanity guards */
+assert(slit_depth < notch_depth,
+    str("slit_depth (", slit_depth, ") must be below notch_depth (", notch_depth, ")"));
+assert(slit_h < pitch,
+    str("slit_h (", slit_h, ") must be below the level pitch (", pitch, ")"));
+assert(notch_stop > wood + (rows - 1) * pitch + slit_h,
+    str("notch_stop (", notch_stop, ") must sit above the top slit ceiling (",
+        wood + (rows - 1) * pitch + slit_h, ") so every slit merges into the notch"));
+assert(plate_w <= wood,
+    str("plate_w (", plate_w, ") must fit the full stock thickness (", wood, ")"));
+assert(keyhole_z - plate_len / 2 >= notch_stop,
+    str("plate bottom (", keyhole_z - plate_len / 2,
+        ") must sit on the full-thickness band above notch_stop (", notch_stop, ")"));
+assert(part == "all" || part == "side" || part == "bottom" || part == "top",
+    str("unknown part '", part, "' (use 'all', 'side', 'bottom' or 'top')"));
+
+/* Cut list and wall-mount positions — echoed on every render */
+echo(str("carcass: ", inner_w + 2 * wood, " wide x ", depth, " deep x ",
+    side_h, " high (", columns, " column(s) x ", rows, " rows)"));
+echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep, ", pitch,
+    " mm pitch, first bottom cheek at Z = ", wood));
+echo(str("back notch: ", notch_depth, " deep x ", notch_width,
+    " wide; side boards stopped at Z = ", notch_stop,
+    " (full-thickness rear band above carries the hanger plate)"));
+echo(str("side boards: 2 x ", side_h, " x ", depth, " x ", wood));
+echo(str("deck boards: 2 x ", inner_w, " x ", depth, " x ", wood));
+echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass centerline (spacing ",
+    inner_w + wood, "), keyhole centers z = ", keyhole_z,
+    " above the bottom edge; heads settle ", keyhole_drop, " lower"));
+
+/* Keyhole hanger plate (Schrankaufhänger mit Schlüssellochung), picture-
+   frame style, drawn in the side board's frame on the rear edge: the plate
+   lies flat on the full-thickness band above notch_stop (the stopped back
+   notch keeps the rear edge's full stock there), centered across the
+   thickness, its plane parallel to the wall, long axis vertical, round
+   keyhole entry on top with the slot below. Placeholder geometry —
+   substitute the real plate's measurements. */
+module hanger_plate() {
+    difference() {
+        translate([plate_x - plate_w / 2, -plate_t, keyhole_z - plate_len / 2])
+            cube([plate_w, plate_t, plate_len]);
+        // keyhole: round entry hole, slot dropping below it
+        translate([plate_x, -plate_t - 1, keyhole_z])
+            rotate([-90, 0, 0])
+                cylinder(d = keyhole_d, h = plate_t + 2);
+        translate([plate_x - keyhole_slot_w / 2, -plate_t - 1,
+                   keyhole_z - keyhole_drop])
+            cube([keyhole_slot_w, plate_t + 2, keyhole_drop + 1]);
+        // plate fastening screws
+        for (dz = [plate_screw_dz, -plate_screw_dz])
+            translate([plate_x, -plate_t - 1, keyhole_z + dz])
+                rotate([-90, 0, 0])
+                    cylinder(d = plate_screw_d, h = plate_t + 2);
+    }
+}
+
+/* Side board: one drawing serves both sides — the second board is flipped
+   in use, so no mirrored geometry is needed. */
+module side_board() {
+    difference() {
+        cube([wood, depth, side_h]);
+
+        // Back notch: half the stock deep, one bit wide, cut into the inner
+        // face at the back edge (open at the back), stopped at notch_stop —
+        // above it the rear edge keeps its full thickness and carries the
+        // hanger plate. Routed with a stop block; the bit's rounded end is
+        // hidden behind the pane's stepped region.
+        translate([-1, -1, -1])
+            cube([notch_depth + 1, notch_width + 1, notch_stop + 1]);
+
+        // Slits: one per row, slit_h tall and slit_depth deep, running the
+        // full depth from the front edge into the back notch. Row k's
+        // bottom cheek sits at Z = wood + (k - 1) * pitch, so the lowest
+        // box rests directly above the bottom board.
+        for (k = [1:rows])
+            translate([-1, -1, wood + (k - 1) * pitch])
+                cube([slit_depth + 1, depth + 2, slit_h]);
+
+        // Joinery documentation, once per corner zone (bottom and top
+        // board bands): two dowel holes and two screw through-holes.
+        if (show_dowels)
+            for (zy = [wood / 2, side_h - wood / 2])
+                for (yy = dowel_yf * depth)
+                    translate([-1, yy, zy])
+                        rotate([0, 90, 0])
+                            cylinder(d = dowel_d, h = dowel_depth + 1);
+        if (show_screws)
+            for (zy = [wood / 2, side_h - wood / 2])
+                for (yy = screw_yf * depth)
+                    translate([-1, yy, zy])
+                        rotate([0, 90, 0])
+                            cylinder(d = screw_d, h = wood + 2);
+
+        // Wall-mount documentation: pilot holes for the keyhole plate's
+        // fastening screws, drilled into the full-thickness rear band.
+        if (wall_mount)
+            for (dz = [plate_screw_dz, -plate_screw_dz])
+                translate([plate_x, -1, keyhole_z + dz])
+                    rotate([-90, 0, 0])
+                        cylinder(d = plate_screw_d, h = 16);
+    }
+
+    // The keyhole plate itself, drawn on the rear edge in its installed
+    // position (protruding toward the wall).
+    if (wall_mount)
+        hanger_plate();
+}
+
+/* Deck board (bottom or top): spans between the side boards, purely
+   structural — no box touches it. The back notch is cut into the inner
+   face: the bottom board's top face, the top board's bottom face. */
+module deck_board(is_top) {
+    difference() {
+        cube([inner_w, depth, wood]);
+
+        // Back notch, full width, on the inner face.
+        if (is_top)
+            translate([-1, -1, -1])
+                cube([inner_w + 2, notch_width + 1, notch_depth + 1]);
+        else
+            translate([-1, -1, wood - notch_depth])
+                cube([inner_w + 2, notch_width + 1, notch_depth + 1]);
+
+        // Dowel holes in each end face, matching the side-board corner
+        // zones (same depth positions; the thickness centers line up with
+        // the side boards' band centers in the assembled carcass).
+        if (show_dowels)
+            for (yy = dowel_yf * depth) {
+                translate([-1, yy, wood / 2])
+                    rotate([0, 90, 0])
+                        cylinder(d = dowel_d, h = dowel_depth + 1);
+                translate([inner_w + 1, yy, wood / 2])
+                    rotate([0, -90, 0])
+                        cylinder(d = dowel_d, h = dowel_depth + 1);
+            }
+
+        // Anti-tip documentation (default off): one lower wall-screw
+        // through-hole near the back, in the full-thickness region clear
+        // of the notch.
+        if (anti_tip && !is_top)
+            translate([inner_w / 2, notch_width + 6, -1])
+                cylinder(d = anti_tip_d, h = wood + 2);
+    }
+}
+
+/* Presentation layout ("all"): every board side by side, row along +X,
+   back edges on the y = 0 plane, routed faces toward +Y and +Z. The top
+   board is shown flipped — inner face up like the bottom board — because
+   the two deck pieces are identical; each is flipped as needed at
+   assembly. */
+module all_boards() {
+    gap = 90;
+    translate([0, 18, 0])
+        rotate([0, 0, -90])
+            side_board();
+    translate([depth + gap, 0, 0])
+        deck_board(false);
+    translate([depth + gap + inner_w + gap + inner_w, 0, wood])
+        rotate([0, 180, 0])
+            deck_board(true);
+}
+
+if (part == "all")
+    all_boards();
+else if (part == "side")
+    side_board();
+else if (part == "bottom")
+    deck_board(false);
+else
+    deck_board(true);
