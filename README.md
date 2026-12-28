@@ -191,6 +191,12 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
   edge.
 - Route the slits in the side boards: two stacked passes per slit against
   the rail, full depth from the front edge into the back notch.
+- Cut the pane with two tools: rip to the wide lower-section width and
+  crosscut to overall height on the circular saw — those are the
+  precision edges, riding against the side boards' inner faces above the
+  step and seating in the notch voids below — then jigsaw the two step
+  corners just outside the line: clearance cuts that only need to clear
+  the side boards' full-thickness band, no fettling.
 - Drill per the documentation: dowel holes and screw through-holes in the
   side boards, keyhole-plate pilot holes in the full-thickness rear band.
 

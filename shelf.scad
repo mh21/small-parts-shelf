@@ -162,7 +162,7 @@ echo(str("routing, side board (x2): back notch — 1 rail-offset pass removing e
     "), rail-guided, full depth"));
 echo(str("routing, bottom + top boards (identical pieces): back notch — 1 rail-offset pass each, removing exactly ",
     notch_width, ", edge to edge"));
-echo("routing, pane: sawn to the stepped outline, no routing");
+echo("routing, pane: circular saw — rip to the wide lower width, crosscut to overall height (the precision edges); jigsaw — the two step corners, just outside the line (clearance only, no routing)");
 echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass centerline (spacing ",
     inner_w + wood, "), keyhole centers z = ", keyhole_z,
     " above the bottom edge; heads settle ", keyhole_drop, " lower"));
