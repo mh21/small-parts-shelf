@@ -11,18 +11,20 @@
 // notch_stop, riding between the side boards' inner faces above (stepped
 // in width there), and slid in from the front once the top board is on.
 //
-// One straight router bit cuts everything: the back notches are single
-// rail-offset passes removing exactly notch_width (the side boards' pass
-// stops at notch_stop, every other pass runs edge to edge); each slit is
-// two stacked passes against a guide rail (the bit diameter is smaller
-// than the slit height).
+// One straight router bit cuts all the routing: the back notches are
+// single rail-offset passes removing exactly notch_width (the side
+// boards' pass stops at notch_stop, every other pass runs edge to edge);
+// each slit is two stacked passes against a guide rail (the bit diameter
+// is smaller than the slit height). The pane is sawn, not routed — its
+// cutting sequence is in the echoed routing table.
 //
 // Top-level `part` selector picks the render target (override with
-// -D 'part="..."'). The default "all" lays out every board side by side
-// for orientation; the individual values render one part cleanly for
-// inspection and PNG/SVG export:
-//   "all"    the carcass unfolded paper-box-style into one flat strip:
-//            side, bottom, side, top — every routed face up
+// -D 'part="..."'). The default "all" unfolds the carcass into its
+// paper-box net for orientation; the individual values render one part
+// cleanly for inspection and PNG/SVG export:
+//   "all"    the carcass unfolded paper-box-style into one flat layout:
+//            side, bottom, side, top in ring order plus the pane behind
+//            the bottom board — every routed face up
 //   "side"   one side board — routed on the inner face; one drawing serves
 //            both sides, the second board is simply flipped in use
 //   "bottom" bottom board — spans between the sides, back notch on its
@@ -39,6 +41,11 @@
 //                Z: height, lower edge at Z = 0.
 //   deck boards  X: width; Y: depth, back edge at Y = 0; Z: thickness,
 //                bottom-board orientation (top face = the inner face).
+//   pane         X: width; Y: height from the bottom edge; Z: thickness
+//                (the Z = plywood face is the front, toward the boxes).
+//   assembly     the carcass frame: X across the width (the sides' inner
+//                faces at 0 and inner_w), Y depth with the back at 0,
+//                Z height.
 //
 // The joinery holes, the keyhole hanger plate and the anti-tip hole are
 // documentation of drilling and hardware positions, toggleable so the pure
@@ -63,7 +70,7 @@ notch_width = 12;             // back notch removes this strip from the back edg
 /* Material and tooling */
 wood       = 18;              // side/bottom/top stock thickness
 plywood    = 4;               // back pane thickness
-bit_d      = 16;              // straight router bit diameter; also the back-notch width
+bit_d      = 16;              // straight router bit diameter; sets the slit two-pass offset
 
 /* Clearances */
 side_clear = 2;               // play between box and side boards, per side
@@ -90,7 +97,7 @@ band_clear = 2;       // gap between the plate's bottom edge and the notch stop
 plate_screw_d  = 3;   // plate fastening screws (2 x ø3) — match the real plate
 plate_screw_dz = 13;  // screw offset above/below the keyhole center
 
-/* Part selector: "all", "side", "bottom" or "top" */
+/* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */
 part = "all";
 net_gap = 25;                // "all" net view: presentation gap between adjacent boards
 

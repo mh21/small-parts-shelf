@@ -126,7 +126,7 @@ parameter block — replace the measured ones before cutting wood.
 | `col_gap` | Gap between box columns | choose |
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `plywood` | Back pane thickness | *measure* |
-| `bit_d` | Straight router bit diameter; also sets the back-notch width | *measure* |
+| `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
 | `notch_width` | Back-notch strip removed from the back edge; cut by a rail-offset pass — wider buys easier nailing access behind the pane | choose |
 | `side_clear` | Play between box and side boards, per side | tune |
 | `vert_clear` | Vertical gap above each box | tune |
