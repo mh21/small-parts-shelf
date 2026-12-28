@@ -19,14 +19,17 @@ that step:
 - A stepped plywood pane closes the rear — seated in **half-thickness back
   notches** below `notch_stop`, riding between the side boards' inner faces
   above — stopping each box at the end of its travel and keeping the
-  carcass square.
+  carcass square. The pane needs no cutout at the hanger plates: they sit
+  on the side boards' full-thickness rear band at the wall plane, while the
+  pane rides in front of it and its narrow upper section ends at the
+  sides' inner faces, clearing the plates laterally.
 
 The layout — columns × rows — is a parameter; the default is a 1 × 8 tower
 (two 4-packs stacked). Both side boards fit one standard plank.
 
-**Status:** the model renders the two board kinds (side, bottom, top) with
-their routing and drilling documentation. Planned next: the back pane, a box
-placeholder with the stepped profile, and an assembly view.
+**Status:** the model renders every part — side boards, deck boards, the
+pane — plus the unfolded net and the assembled carcass with boxes, an
+exploded toggle, and a routing pass table in the echo.
 
 ## Parts
 
@@ -34,7 +37,7 @@ placeholder with the stepped profile, and an assembly view.
 | --- | --- |
 | Side boards × 2 | stopped back notch, one slit per row, joinery + keyhole-plate holes |
 | Bottom + top board × 2 | back notch, end dowel holes, optional anti-tip hole |
-| Back pane × 1 | cut to size with the width step at `notch_stop`; slides in from the front |
+| Back pane × 1 | sawn to the stepped outline; slides in from the front |
 
 ### Side boards (`part = "side"`)
 
@@ -42,12 +45,15 @@ One drawing serves both sides: each board is routed on its inner face, and
 the second board is simply flipped in use — both physical boards are
 identical.
 
-- **Back notch** — half the stock deep, one bit wide, along the back edge
-  of the inner face, stopped at `notch_stop`: one pass against a stop
-  block — the bit's rounded end hides behind the pane's stepped region.
-  Above the stop the rear edge keeps its full stock thickness, and that
-  band carries the hanger plate. The pane's wide lower section seats in
-  the notch.
+- **Back notch** — half the stock deep and `notch_width` wide, along the
+  back edge of the inner face, stopped at `notch_stop`: one rail-offset
+  pass against a stop block — offset the guide so the bit removes exactly
+  `notch_width` from the edge, the bit partially overhanging the edge when
+  the notch is narrower than the bit; the rounded stopped end hides behind
+  the pane's stepped region. Above the stop the rear edge keeps its full
+  stock thickness, and that band carries the hanger plate. The pane's wide
+  lower section seats in the notch; a wider notch gives easier nailing
+  access behind the pane.
 - **Slits** — one per row, `lower_h + 1.5` tall and `step + 4` deep
   (slightly taller than the box's lower section, a bit deeper than the
   step), running the full depth from the front edge until they merge into
@@ -86,15 +92,17 @@ $ openscad -o side.png -D 'part="side"' --imgsize=1200,900 \
 ```
 
 The default `part = "all"` unfolds the carcass paper-box-style into one
-flat strip — side, bottom, side, top, in ring order — with every routed
-face up and every back edge on the same line; a small gap separates the
-boards, so a single view shows the full cut set. The top board appears
-inner-face-up because the two deck pieces are identical. Switch parts with
-`-D 'part="side"'` / `-D 'part="bottom"'` / `-D 'part="top"'`, or edit the
-`part` variable in the file / use the customizer; each individual value
-renders one part cleanly for inspection and PNG/SVG export. For live
-editing, run the OpenSCAD GUI beside your editor and enable *Design →
-Automatic Reload and Preview*.
+flat layout — side, bottom, side, top in ring order, plus the pane
+unfolded behind the bottom board — with every routed face up, every back
+edge on the same line, and a small gap separating the panels, so a single
+view shows the full cut set. The top board appears inner-face-up because
+the two deck pieces are identical. Switch parts with `-D 'part="side"'` /
+`-D 'part="bottom"'` / `-D 'part="top"'` / `-D 'part="pane"'`, or render
+the assembled carcass — boxes, pane and hanger plates in position — with
+`-D 'part="assembly"'`; the `exploded` toggle spreads the parts along
+their assembly paths. Each individual value renders one part cleanly for
+inspection and PNG/SVG export. For live editing, run the OpenSCAD GUI
+beside your editor and enable *Design → Automatic Reload and Preview*.
 
 The committed images under [`renders/`](renders/) were produced this way.
 
@@ -114,11 +122,13 @@ parameter block — replace the measured ones before cutting wood.
 | `plywood` | Back pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; also sets the back-notch width | *measure* |
 | `notch_stop` | Side-board back notch stop; the full-thickness band above carries the hanger plate | choose |
+| `notch_width` | Back-notch strip removed from the back edge; cut by a rail-offset pass — wider buys easier nailing access behind the pane | choose |
 | `side_clear` | Play between box and side boards, per side | tune |
 | `vert_clear` | Vertical gap above each box | tune |
 | `front_recess` | Box front sits this far behind the carcass front | tune |
 | `wall_mount` | Keyhole-plate wall-mount documentation on/off | choose |
 | `anti_tip` | Lower wall-screw through-hole in the bottom board | choose |
+| `exploded` | "assembly" view: spread the parts along their assembly paths | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
 | `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
 
@@ -126,7 +136,8 @@ parameter block — replace the measured ones before cutting wood.
 
 The model is the single source of numeric truth: every render echoes the
 complete cut list — board sizes, slit height, depth and pitch, notch
-dimensions, wall-screw positions — to the console (the example in
+dimensions, the pane's stepped cut dims, the routing pass table per board,
+wall-screw positions — to the console (the example in
 [Rendering](#rendering) shows how). Trust the echo, not this README: the
 defaults are placeholders, and the echo recomputes every number from
 whatever you feed it.
@@ -165,9 +176,10 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 - Rip all boards to `depth`; sides to `side_h`, bottom and top to
   `inner_w` — the echo prints the actual lengths.
 - Clamp a straight rail and route the back notch on every board: one
-  pass, half the stock deep, one bit wide, along the back edge of the
-  inner face. The side boards' pass runs against a stop block at
-  `notch_stop`; every other pass runs edge to edge.
+  rail-offset pass, half the stock deep, removing exactly `notch_width`
+  along the back edge of the inner face. The side boards' pass runs
+  against a stop block at `notch_stop`; every other pass runs edge to
+  edge.
 - Route the slits in the side boards: two stacked passes per slit against
   the rail, full depth from the front edge into the back notch.
 - Drill per the documentation: dowel holes and screw through-holes in the
