@@ -37,7 +37,7 @@ exploded toggle, and a routing pass table in the echo.
 | --- | --- |
 | Side boards × 2 | stopped back notch, one slit per row, joinery + keyhole-plate holes |
 | Bottom + top board × 2 | back notch, end dowel holes, optional anti-tip hole |
-| Back pane × 1 | sawn to the stepped outline; slides in from the front |
+| Back pane × 1 | sawn to the stepped outline; slides in from behind |
 
 ### Side boards (`part = "side"`)
 
@@ -205,10 +205,11 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 1. Glue and screw one side board to the bottom board (screws through the
    side into the board's end; dowels optional). Attach the other side.
 2. Screw on the top board.
-3. Slide the stepped plywood pane in from the front: its wide lower
-   section rides the side-board notches, its top edge enters the top
-   board's notch, and its narrow upper section slides between the side
-   boards' inner faces.
+3. Slide the stepped plywood pane in from behind — before wall-hanging:
+   the groove mouths open at the rear edge, so its wide lower section
+   rides the side grooves forward, its narrow upper section passes
+   between the side boards' inner faces, its top edge tucks into the top
+   board's notch, and its front face seats on the lands.
 4. Nail the pane onto the notch lands from behind (~16–20 mm brads), all
    round.
 5. Screw the keyhole plates onto the side boards' full-thickness rear

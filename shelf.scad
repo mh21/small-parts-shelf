@@ -9,7 +9,8 @@
 // between boxes. A plywood pane closes the rear, stops the boxes and
 // stiffens the carcass: seated in half-thickness back notches up to
 // notch_stop, riding between the side boards' inner faces above (stepped
-// in width there), and slid in from the front once the top board is on.
+// in width there), and slid in from behind — through the groove mouths
+// at the rear edge — once the top board is on.
 //
 // One straight router bit cuts all the routing: the back notches are
 // single rail-offset passes removing exactly notch_width (the side
@@ -386,7 +387,8 @@ module box_placeholder() {
    at 0, Z height — with the boxes, pane and hanger plates in position.
    The exploded toggle spreads the parts along their assembly paths:
    side boards outward, top board up, boxes forward; the pane drops back
-   along its slide axis so the explosion stays compact and clutter-free. */
+   along its entry axis — it slides in from behind, so the explosion
+   retracts it exactly the way it came in. */
 module assembly_view() {
     d = exploded ? 150 : 0;
     translate([-d, 0, 0])
