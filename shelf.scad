@@ -94,6 +94,7 @@ show_dowels = true;           // dowel-hole documentation
 show_screws = true;           // screw through-hole documentation
 show_labels = true;           // panel labels in the "all" net view
 exploded  = false;            // "assembly" view: spread the parts along their assembly paths
+show_pane = true;             // "assembly" view: hide the pane to see the boxes through the carcass
 
 /* Keyhole hanger plate — placeholder dims, replace with measured values */
 plate_len  = 30;   // plate length, vertical on the rear edge
@@ -428,7 +429,9 @@ module box_placeholder() {
    The exploded toggle spreads the parts along their assembly paths:
    side boards outward, top board up, boxes forward; the pane drops back
    along its entry axis — it slides in from behind, so the explosion
-   retracts it exactly the way it came in. */
+   retracts it exactly the way it came in. The show_pane toggle hides
+   the pane here for seeing the boxes through the carcass; the net and
+   pane views always show it. */
 module assembly_view() {
     d = exploded ? 150 : 0;
     translate([-d, 0, 0])
@@ -439,9 +442,10 @@ module assembly_view() {
     deck_board(false);
     translate([0, 0, side_h - wood + d])
         deck_board(true);
-    translate([pane_side_clear - notch_depth, notch_width - d, pane_bottom])
-        rotate([90, 0, 0])
-            back_pane();
+    if (show_pane)
+        translate([pane_side_clear - notch_depth, notch_width - d, pane_bottom])
+            rotate([90, 0, 0])
+                back_pane();
     for (k = [1:rows])
         for (c = [1:columns])
             translate([(inner_w - (columns * box.x + (columns - 1) * col_gap)) / 2

@@ -127,8 +127,10 @@ beside your editor and enable *Design → Automatic Reload and Preview*.
 The committed images under [`renders/`](renders/) were produced this way.
 The net and assembly views use flat material colors — wood-tone boards,
 ply-tone pane, metal plates — as hints only; the per-part technical views
-render in the viewer's natural shading for crisp edge reading.
-Photorealistic rendering is out of scope (export STL and render in
+render in the viewer's natural shading for crisp edge reading. The
+`show_pane` toggle hides the pane in the assembly view, so the boxes
+read straight through the carcass; the net and pane views always show
+it. Photorealistic rendering is out of scope (export STL and render in
 Blender or similar).
 
 ## Parameters
@@ -159,6 +161,7 @@ parameter block — replace the measured ones before cutting wood.
 | `notch_width_clear` | Back-notch width beyond the pane thickness; near-flush panes are easier to nail from behind | tune |
 | `wall_mount` | Keyhole-plate wall-mount documentation on/off | choose |
 | `exploded` | "assembly" view: spread the parts along their assembly paths | choose |
+| `show_pane` | "assembly" view: hide the pane to see the boxes through the carcass | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
 | `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
 | `band_clear` | Gap between the plate's bottom edge and the notch stop | choose |
