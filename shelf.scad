@@ -51,7 +51,7 @@
 //                faces at 0 and inner_w), Y depth with the back at 0,
 //                Z height.
 //
-// The joinery holes, the keyhole hanger plate and the anti-tip hole are
+// The joinery holes and the keyhole hanger plate are
 // documentation of drilling and hardware positions, toggleable so the pure
 // routed part can be rendered. Flat material colors (wood-tone boards,
 // ply-tone pane, metal plates, placeholder boxes) are hints for the
@@ -90,7 +90,6 @@ notch_width_clear = 2;        // back-notch width beyond the pane thickness: the
 
 /* Toggles */
 wall_mount = true;            // keyhole-plate wall-mount documentation
-anti_tip   = false;           // lower wall-screw through-hole in the bottom board
 show_dowels = true;           // dowel-hole documentation
 show_screws = true;           // screw through-hole documentation
 show_labels = true;           // panel labels in the "all" net view
@@ -118,7 +117,6 @@ $fn = 32;
 dowel_d     = 8;    // fluted beech dowels 8 x 40: 20 mm into each board
 dowel_depth = 20;   // dowel hole depth per joint
 screw_d     = 4.5;  // screws 4.5 x 60-70, driven through the sides
-anti_tip_d  = 8;    // anti-tip lower wall-screw through-hole
 
 /* Joinery layout, fractions of the board depth */
 dowel_yf = [0.30, 0.70];  // dowel holes per corner zone
@@ -330,13 +328,6 @@ module deck_board(is_top) {
                     rotate([0, -90, 0])
                         cylinder(d = dowel_d, h = dowel_depth + 1);
             }
-
-        // Anti-tip documentation (default off): one lower wall-screw
-        // through-hole near the back, in the full-thickness region clear
-        // of the notch.
-        if (anti_tip && !is_top)
-            translate([inner_w / 2, notch_width + 6, -1])
-                cylinder(d = anti_tip_d, h = wood + 2);
     }
 }
 

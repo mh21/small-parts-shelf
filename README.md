@@ -39,7 +39,7 @@ exploded toggle, and a routing pass table in the echo.
 | Part | Cuts |
 | --- | --- |
 | Side boards × 2 | stopped back notch, one slit per row, joinery + keyhole-plate holes |
-| Bottom + top board × 2 | back notch, end dowel holes, optional anti-tip hole |
+| Bottom + top board × 2 | back notch, end dowel holes |
 | Back pane × 1 | sawn to the stepped outline; slides in from behind |
 
 ### Side boards (`part = "side"`)
@@ -92,8 +92,6 @@ and are screwed (and optionally doweled) in place. The two pieces are
 identical: each carries the back notch on its inner face and is simply
 flipped at assembly — the bottom board's top face, the top board's bottom
 face. Dowel holes in each end face match the side boards' corner zones.
-The `anti_tip` toggle adds one ø8 through-hole near the back of the bottom
-board for an optional lower wall screw.
 
 ## Rendering
 
@@ -151,7 +149,6 @@ parameter block — replace the measured ones before cutting wood.
 | `pane_step_clear` | Pane step's gap below the groove stop line, measured at the seating plane | tune |
 | `notch_width_clear` | Back-notch width beyond the pane thickness; near-flush panes are easier to nail from behind | tune |
 | `wall_mount` | Keyhole-plate wall-mount documentation on/off | choose |
-| `anti_tip` | Lower wall-screw through-hole in the bottom board | choose |
 | `exploded` | "assembly" view: spread the parts along their assembly paths | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
 | `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
@@ -192,8 +189,6 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
   wall-screw spacing and the keyhole-center height (`side_h − plate_z`
   above the bottom edge; after dropping onto the heads, they settle
   `keyhole_drop` lower).
-- `anti_tip = true` adds one ø8 through-hole in the bottom board's solid
-  region near the back for an optional lower wall screw.
 
 Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 
@@ -243,7 +238,7 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 - ~16–20 mm brads for the pane, wood glue
 - 2 × keyhole hanger plates with ø3 fastening screws, 2 wall screws with
   plugs
-- Optional anti-tip screw; rubber feet for free-standing use
+- Rubber feet for free-standing use
 
 ## Measure before cutting
 
