@@ -77,6 +77,7 @@ bit_d      = 16;              // straight router bit diameter; sets the slit two
 side_clear = 2;               // play between box and side boards, per side
 vert_clear = 7;               // vertical gap above each box
 front_recess = 4;             // box front sits this far behind the carcass front
+pane_side_clear = 0.5;        // pane side play, per side: lower edges stop short of the groove floors, upper section clears the sides
 
 /* Toggles */
 wall_mount = true;            // keyhole-plate wall-mount documentation
@@ -161,8 +162,9 @@ echo(str("back notch: ", notch_depth, " deep x ", notch_width,
     " (full-thickness rear band above carries the hanger plate)"));
 echo(str("side boards: 2 x ", side_h, " x ", depth, " x ", wood));
 echo(str("deck boards: 2 x ", inner_w, " x ", depth, " x ", wood));
-echo(str("back pane: ", inner_w + 2 * notch_depth, " wide below the step, ",
-    inner_w, " above, step ", pane_step - pane_bottom, " from the bottom edge, ",
+echo(str("back pane: ", inner_w + 2 * (notch_depth - pane_side_clear),
+    " wide below the step, ", inner_w - 2 * pane_side_clear,
+    " above, step ", pane_step - pane_bottom, " from the bottom edge, ",
     pane_top - pane_bottom, " tall, ", plywood, " thick"));
 echo(str("routing, side board (x2): back notch — 1 rail-offset pass removing exactly ",
     notch_width, ", half stock deep, against a stop block at notch_stop; slits — ",
@@ -298,13 +300,14 @@ module deck_board(is_top) {
 /* Back pane: a rect plywood slab with the two upper step corners cut
    off — the step exists because the side boards keep their full
    thickness above the notch stop, so only the wide lower section seats
-   in the side-board notch voids (its edges reach the notch floors)
-   while the narrow upper section rides between the side boards' inner
-   faces, clearing the stopped notches' rounded ends. Modeled flat in its
-   own frame: X = width, Y = height from the bottom edge, Z = thickness
-   (the Z = plywood face is the front, toward the boxes). */
+   in the side-board notch voids (its edges reach the notch floors minus
+   pane_side_clear) while the narrow upper section rides between the
+   side boards' inner faces (clearing them by pane_side_clear per side),
+   clearing the stopped notches' rounded ends. Modeled flat in its own
+   frame: X = width, Y = height from the bottom edge, Z = thickness (the
+   Z = plywood face is the front, toward the boxes). */
 module back_pane() {
-    lower_w = inner_w + 2 * notch_depth;
+    lower_w = inner_w + 2 * (notch_depth - pane_side_clear);
     color("BurlyWood")
         difference() {
             cube([lower_w, pane_top - pane_bottom, plywood]);
@@ -353,7 +356,7 @@ module all_boards() {
     translate([top_x + inner_w, 0, wood])
         rotate([0, 180, 0])
             deck_board(true);
-    translate([-notch_depth, -net_gap, 1])
+    translate([pane_side_clear - notch_depth, -net_gap, 1])
         mirror([0, 1, 0])
             back_pane();
     if (show_labels) {
@@ -399,7 +402,7 @@ module assembly_view() {
     deck_board(false);
     translate([0, 0, side_h - wood + d])
         deck_board(true);
-    translate([-notch_depth, notch_width - d, pane_bottom])
+    translate([pane_side_clear - notch_depth, notch_width - d, pane_bottom])
         rotate([90, 0, 0])
             back_pane();
     for (k = [1:rows])

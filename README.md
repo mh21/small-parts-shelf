@@ -131,6 +131,7 @@ parameter block — replace the measured ones before cutting wood.
 | `side_clear` | Play between box and side boards, per side | tune |
 | `vert_clear` | Vertical gap above each box | tune |
 | `front_recess` | Box front sits this far behind the carcass front | tune |
+| `pane_side_clear` | Pane side play, per side: groove reach and clearance between the sides | tune |
 | `wall_mount` | Keyhole-plate wall-mount documentation on/off | choose |
 | `anti_tip` | Lower wall-screw through-hole in the bottom board | choose |
 | `exploded` | "assembly" view: spread the parts along their assembly paths | choose |
