@@ -11,11 +11,14 @@ yours). They have a **stepped cross-section**: the lower part of the body
 is a few millimetres narrower than the lid section. The shelf exploits
 that step:
 
-- Boxes lie flat, **lid up**, and slide horizontally into **slits routed
-  directly into the side boards** — nothing sits below or between boxes.
-- Each slit is slightly taller than the box's lower section and slightly
-  deeper than the step: the base sinks in and **rests on the slit's bottom
-  cheek**, while the lid shoulder stays clear above the slit.
+- Boxes lie flat, **lid up**, and hang in **slits routed directly into
+  the side boards** — nothing sits below or between boxes. The
+  compartment opening sits **between the box's two section widths**:
+  each slit houses the wide lid section, its shoulder riding the slit's
+  bottom cheek with the rim overlapping the groove, while the narrow
+  base hangs between the sides.
+- Boxes enter by **tilt**: hook the lid rim into the slit mouth at the
+  front, flatten, push home; reverse to remove.
 - A stepped plywood pane closes the rear — seated in **half-thickness back
   notches** below `notch_stop`, riding between the side boards' inner faces
   above — stopping each box at the end of its travel and keeping the
@@ -55,15 +58,16 @@ identical.
   rounded stopped end hides behind the pane's stepped region. The pane's
   wide lower section seats in the notch; a wider notch gives easier
   nailing access behind the pane.
-- **Slits** — one per row, `lower_h + 1.5` tall and `step + 4` deep
-  (slightly taller than the box's lower section, a bit deeper than the
-  step), running the full depth from the front edge until they merge into
-  the back notch — no stopped cuts, no end blocks. Row *k*'s bottom cheek
-  sits at `wood + (k − 1) × pitch`, so the lowest box rests directly above
-  the bottom board. The slit height exceeds the bit diameter: route each
-  slit in two stacked passes against a guide rail, offset by roughly
-  `slit_h − bit_d` so the passes overlap; the lower pass's floor is the
-  finished bearing cheek.
+- **Slits** — one per row, housing the lid section: `box.z − lower_h +
+  slit_top_clear` tall and `step + 4` deep, running the full depth from
+  the front edge until they merge into the back notch — no stopped cuts,
+  no end blocks. Row *k*'s bottom cheek sits at `cheek_1 + (k − 1) ×
+  pitch`, where the first cheek clears the bottom board by the hanging
+  base; the lid's shoulder rides the cheek, the rim overlapping the
+  groove by `lid_overlap`. The slit height exceeds the bit diameter:
+  route each slit in two stacked passes against a guide rail, offset by
+  roughly `slit_h − bit_d` so the passes overlap; the lower pass's floor
+  is the finished bearing cheek.
 - **Joinery documentation** (toggles `show_dowels`, `show_screws`) — per
   corner zone (the bottom and top board bands): two dowel holes in the
   inner face for 8 × 40 mm fluted beech dowels (20 mm into each board),
@@ -124,13 +128,16 @@ parameter block — replace the measured ones before cutting wood.
 | `step` | How much narrower the lower section is, per side | *measure* |
 | `columns`, `rows` | Layout: boxes per level × levels | choose |
 | `col_gap` | Gap between box columns | choose |
+| `top_gap` | Clearance band between the topmost slit and the top board; the hanger plate lives here | choose |
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `plywood` | Back pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
 | `notch_width` | Back-notch strip removed from the back edge; cut by a rail-offset pass — wider buys easier nailing access behind the pane | choose |
-| `side_clear` | Play between box and side boards, per side | tune |
-| `vert_clear` | Vertical gap above each box | tune |
+| `vert_clear` | Vertical gap above each box's lid, under the next box's hanging base | tune |
 | `front_recess` | Box front sits this far behind the carcass front | tune |
+| `base_side_clear` | Play between each box's hanging base and the sides' inner faces, per side | tune |
+| `slit_top_clear` | Play above the lid section inside its slit | tune |
+| `base_hang_clear` | First slit cheek's clearance over the bottom board, beyond the hanging base | tune |
 | `pane_side_clear` | Pane side play, per side: groove reach and clearance between the sides | tune |
 | `pane_step_clear` | Pane step's gap below the groove stop line, measured at the seating plane | tune |
 | `wall_mount` | Keyhole-plate wall-mount documentation on/off | choose |
@@ -216,7 +223,8 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
    round.
 5. Screw the keyhole plates onto the side boards' full-thickness rear
    band.
-6. Slide the boxes in.
+6. Hang the boxes: tilt each box lid-up, hook its lid rim into the slit
+   mouth at the front, flatten, and push home; reverse to remove.
 
 ### Hardware
 
