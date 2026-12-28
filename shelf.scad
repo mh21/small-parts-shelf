@@ -267,13 +267,23 @@ module side_board() {
         cube([wood, depth, side_h]);
 
         // Back notch: notch_depth deep, notch_width wide, cut into the
-        // inner face at the back edge (open at the back), stopped at
-        // notch_stop — just below the hanger plate, so the rear edge above
-        // it keeps its full thickness and carries the plate. One
-        // rail-offset pass against a stop block; the bit's rounded end is
-        // hidden behind the pane's stepped region.
-        translate([-1, -1, -1])
-            cube([notch_depth + 1, notch_width + 1, notch_stop + 1]);
+        // inner face at the back edge (open at the back), stopped just
+        // below the hanger plate — the rear edge above the stop keeps its
+        // full thickness and carries the plate. One rail-offset pass
+        // against a stop block: the void is the bit's actual sweep, ending
+        // square at notch_stop along the land and rising in the bit's
+        // rounded footprint toward the back edge, tangent to the land
+        // exactly at notch_stop. The pane's step clears the disc; the
+        // plate's screws sit beyond its depth range.
+        translate([-1, 0, 0])
+            rotate([90, 0, 90])
+                linear_extrude(height = notch_depth + 1)
+                    union() {
+                        translate([-1, -1])
+                            square([notch_width + 1, notch_stop + 1]);
+                        translate([notch_width - bit_d / 2, notch_stop])
+                            circle(r = bit_d / 2);
+                    }
 
         // Slits: one per row, slit_h tall and slit_depth deep, running the
         // full depth from the front edge into the back notch. Row k's
@@ -352,8 +362,9 @@ module deck_board(is_top) {
    pane_side_clear) while the narrow upper section rides between the
    side boards' inner faces (clearing them by pane_side_clear per side).
    The step tops out pane_step_clear below the groove stop line,
-   evaluated at the pane's front-face plane — the bit's rounded end does
-   not bind there; tool-mark clearances belong at the seating plane, not
+   evaluated at the pane's front-face plane — the modeled scallop disc
+   is tangent to the land exactly at the stop line, so the step clears
+   it; tool-mark clearances belong at the seating plane, not
    the tool's apex. Modeled flat in its own frame: X = width, Y = height
    from the bottom edge, Z = thickness (the Z = plywood face is the
    front, toward the boxes). */

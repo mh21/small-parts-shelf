@@ -57,9 +57,11 @@ identical.
   full-thickness band above the stop is exactly as tall as the plate
   needs. One rail-offset pass against a stop block — offset the guide so
   the bit removes exactly `notch_width` from the edge, the bit partially
-  overhanging the edge when the notch is narrower than the bit; the
-  rounded stopped end hides behind the pane's stepped region. The pane's
-  wide lower section seats in the notch.
+  overhanging the edge when the notch is narrower than the bit. The
+  stopped end is modeled as the bit's actual swept shape: the void ends
+  square along the land and rises in the bit's rounded footprint toward
+  the back edge — the renders show the real pocket above the pane's
+  step. The pane's wide lower section seats in the notch.
 - **Slits** — one per row, housing the lid section: `box.z − lower_h +
   slit_top_clear` tall and `slit_depth` deep, running the full depth from
   the front edge until they merge into the back notch — no stopped cuts,
