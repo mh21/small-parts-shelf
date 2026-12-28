@@ -12,9 +12,10 @@
 // in width there), and slid in from the front once the top board is on.
 //
 // One straight router bit cuts everything: the back notches are single
-// plunge passes (the side boards' pass stops at notch_stop, every other
-// pass runs edge to edge); each slit is two stacked passes against a guide
-// rail (the bit diameter is smaller than the slit height).
+// rail-offset passes removing exactly notch_width (the side boards' pass
+// stops at notch_stop, every other pass runs edge to edge); each slit is
+// two stacked passes against a guide rail (the bit diameter is smaller
+// than the slit height).
 //
 // Top-level `part` selector picks the render target (override with
 // -D 'part="..."'). The default "all" lays out every board side by side
@@ -27,6 +28,10 @@
 //   "bottom" bottom board — spans between the sides, back notch on its
 //            top face (the face toward the boxes)
 //   "top"    top board — same board with the back notch on its bottom face
+//   "pane"   the back pane — flat, front face up, stepped outline
+//   "assembly"  the carcass assembled with boxes, pane and hanger plates
+//            in position; the exploded toggle spreads the parts along
+//            their assembly paths
 //
 // Axis conventions (each part in its own frame):
 //   side board   X: thickness, inner face at X = 0, +X outward through the
@@ -52,6 +57,7 @@ columns    = 1;
 rows       = 8;
 col_gap    = 2;               // gap between box columns
 notch_stop = 455;             // side-board back notch stops here; the full-thickness band above carries the hanger plate
+notch_width = 12;             // back notch removes this strip from the back edge; cut by a rail-offset pass, bit_d only sets the tool
 
 /* Material and tooling */
 wood       = 18;              // side/bottom/top stock thickness
@@ -69,6 +75,7 @@ anti_tip   = false;           // lower wall-screw through-hole in the bottom boa
 show_dowels = true;           // dowel-hole documentation
 show_screws = true;           // screw through-hole documentation
 show_labels = true;           // panel labels in the "all" net view
+exploded  = false;            // "assembly" view: spread the parts along their assembly paths
 
 /* Keyhole hanger plate — placeholder dims, replace with measured values */
 plate_len  = 30;   // plate length, vertical on the rear edge
@@ -101,13 +108,15 @@ screw_yf = [0.15, 0.85];  // screw through-holes per corner zone
 slit_h      = lower_h + 1.5;        // slit height: lower section + insertion play
 slit_depth  = step + 4;             // slit depth: base sinks past its step
 notch_depth = wood / 2;             // back notch depth: half the stock
-notch_width = bit_d;                // back notch width: one pass of the bit
 pitch       = box.z + vert_clear;   // vertical level pitch
 inner_w     = columns * box.x + (columns - 1) * col_gap + 2 * side_clear;
 side_h      = 2 * wood + rows * pitch;
 depth       = notch_width + box.y + front_recess;
 plate_x     = wood / 2;                  // plate center across the rear edge thickness
 keyhole_z   = side_h - plate_z;          // keyhole center height on the side board
+pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
+pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below the top board's land
+pane_step   = notch_stop - bit_d / 2 - 1;  // pane step: clears the stopped notch's rounded end
 
 /* Sanity guards */
 assert(slit_depth < notch_depth,
@@ -122,8 +131,16 @@ assert(plate_w <= wood,
 assert(keyhole_z - plate_len / 2 >= notch_stop,
     str("plate bottom (", keyhole_z - plate_len / 2,
         ") must sit on the full-thickness band above notch_stop (", notch_stop, ")"));
-assert(part == "all" || part == "side" || part == "bottom" || part == "top",
-    str("unknown part '", part, "' (use 'all', 'side', 'bottom' or 'top')"));
+assert(pane_top > pane_step && pane_step > pane_bottom,
+    str("pane heights out of order: bottom ", pane_bottom, ", step ",
+        pane_step, ", top ", pane_top));
+assert(notch_width >= plywood + 1,
+    str("notch_width (", notch_width, ") must seat the pane (", plywood,
+        " thick) plus clearance"));
+assert(part == "all" || part == "side" || part == "bottom" || part == "top"
+    || part == "pane" || part == "assembly",
+    str("unknown part '", part,
+        "' (use 'all', 'side', 'bottom', 'top', 'pane' or 'assembly')"));
 
 /* Cut list and wall-mount positions — echoed on every render */
 echo(str("carcass: ", inner_w + 2 * wood, " wide x ", depth, " deep x ",
@@ -135,6 +152,16 @@ echo(str("back notch: ", notch_depth, " deep x ", notch_width,
     " (full-thickness rear band above carries the hanger plate)"));
 echo(str("side boards: 2 x ", side_h, " x ", depth, " x ", wood));
 echo(str("deck boards: 2 x ", inner_w, " x ", depth, " x ", wood));
+echo(str("back pane: ", inner_w + 2 * notch_depth, " wide below the step, ",
+    inner_w, " above, step ", pane_step - pane_bottom, " from the bottom edge, ",
+    pane_top - pane_bottom, " tall, ", plywood, " thick"));
+echo(str("routing, side board (x2): back notch — 1 rail-offset pass removing exactly ",
+    notch_width, ", half stock deep, against a stop block at notch_stop; slits — ",
+    2 * rows, " passes (2 per row, offset ~", slit_h - bit_d,
+    "), rail-guided, full depth"));
+echo(str("routing, bottom + top boards (identical pieces): back notch — 1 rail-offset pass each, removing exactly ",
+    notch_width, ", edge to edge"));
+echo("routing, pane: sawn to the stepped outline, no routing");
 echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass centerline (spacing ",
     inner_w + wood, "), keyhole centers z = ", keyhole_z,
     " above the bottom edge; heads settle ", keyhole_drop, " lower"));
@@ -171,11 +198,12 @@ module side_board() {
     difference() {
         cube([wood, depth, side_h]);
 
-        // Back notch: half the stock deep, one bit wide, cut into the inner
-        // face at the back edge (open at the back), stopped at notch_stop —
-        // above it the rear edge keeps its full thickness and carries the
-        // hanger plate. Routed with a stop block; the bit's rounded end is
-        // hidden behind the pane's stepped region.
+        // Back notch: half the stock deep, notch_width wide, cut into the
+        // inner face at the back edge (open at the back), stopped at
+        // notch_stop — above it the rear edge keeps its full thickness and
+        // carries the hanger plate. One rail-offset pass against a stop
+        // block; the bit's rounded end is hidden behind the pane's stepped
+        // region.
         translate([-1, -1, -1])
             cube([notch_depth + 1, notch_width + 1, notch_stop + 1]);
 
@@ -224,7 +252,8 @@ module deck_board(is_top) {
     difference() {
         cube([inner_w, depth, wood]);
 
-        // Back notch, full width, on the inner face.
+        // Back notch, full width, on the inner face: one rail-offset pass
+        // removing exactly notch_width.
         if (is_top)
             translate([-1, -1, -1])
                 cube([inner_w + 2, notch_width + 1, notch_depth + 1]);
@@ -254,6 +283,23 @@ module deck_board(is_top) {
     }
 }
 
+/* Back pane: plywood, stepped in width — the wide lower section seats in
+   the side-board notch voids (its edges reach the notch floors), the
+   narrow upper section rides between the side boards' inner faces, and
+   the step clears the stopped notches' rounded ends. Modeled flat in its
+   own frame: X = width, Y = height from the bottom edge, Z = thickness
+   (the Z = plywood face is the front, toward the boxes). */
+module back_pane() {
+    lower_w = inner_w + 2 * notch_depth;
+    linear_extrude(height = plywood)
+        polygon([[0, 0], [lower_w, 0], [lower_w, pane_step - pane_bottom],
+                 [lower_w - notch_depth, pane_step - pane_bottom],
+                 [lower_w - notch_depth, pane_top - pane_bottom],
+                 [notch_depth, pane_top - pane_bottom],
+                 [notch_depth, pane_step - pane_bottom],
+                 [0, pane_step - pane_bottom]]);
+}
+
 /* Flat label for the "all" net view: thin extruded text lying in the net
    plane, in the empty space just beyond a panel's front edge, in a
    contrasting color so it pops against the wood-toned geometry in preview
@@ -274,10 +320,11 @@ module panel_label(txt) {
    left side panel hinges at the bottom board's left end, the right side
    panel at its right end, and the top board unfolds from the right side
    board's far (top) edge, flipped inner-face-up because the two deck
-   pieces are identical. The back pane (a later module) will lie flat
-   behind the strip: hinged at the bottom board's back edge — net_gap
-   behind it — extending in -Y, front face up. */
+   pieces are identical. The back pane unfolds behind the bottom board:
+   hinged at its back edge across the gap, front face up, lifted 1 mm off
+   the plane so its thin stock never coincides with the boards. */
 module all_boards() {
+    pane_h = pane_top - pane_bottom;
     right_x = inner_w + net_gap;            // right side panel, near edge
     top_x = inner_w + side_h + 2 * net_gap; // top panel, near edge
     translate([-net_gap, 0, wood])
@@ -291,12 +338,56 @@ module all_boards() {
     translate([top_x + inner_w, 0, wood])
         rotate([0, 180, 0])
             deck_board(true);
+    translate([-notch_depth, -net_gap, 1])
+        mirror([0, 1, 0])
+            back_pane();
     if (show_labels) {
         translate([-net_gap - side_h / 2, depth + 15, 0]) panel_label("side");
         translate([inner_w / 2, depth + 15, 0]) panel_label("bottom");
         translate([right_x + side_h / 2, depth + 15, 0]) panel_label("side");
         translate([top_x + inner_w / 2, depth + 15, 0]) panel_label("top");
+        translate([inner_w + notch_depth + 55, -net_gap - pane_h / 2, 0])
+            panel_label("pane");
     }
+}
+
+/* Box placeholder: the organizer box's stepped cross-section — the lower
+   section (height lower_h) is narrower than the lid section by step per
+   side; lid up. Placeholder geometry standing in for the real boxes. */
+module box_placeholder() {
+    color("SteelBlue")
+        union() {
+            translate([step, 0, 0])
+                cube([box.x - 2 * step, box.y, lower_h]);
+            translate([0, 0, lower_h])
+                cube([box.x, box.y, box.z - lower_h]);
+        }
+}
+
+/* Assembly view: the carcass assembled in its own frame — X across the
+   width (the sides' inner faces at 0 and inner_w), Y depth with the back
+   at 0, Z height — with the boxes, pane and hanger plates in position.
+   The exploded toggle spreads the parts along their assembly paths:
+   side boards outward, top board up, boxes forward; the pane drops back
+   along its slide axis so the explosion stays compact and clutter-free. */
+module assembly_view() {
+    d = exploded ? 150 : 0;
+    translate([-d, 0, 0])
+        mirror([1, 0, 0])
+            side_board();
+    translate([inner_w + d, 0, 0])
+        side_board();
+    deck_board(false);
+    translate([0, 0, side_h - wood + d])
+        deck_board(true);
+    translate([-notch_depth, notch_width - d, pane_bottom])
+        rotate([90, 0, 0])
+            back_pane();
+    for (k = [1:rows])
+        for (c = [1:columns])
+            translate([side_clear + (c - 1) * (box.x + col_gap),
+                       notch_width + d, wood + (k - 1) * pitch])
+                box_placeholder();
 }
 
 if (part == "all")
@@ -305,5 +396,9 @@ else if (part == "side")
     side_board();
 else if (part == "bottom")
     deck_board(false);
-else
+else if (part == "top")
     deck_board(true);
+else if (part == "pane")
+    back_pane();
+else
+    assembly_view();
