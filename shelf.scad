@@ -2,11 +2,14 @@
 //
 // The boxes (Sortimentskasten style, ca. 399 x 303 x 50 mm) have a stepped
 // cross-section: the lower section (height `lower_h`) is narrower than the
-// lid section by `step` per side. They lie flat, lid up, and slide
-// horizontally into slits routed directly into the side boards' inner
-// faces: each box's base sinks into its slit and rests on the slit's bottom
-// cheek, the lid shoulder clears the slit top, and nothing sits below or
-// between boxes. A plywood pane closes the rear, stops the boxes and
+// lid section by `step` per side. They lie flat, lid up, and hang in slits
+// routed directly into the side boards' inner faces: the compartment
+// opening sits between the two section widths, each slit houses the wide
+// lid section (its shoulder rides the slit's bottom cheek, the rim
+// overlapping the groove), the narrow base hangs between the sides, and
+// nothing sits below or between boxes. Boxes enter by tilt: hook the lid
+// rim into the slit mouth at the front, flatten, push home; reverse to
+// remove. A plywood pane closes the rear, stops the boxes and
 // stiffens the carcass: seated in half-thickness back notches up to
 // notch_stop, riding between the side boards' inner faces above (stepped
 // in width there), and slid in from behind — through the groove mouths
@@ -67,6 +70,7 @@ columns    = 1;
 rows       = 8;
 col_gap    = 2;               // gap between box columns
 notch_width = 12;             // back notch removes this strip from the back edge; cut by a rail-offset pass, bit_d only sets the tool
+top_gap    = 25;              // clearance band between the topmost slit and the top board; the hanger plate lives here
 
 /* Material and tooling */
 wood       = 18;              // side/bottom/top stock thickness
@@ -74,9 +78,11 @@ plywood    = 4;               // back pane thickness
 bit_d      = 16;              // straight router bit diameter; sets the slit two-pass offset
 
 /* Clearances */
-side_clear = 2;               // play between box and side boards, per side
-vert_clear = 7;               // vertical gap above each box
+vert_clear = 7;               // vertical gap above each box's lid, under the next box's hanging base
 front_recess = 4;             // box front sits this far behind the carcass front
+base_side_clear = 1;          // play between each box's hanging base and the side boards' inner faces, per side
+slit_top_clear = 1.5;         // play above the lid section inside its slit
+base_hang_clear = 2;          // the first slit's cheek clears the bottom board by the hanging base plus this
 pane_side_clear = 0.5;        // pane side play, per side: lower edges stop short of the groove floors, upper section clears the sides
 pane_step_clear = 2;          // pane step sits this far below the groove stop line, measured at the pane's front-face plane
 
@@ -117,12 +123,16 @@ dowel_yf = [0.30, 0.70];  // dowel holes per corner zone
 screw_yf = [0.15, 0.85];  // screw through-holes per corner zone
 
 /* Derived values */
-slit_h      = lower_h + 1.5;        // slit height: lower section + insertion play
-slit_depth  = step + 4;             // slit depth: base sinks past its step
+base_w      = box.x - 2 * step;     // the box's narrow lower section
+inner_w     = columns * base_w + (columns - 1) * col_gap + 2 * base_side_clear;
+lid_overlap = (columns * box.x + (columns - 1) * col_gap - inner_w) / 2;  // lid rims overlap the grooves
+slit_h      = box.z - lower_h + slit_top_clear;  // slit houses the lid section
+slit_depth  = step + 4;             // slit depth: the lid rim clears the step with margin
 notch_depth = wood / 2;             // back notch depth: half the stock
 pitch       = box.z + vert_clear;   // vertical level pitch
-inner_w     = columns * box.x + (columns - 1) * col_gap + 2 * side_clear;
-side_h      = 2 * wood + rows * pitch;
+cheek_1     = wood + lower_h + base_hang_clear;  // first slit's cheek: clears the bottom board by the hanging base
+side_h      = wood + (cheek_1 - wood) + (rows - 1) * pitch
+              + (box.z - lower_h) + top_gap + wood;
 depth       = notch_width + box.y + front_recess;
 plate_x     = wood / 2;                  // plate center across the rear edge thickness
 keyhole_z   = side_h - plate_z;          // keyhole center height on the side board
@@ -132,14 +142,27 @@ pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below
 pane_step   = notch_stop - pane_step_clear;  // pane step: clears the groove stop line at the pane's front-face plane
 
 /* Sanity guards */
-assert(slit_depth < notch_depth,
-    str("slit_depth (", slit_depth, ") must be below notch_depth (", notch_depth, ")"));
+assert(base_w < inner_w && inner_w < columns * box.x + (columns - 1) * col_gap,
+    str("inner_w (", inner_w, ") must sit between the base width (", base_w,
+        ") and the lid span"));
 assert(slit_h < pitch,
     str("slit_h (", slit_h, ") must be below the level pitch (", pitch, ")"));
-assert(notch_stop > wood + (rows - 1) * pitch + slit_h,
-    str("notch_stop (", notch_stop, ") must sit above the top slit ceiling (",
-        wood + (rows - 1) * pitch + slit_h,
-        ") so every slit merges into the notch — raise the plate (smaller plate_z) or use a shorter plate"));
+assert(lid_overlap < slit_depth,
+    str("lid_overlap (", lid_overlap, ") must stay under slit_depth (",
+        slit_depth, ") so a bearing strip remains under the lid's shoulder"));
+assert(slit_depth < notch_depth,
+    str("slit_depth (", slit_depth, ") must be below notch_depth (", notch_depth, ")"));
+assert(notch_stop >= cheek_1 + (rows - 1) * pitch + slit_h + 2,
+    str("notch_stop (", notch_stop, ") must clear the top slit's ceiling (",
+        cheek_1 + (rows - 1) * pitch + slit_h,
+        ") so every slit merges into the notch — grow top_gap, raise the plate (smaller plate_z), or use a shorter plate"));
+assert(keyhole_z - plate_len / 2 >= notch_stop,
+    str("plate bottom (", keyhole_z - plate_len / 2,
+        ") must sit on the full-thickness band above notch_stop (", notch_stop, ")"));
+assert(keyhole_z + plate_len / 2 <= side_h - 5,
+    str("plate top (", keyhole_z + plate_len / 2,
+        ") must stay 5 mm below the board top (", side_h,
+        ") — grow top_gap, raise the plate, or use a shorter plate"));
 assert(plate_w <= wood,
     str("plate_w (", plate_w, ") must fit the full stock thickness (", wood, ")"));
 assert(pane_top > pane_step && pane_step > pane_bottom,
@@ -157,7 +180,8 @@ assert(part == "all" || part == "side" || part == "bottom" || part == "top"
 echo(str("carcass: ", inner_w + 2 * wood, " wide x ", depth, " deep x ",
     side_h, " high (", columns, " column(s) x ", rows, " rows)"));
 echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep, ", pitch,
-    " mm pitch, first bottom cheek at Z = ", wood));
+    " mm pitch, first cheek at Z = ", cheek_1,
+    "; lid rims overlap the grooves by ", lid_overlap));
 echo(str("back notch: ", notch_depth, " deep x ", notch_width,
     " wide; side boards stopped at Z = ", notch_stop,
     " (full-thickness rear band above carries the hanger plate)"));
@@ -223,10 +247,10 @@ module side_board() {
 
         // Slits: one per row, slit_h tall and slit_depth deep, running the
         // full depth from the front edge into the back notch. Row k's
-        // bottom cheek sits at Z = wood + (k - 1) * pitch, so the lowest
-        // box rests directly above the bottom board.
+        // bottom cheek sits at cheek_1 + (k - 1) * pitch — the first cheek
+        // clears the bottom board by the hanging base.
         for (k = [1:rows])
-            translate([-1, -1, wood + (k - 1) * pitch])
+            translate([-1, -1, cheek_1 + (k - 1) * pitch])
                 cube([slit_depth + 1, depth + 2, slit_h]);
 
         // Joinery documentation, once per corner zone (bottom and top
@@ -411,8 +435,9 @@ module assembly_view() {
             back_pane();
     for (k = [1:rows])
         for (c = [1:columns])
-            translate([side_clear + (c - 1) * (box.x + col_gap),
-                       notch_width + d, wood + (k - 1) * pitch])
+            translate([(inner_w - (columns * box.x + (columns - 1) * col_gap)) / 2
+                        + (c - 1) * (box.x + col_gap),
+                       notch_width + d, cheek_1 + (k - 1) * pitch - lower_h])
                 box_placeholder();
 }
 
