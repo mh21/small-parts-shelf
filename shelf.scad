@@ -56,7 +56,6 @@ step       = 2.5;             // how much narrower the lower section is, per sid
 columns    = 1;
 rows       = 8;
 col_gap    = 2;               // gap between box columns
-notch_stop = 455;             // side-board back notch stops here; the full-thickness band above carries the hanger plate
 notch_width = 12;             // back notch removes this strip from the back edge; cut by a rail-offset pass, bit_d only sets the tool
 
 /* Material and tooling */
@@ -85,6 +84,7 @@ keyhole_d  = 8;    // round entry hole diameter
 keyhole_slot_w = 5;   // narrow slot width
 keyhole_drop = 10;    // vertical drop from hole center to slot bottom
 plate_z    = 20;      // keyhole center this far below the top edge
+band_clear = 2;       // gap between the plate's bottom edge and the notch stop
 plate_screw_d  = 3;   // plate fastening screws (2 x ø3) — match the real plate
 plate_screw_dz = 13;  // screw offset above/below the keyhole center
 
@@ -114,6 +114,7 @@ side_h      = 2 * wood + rows * pitch;
 depth       = notch_width + box.y + front_recess;
 plate_x     = wood / 2;                  // plate center across the rear edge thickness
 keyhole_z   = side_h - plate_z;          // keyhole center height on the side board
+notch_stop  = keyhole_z - plate_len / 2 - band_clear;  // notch stops just below the plate; the band above carries it
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
 pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below the top board's land
 pane_step   = notch_stop - bit_d / 2 - 1;  // pane step: clears the stopped notch's rounded end
@@ -125,12 +126,10 @@ assert(slit_h < pitch,
     str("slit_h (", slit_h, ") must be below the level pitch (", pitch, ")"));
 assert(notch_stop > wood + (rows - 1) * pitch + slit_h,
     str("notch_stop (", notch_stop, ") must sit above the top slit ceiling (",
-        wood + (rows - 1) * pitch + slit_h, ") so every slit merges into the notch"));
+        wood + (rows - 1) * pitch + slit_h,
+        ") so every slit merges into the notch — raise the plate (smaller plate_z) or use a shorter plate"));
 assert(plate_w <= wood,
     str("plate_w (", plate_w, ") must fit the full stock thickness (", wood, ")"));
-assert(keyhole_z - plate_len / 2 >= notch_stop,
-    str("plate bottom (", keyhole_z - plate_len / 2,
-        ") must sit on the full-thickness band above notch_stop (", notch_stop, ")"));
 assert(pane_top > pane_step && pane_step > pane_bottom,
     str("pane heights out of order: bottom ", pane_bottom, ", step ",
         pane_step, ", top ", pane_top));
@@ -200,10 +199,10 @@ module side_board() {
 
         // Back notch: half the stock deep, notch_width wide, cut into the
         // inner face at the back edge (open at the back), stopped at
-        // notch_stop — above it the rear edge keeps its full thickness and
-        // carries the hanger plate. One rail-offset pass against a stop
-        // block; the bit's rounded end is hidden behind the pane's stepped
-        // region.
+        // notch_stop — just below the hanger plate, so the rear edge above
+        // it keeps its full thickness and carries the plate. One
+        // rail-offset pass against a stop block; the bit's rounded end is
+        // hidden behind the pane's stepped region.
         translate([-1, -1, -1])
             cube([notch_depth + 1, notch_width + 1, notch_stop + 1]);
 
