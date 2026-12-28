@@ -287,22 +287,24 @@ module deck_board(is_top) {
     }
 }
 
-/* Back pane: plywood, stepped in width — the wide lower section seats in
-   the side-board notch voids (its edges reach the notch floors), the
-   narrow upper section rides between the side boards' inner faces, and
-   the step clears the stopped notches' rounded ends. Modeled flat in its
+/* Back pane: a rect plywood slab with the two upper step corners cut
+   off — the step exists because the side boards keep their full
+   thickness above the notch stop, so only the wide lower section seats
+   in the side-board notch voids (its edges reach the notch floors)
+   while the narrow upper section rides between the side boards' inner
+   faces, clearing the stopped notches' rounded ends. Modeled flat in its
    own frame: X = width, Y = height from the bottom edge, Z = thickness
    (the Z = plywood face is the front, toward the boxes). */
 module back_pane() {
     lower_w = inner_w + 2 * notch_depth;
     color("BurlyWood")
-    linear_extrude(height = plywood)
-        polygon([[0, 0], [lower_w, 0], [lower_w, pane_step - pane_bottom],
-                 [lower_w - notch_depth, pane_step - pane_bottom],
-                 [lower_w - notch_depth, pane_top - pane_bottom],
-                 [notch_depth, pane_top - pane_bottom],
-                 [notch_depth, pane_step - pane_bottom],
-                 [0, pane_step - pane_bottom]]);
+        difference() {
+            cube([lower_w, pane_top - pane_bottom, plywood]);
+            translate([-1, pane_step - pane_bottom, -1])
+                cube([notch_depth + 1, pane_top - pane_step + 1, plywood + 2]);
+            translate([lower_w - notch_depth, pane_step - pane_bottom, -1])
+                cube([notch_depth + 1, pane_top - pane_step + 1, plywood + 2]);
+        }
 }
 
 /* Flat label for the "all" net view: thin extruded text lying in the net
