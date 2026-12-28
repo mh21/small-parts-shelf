@@ -237,7 +237,10 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
    between the side boards' inner faces, its top edge tucks into the top
    board's notch, and its front face seats on the lands.
 4. Nail the pane onto the notch lands from behind (~16–20 mm brads), all
-   round.
+   round. On the side edges, aim each nail mid-web between the slits —
+   the slit bands have no land at the pane's edge range, so a nail aimed
+   there passes through into the interior. The top and bottom edges nail
+   into the deck boards' lands, which run uninterrupted.
 5. Screw the keyhole plates onto the side boards' full-thickness rear
    band.
 6. Hang the boxes: tilt each box lid-up, hook its lid rim into the slit
