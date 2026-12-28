@@ -46,14 +46,15 @@ the second board is simply flipped in use — both physical boards are
 identical.
 
 - **Back notch** — half the stock deep and `notch_width` wide, along the
-  back edge of the inner face, stopped at `notch_stop`: one rail-offset
-  pass against a stop block — offset the guide so the bit removes exactly
-  `notch_width` from the edge, the bit partially overhanging the edge when
-  the notch is narrower than the bit; the rounded stopped end hides behind
-  the pane's stepped region. Above the stop the rear edge keeps its full
-  stock thickness, and that band carries the hanger plate. The pane's wide
-  lower section seats in the notch; a wider notch gives easier nailing
-  access behind the pane.
+  back edge of the inner face, stopped just below the hanger plate:
+  `notch_stop` derives from the plate placement plus `band_clear`, so the
+  full-thickness band above the stop is exactly as tall as the plate
+  needs. One rail-offset pass against a stop block — offset the guide so
+  the bit removes exactly `notch_width` from the edge, the bit partially
+  overhanging the edge when the notch is narrower than the bit; the
+  rounded stopped end hides behind the pane's stepped region. The pane's
+  wide lower section seats in the notch; a wider notch gives easier
+  nailing access behind the pane.
 - **Slits** — one per row, `lower_h + 1.5` tall and `step + 4` deep
   (slightly taller than the box's lower section, a bit deeper than the
   step), running the full depth from the front edge until they merge into
@@ -105,6 +106,11 @@ inspection and PNG/SVG export. For live editing, run the OpenSCAD GUI
 beside your editor and enable *Design → Automatic Reload and Preview*.
 
 The committed images under [`renders/`](renders/) were produced this way.
+The net and assembly views use flat material colors — wood-tone boards,
+ply-tone pane, metal plates — as hints only; the per-part technical views
+render in the viewer's natural shading for crisp edge reading.
+Photorealistic rendering is out of scope (export STL and render in
+Blender or similar).
 
 ## Parameters
 
@@ -121,7 +127,6 @@ parameter block — replace the measured ones before cutting wood.
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `plywood` | Back pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; also sets the back-notch width | *measure* |
-| `notch_stop` | Side-board back notch stop; the full-thickness band above carries the hanger plate | choose |
 | `notch_width` | Back-notch strip removed from the back edge; cut by a rail-offset pass — wider buys easier nailing access behind the pane | choose |
 | `side_clear` | Play between box and side boards, per side | tune |
 | `vert_clear` | Vertical gap above each box | tune |
@@ -131,6 +136,7 @@ parameter block — replace the measured ones before cutting wood.
 | `exploded` | "assembly" view: spread the parts along their assembly paths | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
 | `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
+| `band_clear` | Gap between the plate's bottom edge and the notch stop | choose |
 
 ## Cut list
 
@@ -149,10 +155,13 @@ The default 1 × 8 tower is taller than its footprint — anchor it. The
 (*Schrankaufhänger mit Schlüssellochung*, picture-frame style; example:
 QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
 
-- The side boards' back notch stops at `notch_stop`; above it each rear
-  edge keeps its full stock thickness. The plate screws flat onto that
-  band, centered across the thickness — a full-width landing with solid
-  long grain behind both fastening screws.
+- The side boards' back notch stops just below the plate — the band above
+  the stop is sized by the plate placement. The plate screws flat onto
+  that band, centered across the thickness — a full-width landing with
+  solid long grain behind both fastening screws. The stopped end comes
+  out bit-rounded in the real cut: bias the plate toward the outer face,
+  or square the end with a chisel, if the plate's lower fastening screw
+  would land near the stop.
 - The keyhole center sits `plate_z` below the top edge, in the
   full-thickness band above the topmost slit, round entry up and the slot
   below.
