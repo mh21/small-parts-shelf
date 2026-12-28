@@ -5,9 +5,11 @@ A parametric wooden rack for small-parts organizer boxes — designed in plain
 straight router bit.
 
 The reference boxes are the common *Sortimentskasten* style organizers
-(reference: the 4-pack sold as Amazon B07CBLPG65, each ca. 399 × 303 × 50 mm).
-They have a **stepped cross-section**: the lower ~30 mm of the body is a few
-millimetres narrower than the lid section. The shelf exploits that step:
+(reference: the 4-pack sold as Amazon B07CBLPG65 — the vendor's listed
+dims are in the [measure checklist](#measure-before-cutting); measure
+yours). They have a **stepped cross-section**: the lower part of the body
+is a few millimetres narrower than the lid section. The shelf exploits
+that step:
 
 - Boxes lie flat, **lid up**, and slide horizontally into **slits routed
   directly into the side boards** — nothing sits below or between boxes.
@@ -20,8 +22,7 @@ millimetres narrower than the lid section. The shelf exploits that step:
   carcass square.
 
 The layout — columns × rows — is a parameter; the default is a 1 × 8 tower
-(two 4-packs stacked), about 44 × 32 × 49 cm. Both side boards fit one
-standard 330 mm plank.
+(two 4-packs stacked). Both side boards fit one standard plank.
 
 **Status:** the model renders the two board kinds (side, bottom, top) with
 their routing and drilling documentation. Planned next: the back pane, a box
@@ -29,11 +30,11 @@ placeholder with the stepped profile, and an assembly view.
 
 ## Parts
 
-| Part | Size (defaults) | Cuts |
-| --- | --- | --- |
-| Side boards × 2 | 492 × 323 × 18 mm | stopped back notch, 8 slits, joinery + keyhole-plate holes |
-| Bottom + top board | 403 × 323 × 18 mm | back notch, end dowel holes, optional anti-tip hole |
-| Back pane | stepped: 421 mm wide below `notch_stop`, 403 mm above; 474 mm tall; 4 mm plywood | cut to size with the step; slides in from the front |
+| Part | Cuts |
+| --- | --- |
+| Side boards × 2 | stopped back notch, one slit per row, joinery + keyhole-plate holes |
+| Bottom + top board × 2 | back notch, end dowel holes, optional anti-tip hole |
+| Back pane × 1 | cut to size with the width step at `notch_stop`; slides in from the front |
 
 ### Side boards (`part = "side"`)
 
@@ -41,25 +42,27 @@ One drawing serves both sides: each board is routed on its inner face, and
 the second board is simply flipped in use — both physical boards are
 identical.
 
-- **Back notch** — half the stock (9 mm) deep, one bit width (16 mm) wide,
-  along the back edge of the inner face, stopped at `notch_stop` (455 mm):
-  one pass against a stop block — the bit's rounded end hides behind the
-  pane's stepped region. Above the stop the rear edge keeps its full 18 mm
-  thickness, and that band carries the hanger plate. The pane's wide lower
-  section seats in the notch.
-- **Slits** — one per row: 31.5 mm tall × 6.5 mm deep, running the full
-  depth from the front edge until they merge into the back notch — no
-  stopped cuts, no end blocks. Row *k*'s bottom cheek sits at
-  `wood + (k − 1) × pitch`, so the lowest box rests directly above the
-  bottom board. The slit height exceeds the bit diameter: route each slit
-  in **two stacked passes** against a guide rail (~15 mm offset with a
-  16 mm bit); the lower pass's floor is the finished bearing cheek.
+- **Back notch** — half the stock deep, one bit wide, along the back edge
+  of the inner face, stopped at `notch_stop`: one pass against a stop
+  block — the bit's rounded end hides behind the pane's stepped region.
+  Above the stop the rear edge keeps its full stock thickness, and that
+  band carries the hanger plate. The pane's wide lower section seats in
+  the notch.
+- **Slits** — one per row, `lower_h + 1.5` tall and `step + 4` deep
+  (slightly taller than the box's lower section, a bit deeper than the
+  step), running the full depth from the front edge until they merge into
+  the back notch — no stopped cuts, no end blocks. Row *k*'s bottom cheek
+  sits at `wood + (k − 1) × pitch`, so the lowest box rests directly above
+  the bottom board. The slit height exceeds the bit diameter: route each
+  slit in two stacked passes against a guide rail, offset by roughly
+  `slit_h − bit_d` so the passes overlap; the lower pass's floor is the
+  finished bearing cheek.
 - **Joinery documentation** (toggles `show_dowels`, `show_screws`) — per
-  corner zone (the bottom and top board bands): two ø8 × 20 mm dowel
-  holes in the inner face for 8 × 40 mm fluted beech dowels, and two
-  ø4.5 mm screw through-holes for the 4.5 × 60–70 mm screws that pull the
-  bottom and top boards' ends against the sides. Glue and screws carry the
-  joints; the dowels are optional.
+  corner zone (the bottom and top board bands): two dowel holes in the
+  inner face for 8 × 40 mm fluted beech dowels (20 mm into each board),
+  and two ø4.5 mm screw through-holes for the 4.5 × 60–70 mm screws that
+  pull the bottom and top boards' ends against the sides. Glue and screws
+  carry the joints; the dowels are optional.
 - **Wall-mount documentation** (toggle `wall_mount`) — the keyhole hanger
   plate; see [Wall-mounting](#wall-mounting).
 
@@ -82,13 +85,14 @@ $ openscad -o side.png -D 'part="side"' --imgsize=1200,900 \
     --viewall --autocenter --projection=p shelf.scad
 ```
 
-The default `part = "all"` lays out every board side by side — the
-orientation view of the full cut set (the top board appears flipped, inner
-face up, because the two deck pieces are identical). Switch parts with
+The default `part = "all"` unfolds the carcass paper-box-style into one
+flat strip — side, bottom, side, top, in ring order — with every routed
+face up and every back edge on the same line; a small gap separates the
+boards, so a single view shows the full cut set. The top board appears
+inner-face-up because the two deck pieces are identical. Switch parts with
 `-D 'part="side"'` / `-D 'part="bottom"'` / `-D 'part="top"'`, or edit the
 `part` variable in the file / use the customizer; each individual value
-renders one part cleanly for inspection and PNG/SVG export. Every render
-echoes the derived cut list and the wall-screw positions. For live
+renders one part cleanly for inspection and PNG/SVG export. For live
 editing, run the OpenSCAD GUI beside your editor and enable *Design →
 Automatic Reload and Preview*.
 
@@ -96,39 +100,36 @@ The committed images under [`renders/`](renders/) were produced this way.
 
 ## Parameters
 
-All values live in the parameter block of `shelf.scad`; every entry marked
-*measure* is a placeholder to replace before cutting wood.
+All defaults are clearly-commented placeholders in `shelf.scad`'s
+parameter block — replace the measured ones before cutting wood.
 
-| Parameter | Default | Meaning | |
-| --- | --- | --- | --- |
-| `box` | `[399, 303, 50]` | Lid-section outer dims: width (across shelf) × depth × height | *measure* |
-| `lower_h` | `30` | Height of the narrower lower box section | *measure* |
-| `step` | `2.5` | How much narrower the lower section is, per side | *measure* |
-| `columns`, `rows` | `1`, `8` | Layout: boxes per level × levels | choose |
-| `col_gap` | `2` | Gap between box columns | choose |
-| `wood` | `18` | Side/bottom/top stock thickness | *measure* |
-| `plywood` | `4` | Back pane thickness (3–6 works) | *measure* |
-| `bit_d` | `16` | Straight router bit diameter; also sets the back-notch width | *measure* |
-| `side_clear` | `2` | Play between box and side boards, per side | tune |
-| `vert_clear` | `7` | Vertical gap above each box | tune |
-| `front_recess` | `4` | Box front sits this far behind the carcass front | tune |
-| `wall_mount` | `true` | Keyhole-plate wall-mount documentation on/off | choose |
-| `anti_tip` | `false` | Lower wall-screw through-hole in the bottom board | choose |
-| `show_dowels`, `show_screws` | `true` | Joinery hole documentation on/off | choose |
-| `plate_len` … `plate_z` | see file | Keyhole hanger plate dims and keyhole height | *measure* |
+| Parameter | Meaning | |
+| --- | --- | --- |
+| `box` | Lid-section outer dims: width (across the shelf) × depth × height | *measure* |
+| `lower_h` | Height of the narrower lower box section | *measure* |
+| `step` | How much narrower the lower section is, per side | *measure* |
+| `columns`, `rows` | Layout: boxes per level × levels | choose |
+| `col_gap` | Gap between box columns | choose |
+| `wood` | Side/bottom/top stock thickness | *measure* |
+| `plywood` | Back pane thickness | *measure* |
+| `bit_d` | Straight router bit diameter; also sets the back-notch width | *measure* |
+| `notch_stop` | Side-board back notch stop; the full-thickness band above carries the hanger plate | choose |
+| `side_clear` | Play between box and side boards, per side | tune |
+| `vert_clear` | Vertical gap above each box | tune |
+| `front_recess` | Box front sits this far behind the carcass front | tune |
+| `wall_mount` | Keyhole-plate wall-mount documentation on/off | choose |
+| `anti_tip` | Lower wall-screw through-hole in the bottom board | choose |
+| `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
+| `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
 
-## Derived dimensions
+## Cut list
 
-The model computes and echoes these on every render. With the defaults:
-
-- Slit: 31.5 mm tall × 6.5 mm deep, 57 mm level pitch, first bottom cheek
-  at Z = 18 mm
-- Back notch: 9 mm deep × 16 mm wide, side boards stopped at Z = 455 mm —
-  the full-thickness rear band above carries the hanger plate
-- Carcass: 439 × 323 × 492 mm
-- Side boards: 2 × (492 × 323 × 18) mm; bottom and top boards:
-  2 × (403 × 323 × 18) mm
-- Wall screws: 421 mm apart, keyhole centers 472 mm above the bottom edge
+The model is the single source of numeric truth: every render echoes the
+complete cut list — board sizes, slit height, depth and pitch, notch
+dimensions, wall-screw positions — to the console (the example in
+[Rendering](#rendering) shows how). Trust the echo, not this README: the
+defaults are placeholders, and the echo recomputes every number from
+whatever you feed it.
 
 ## Wall-mounting
 
@@ -138,7 +139,7 @@ The default 1 × 8 tower is taller than its footprint — anchor it. The
 QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
 
 - The side boards' back notch stops at `notch_stop`; above it each rear
-  edge keeps its full 18 mm thickness. The plate screws flat onto that
+  edge keeps its full stock thickness. The plate screws flat onto that
   band, centered across the thickness — a full-width landing with solid
   long grain behind both fastening screws.
 - The keyhole center sits `plate_z` below the top edge, in the
@@ -148,10 +149,10 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
   enough for the plates' round holes to pass over them, then the carcass
   drops so the heads slide down the slots. The shelf lifts straight off
   again for moving.
-- Mark the wall from the echoed positions: the model prints the screw
-  spacing (421 mm with the defaults) and the keyhole-center height
-  (`side_h − plate_z` above the bottom edge; after dropping onto the
-  heads, they settle `keyhole_drop` lower).
+- Mark the wall from the echoed positions: every render prints the
+  wall-screw spacing and the keyhole-center height (`side_h − plate_z`
+  above the bottom edge; after dropping onto the heads, they settle
+  `keyhole_drop` lower).
 - `anti_tip = true` adds one ø8 through-hole in the bottom board's solid
   region near the back for an optional lower wall screw.
 
@@ -161,30 +162,30 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 
 ### Cutting and routing
 
-- Rip all boards to `depth` (323 mm); sides to `side_h` (492 mm), bottom
-  and top to `inner_w` (403 mm).
-- Clamp a straight rail and route the back notch on every board: one pass,
-  half the stock deep, one bit wide, along the back edge of the inner
-  face. The side boards' pass runs against a stop block at `notch_stop`;
-  every other pass runs edge to edge.
+- Rip all boards to `depth`; sides to `side_h`, bottom and top to
+  `inner_w` — the echo prints the actual lengths.
+- Clamp a straight rail and route the back notch on every board: one
+  pass, half the stock deep, one bit wide, along the back edge of the
+  inner face. The side boards' pass runs against a stop block at
+  `notch_stop`; every other pass runs edge to edge.
 - Route the slits in the side boards: two stacked passes per slit against
   the rail, full depth from the front edge into the back notch.
-- Drill per the documentation: ø8 × 20 mm dowel holes, ø4.5 mm screw
-  through-holes in the side boards, keyhole-plate pilot holes in the rear
-  strips.
+- Drill per the documentation: dowel holes and screw through-holes in the
+  side boards, keyhole-plate pilot holes in the full-thickness rear band.
 
 ### Assembly
 
 1. Glue and screw one side board to the bottom board (screws through the
    side into the board's end; dowels optional). Attach the other side.
 2. Screw on the top board.
-3. Slide the stepped plywood pane in from the front: its wide lower section
-   rides the side-board notches, its top edge enters the top board's
-   notch, and its narrow upper section slides between the side boards'
-   inner faces.
+3. Slide the stepped plywood pane in from the front: its wide lower
+   section rides the side-board notches, its top edge enters the top
+   board's notch, and its narrow upper section slides between the side
+   boards' inner faces.
 4. Nail the pane onto the notch lands from behind (~16–20 mm brads), all
    round.
-5. Screw the keyhole plates onto the side boards' full-thickness rear band.
+5. Screw the keyhole plates onto the side boards' full-thickness rear
+   band.
 6. Slide the boxes in.
 
 ### Hardware
@@ -198,11 +199,12 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 
 ## Measure before cutting
 
-- [ ] Box outer dims including lid and latch overhang — measure the lid
-  section at its widest; latches often protrude a few mm past the body
+- [ ] Box outer dims including lid and latch overhang — the vendor lists
+  ca. 399 × 303 × 50 mm per box; measure the lid section at its widest
+  (latches often protrude past the body)
 - [ ] Lower-section height (`lower_h`) and per-side step (`step`)
-- [ ] Actual wood thickness of the bought boards (nominal 18 mm is often
-  18.0–18.7 mm)
+- [ ] Actual wood thickness of the bought boards — nominal lumber sizes
+  are unreliable; measure
 - [ ] Router bit diameter
 - [ ] Plywood thickness
 - [ ] Keyhole plate dimensions — length, width, thickness, hole and slot
