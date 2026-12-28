@@ -193,16 +193,15 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
   under the whole plate — the notch stop and the tower's top gap derive
   from that requirement, and the model asserts it.
 - The keyhole center sits `plate_z` below the top edge, in the
-  full-thickness band above the topmost slit, round entry up and the slot
-  below.
-- Hang the carcass on two wall screws in plugs: their heads stand off far
-  enough for the plates' round holes to pass over them, then the carcass
-  drops so the heads slide down the slots. The shelf lifts straight off
-  again for moving.
+  full-thickness band above the topmost slit, wide round entry at the
+  bottom and the narrow slot rising above it.
+- Hang the carcass on two wall screws in plugs: their heads pass through
+  the plates' wide round holes, then the settling carcass rises the
+  shanks into the narrow slots, where gravity wedges them. Lift the
+  shelf up and off to remove.
 - Mark the wall from the echoed positions: every render prints the
   wall-screw spacing and the keyhole-center height (`side_h − plate_z`
-  above the bottom edge; after dropping onto the heads, they settle
-  `keyhole_drop` lower).
+  above the bottom edge; hung, the shelf settles `keyhole_drop` lower).
 
 Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 

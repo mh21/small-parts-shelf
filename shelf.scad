@@ -102,7 +102,7 @@ plate_w    = 15;   // plate width, across the board thickness
 plate_t    = 1.5;  // plate thickness
 keyhole_d  = 8;    // round entry hole diameter
 keyhole_slot_w = 5;   // narrow slot width
-keyhole_drop = 10;    // vertical drop from hole center to slot bottom
+keyhole_drop = 10;    // the slot's rise above the hole center; the hung shelf settles by this
 plate_z    = 20;      // keyhole center this far below the top edge
 plate_screw_d  = 3;   // plate fastening screws (2 x ø3) — match the real plate
 plate_screw_dz = 13;  // screw offset above/below the keyhole center
@@ -232,7 +232,7 @@ echo(str("routing, bottom + top boards (identical pieces): back notch — 1 rail
 echo("routing, pane: circular saw — rip to the wide lower width, crosscut to overall height (the precision edges); jigsaw — the two step corners, just outside the line (clearance only, no routing)");
 echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass centerline (spacing ",
     inner_w + 2 * plate_x, "), keyhole centers z = ", keyhole_z,
-    " above the bottom edge; heads settle ", keyhole_drop, " lower"));
+    " above the bottom edge; hung, the shelf settles ", keyhole_drop, " lower"));
 
 /* Keyhole hanger plate (Schrankaufhänger mit Schlüssellochung), picture-
    frame style, drawn in the side board's frame on the rear edge: the plate
@@ -240,20 +240,22 @@ echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass cente
    notch keeps the rear edge's full stock there), centered across the
    thickness and entirely above the scallop — full-thickness wood under
    its whole footprint — its plane parallel to the wall, long axis
-   vertical, round keyhole entry on top with the slot below. Placeholder
+   vertical, wide round keyhole entry at the bottom with the narrow slot
+   rising above it. Placeholder
    geometry — substitute the real plate's measurements. */
 module hanger_plate() {
     color("Silver")
     difference() {
         translate([plate_x - plate_w / 2, -plate_t, keyhole_z - plate_len / 2])
             cube([plate_w, plate_t, plate_len]);
-        // keyhole: round entry hole, slot dropping below it
+        // keyhole: wide round entry at the bottom, narrow slot rising
+        // above it — the screw heads pass through the hole, the settling
+        // carcass rises the shanks into the slot, and gravity wedges them.
         translate([plate_x, -plate_t - 1, keyhole_z])
             rotate([-90, 0, 0])
                 cylinder(d = keyhole_d, h = plate_t + 2);
-        translate([plate_x - keyhole_slot_w / 2, -plate_t - 1,
-                   keyhole_z - keyhole_drop])
-            cube([keyhole_slot_w, plate_t + 2, keyhole_drop + 1]);
+        translate([plate_x - keyhole_slot_w / 2, -plate_t - 1, keyhole_z])
+            cube([keyhole_slot_w, plate_t + 2, keyhole_drop]);
         // plate fastening screws
         for (dz = [plate_screw_dz, -plate_screw_dz])
             translate([plate_x, -plate_t - 1, keyhole_z + dz])
