@@ -95,7 +95,16 @@ face. Dowel holes in each end face match the side boards' corner zones.
 
 ## Rendering
 
-Plain OpenSCAD (tested with 2021.01), no libraries:
+Plain OpenSCAD (tested with 2021.01), no libraries. The Makefile
+reproduces every committed view — the net and assembly views
+preview-rendered so the material colors show, the per-part technical
+views CGAL-rendered:
+
+```console
+$ make renders
+```
+
+Each target wraps one `openscad` invocation; this is their shape:
 
 ```console
 $ openscad -o side.png -D 'part="side"' --imgsize=1200,900 \
