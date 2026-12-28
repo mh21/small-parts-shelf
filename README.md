@@ -266,8 +266,13 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
   are unreliable; measure
 - [ ] Router bit diameter
 - [ ] Plywood thickness
-- [ ] Keyhole plate dimensions — length, width, thickness, hole and slot
-  sizes, screw positions; replace the placeholder block in `shelf.scad`
+- [ ] Keyhole plate dimensions, by caliper — overall length (as mounted,
+  vertical), width, thickness; the round entry's widest diameter; the
+  narrow slot's width; hole center to the slot's top end; each
+  fastening-screw hole's offset from the keyhole center and its shaft
+  diameter. Check whether the real plate's screw holes sit on its
+  centerline — the model assumes so. Replace the placeholder block in
+  `shelf.scad`.
 - [ ] Clearance feel: how much play feels right when sliding a box in
 
 ## License

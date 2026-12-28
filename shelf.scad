@@ -97,15 +97,15 @@ exploded  = false;            // "assembly" view: spread the parts along their a
 show_pane = true;             // "assembly" view: hide the pane to see the boxes through the carcass
 
 /* Keyhole hanger plate — placeholder dims, replace with measured values */
-plate_len  = 30;   // plate length, vertical on the rear edge
-plate_w    = 15;   // plate width, across the board thickness
-plate_t    = 1.5;  // plate thickness
-keyhole_d  = 8;    // round entry hole diameter
-keyhole_slot_w = 5;   // narrow slot width
-keyhole_drop = 10;    // the slot's rise above the hole center; the hung shelf settles by this
+plate_len  = 30;   // caliper: overall plate length as mounted (vertical)
+plate_w    = 15;   // caliper: overall plate width
+plate_t    = 1.5;  // caliper: plate thickness
+keyhole_d  = 8;    // caliper: the round entry's widest diameter
+keyhole_slot_w = 5;   // caliper: the narrow slot's width
+keyhole_drop = 10;    // caliper: hole center to the slot's top apex; the hung shelf settles by this
 plate_z    = 20;      // keyhole center this far below the top edge
-plate_screw_d  = 3;   // plate fastening screws (2 x ø3) — match the real plate
-plate_screw_dz = 13;  // screw offset above/below the keyhole center
+plate_screw_d  = 3;   // caliper: fastening-screw shaft diameter; the model assumes the holes sit on the plate's centerline
+plate_screw_dz = 13;  // caliper: each screw hole's offset from the keyhole center
 plate_bottom_margin = 2;  // the plate's bottom edge clears the scallop's apex by this: full-thickness wood under the whole plate
 
 /* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */
@@ -248,14 +248,25 @@ module hanger_plate() {
     difference() {
         translate([plate_x - plate_w / 2, -plate_t, keyhole_z - plate_len / 2])
             cube([plate_w, plate_t, plate_len]);
-        // keyhole: wide round entry at the bottom, narrow slot rising
-        // above it — the screw heads pass through the hole, the settling
-        // carcass rises the shanks into the slot, and gravity wedges them.
-        translate([plate_x, -plate_t - 1, keyhole_z])
-            rotate([-90, 0, 0])
-                cylinder(d = keyhole_d, h = plate_t + 2);
-        translate([plate_x - keyhole_slot_w / 2, -plate_t - 1, keyhole_z])
-            cube([keyhole_slot_w, plate_t + 2, keyhole_drop]);
+        // keyhole: wide round entry at the bottom, narrow slot rising to a
+        // rounded top end — the hull of two slot-width circles, so the ø5
+        // shank seats cradled in the semicircle. The screw heads pass
+        // through the hole, the settling carcass rises the shanks into the
+        // slot, and gravity wedges them.
+        translate([0, 1, 0])
+            rotate([90, 0, 0])
+                linear_extrude(height = plate_t + 2)
+                    union() {
+                        translate([plate_x, keyhole_z])
+                            circle(d = keyhole_d);
+                        hull() {
+                            translate([plate_x, keyhole_z])
+                                circle(d = keyhole_slot_w);
+                            translate([plate_x,
+                                       keyhole_z + keyhole_drop - keyhole_slot_w / 2])
+                                circle(d = keyhole_slot_w);
+                        }
+                    }
         // plate fastening screws
         for (dz = [plate_screw_dz, -plate_screw_dz])
             translate([plate_x, -plate_t - 1, keyhole_z + dz])
