@@ -147,11 +147,11 @@ parameter block — replace the measured ones before cutting wood.
 | `step` | How much narrower the lower section is, per side | *measure* |
 | `columns`, `rows` | Layout: boxes per level × levels | choose |
 | `col_gap` | Gap between box columns | choose |
-| `top_gap` | Clearance band between the topmost slit and the top board; the hanger plate lives here | choose |
+| `top_gap` | Clearance band between the topmost slit and the top board; sized so the plate clears the scallop above the stopped notch | choose |
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `plywood` | Back pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
-| `notch_depth` | Back-notch depth into the board thickness; the pane's nailing land is this wide — bounded from the plate side, whose fastening screws need clearance past the scallop's depth range | choose |
+| `notch_depth` | Back-notch depth into the board thickness; the pane's nailing land is this wide | choose |
 | `slit_depth` | Groove depth into the board thickness; equals `notch_depth` by default — one plunge setting for every groove | choose |
 | `vert_clear` | Vertical gap above each box's lid, under the next box's hanging base | tune |
 | `front_recess` | Box front sits this far behind the carcass front | tune |
@@ -166,8 +166,7 @@ parameter block — replace the measured ones before cutting wood.
 | `show_pane` | "assembly" view: hide the pane to see the boxes through the carcass | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
 | `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
-| `screw_scallop_clear` | Drill-wander margin between the plate's screws and the scallop's depth range | choose |
-| `band_clear` | Gap between the plate's bottom edge and the notch stop | choose |
+| `plate_bottom_margin` | Margin between the plate's bottom edge and the scallop's apex: full-thickness wood under the whole plate | choose |
 
 ## Cut list
 
@@ -188,13 +187,11 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
 
 - The side boards' back notch stops just below the plate — the band above
   the stop is sized by the plate placement. The plate screws flat onto
-  that band, flush against the outer face: its fastening screws then land
-  entirely in the outer solid half, clear of the notch's rounded end by
-  construction. Centering the plate across the thickness would graze the
-  lower screw on the scallop — the model asserts the clearance with
-  drill-wander margin; a plate too wide for it calls for a shallower
-  notch, a narrower plate, smaller screws, or the stopped end squared
-  with a chisel.
+  that band, centered across the thickness, and sits entirely above the
+  router's rounded runout: `band_clear` spans from the stop line past the
+  scallop's apex plus `plate_bottom_margin`, so full-thickness wood lies
+  under the whole plate — the notch stop and the tower's top gap derive
+  from that requirement, and the model asserts it.
 - The keyhole center sits `plate_z` below the top edge, in the
   full-thickness band above the topmost slit, round entry up and the slot
   below.

@@ -69,9 +69,9 @@ step       = 2.5;             // how much narrower the lower section is, per sid
 columns    = 1;
 rows       = 8;
 col_gap    = 2;               // gap between box columns
-notch_depth = 8;              // back-notch depth into the board thickness; the pane's nailing land is this wide — bounded from the plate side: the fastening screws need clearance past the scallop's depth range
-slit_depth  = 8;              // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
-top_gap    = 25;              // clearance band between the topmost slit and the top board; the hanger plate lives here
+notch_depth = 9;              // back-notch depth into the board thickness; the pane's nailing land is this wide
+slit_depth  = 9;              // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
+top_gap    = 33;              // clearance band between the topmost slit and the top board; sized so the hanger plate clears the scallop above the stopped notch
 
 /* Material and tooling */
 wood       = 18;              // side/bottom/top stock thickness
@@ -104,10 +104,9 @@ keyhole_d  = 8;    // round entry hole diameter
 keyhole_slot_w = 5;   // narrow slot width
 keyhole_drop = 10;    // vertical drop from hole center to slot bottom
 plate_z    = 20;      // keyhole center this far below the top edge
-band_clear = 2;       // gap between the plate's bottom edge and the notch stop
 plate_screw_d  = 3;   // plate fastening screws (2 x ø3) — match the real plate
 plate_screw_dz = 13;  // screw offset above/below the keyhole center
-screw_scallop_clear = 1;  // drill-wander margin: the plate's screws clear the scallop's depth range by this
+plate_bottom_margin = 2;  // the plate's bottom edge clears the scallop's apex by this: full-thickness wood under the whole plate
 
 /* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */
 part = "all";
@@ -135,8 +134,10 @@ cheek_1     = wood + lower_h + base_hang_clear;  // first slit's cheek: clears t
 side_h      = wood + (cheek_1 - wood) + (rows - 1) * pitch
               + (box.z - lower_h) + top_gap + wood;
 depth       = notch_width + box.y + front_recess;
-plate_x     = wood - plate_w / 2;        // plate center: flush against the outer face, so its screws clear the scalloped notch end
+plate_x     = wood / 2;                  // plate center: centered across the rear edge thickness
 keyhole_z   = side_h - plate_z;          // keyhole center height on the side board
+scallop_apex = sqrt(pow(bit_d / 2, 2) - pow(bit_d / 2 - notch_width, 2));  // the rounded end's rise above the stop line at the back edge
+band_clear  = scallop_apex + plate_bottom_margin;  // plate band: from the stop line past the scallop's apex
 notch_stop  = keyhole_z - plate_len / 2 - band_clear;  // notch stops just below the plate; the band above carries it
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
 pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below the top board's land
@@ -188,12 +189,12 @@ assert(keyhole_z + plate_len / 2 <= side_h - 5,
         ") — grow top_gap, raise the plate, or use a shorter plate"));
 assert(plate_w <= wood,
     str("plate_w (", plate_w, ") must fit the full stock thickness (", wood, ")"));
-assert(plate_x - plate_screw_d / 2 >= notch_depth + screw_scallop_clear,
-    str("the plate's fastening screws (inner edge ", plate_x - plate_screw_d / 2,
-        ") must clear the notch's depth range (", notch_depth, ") plus ",
-        screw_scallop_clear, " of drill-wander margin — reduce notch_depth,",
-        " use a narrower plate or smaller screws, or square the stopped",
-        " end with a chisel"));
+assert(keyhole_z - plate_len / 2 >= notch_stop + scallop_apex + plate_bottom_margin,
+    str("the plate's bottom edge (", keyhole_z - plate_len / 2,
+        ") must clear the scallop's apex (", notch_stop + scallop_apex,
+        ") plus ", plate_bottom_margin,
+        " of margin — full-thickness wood under the whole plate; restore",
+        " the band_clear derivation or grow top_gap"));
 assert(pane_top > pane_step && pane_step > pane_bottom,
     str("pane heights out of order: bottom ", pane_bottom, ", step ",
         pane_step, ", top ", pane_top));
@@ -236,11 +237,11 @@ echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass cente
 /* Keyhole hanger plate (Schrankaufhänger mit Schlüssellochung), picture-
    frame style, drawn in the side board's frame on the rear edge: the plate
    lies flat on the full-thickness band above notch_stop (the stopped back
-   notch keeps the rear edge's full stock there), flush against the outer
-   face so its fastening screws clear the notch's rounded end by
-   construction, its plane parallel to the wall, long axis vertical, round
-   keyhole entry on top with the slot below. Placeholder geometry —
-   substitute the real plate's measurements. */
+   notch keeps the rear edge's full stock there), centered across the
+   thickness and entirely above the scallop — full-thickness wood under
+   its whole footprint — its plane parallel to the wall, long axis
+   vertical, round keyhole entry on top with the slot below. Placeholder
+   geometry — substitute the real plate's measurements. */
 module hanger_plate() {
     color("Silver")
     difference() {
