@@ -19,8 +19,8 @@ that step:
   base hangs between the sides.
 - Boxes enter by **tilt**: hook the lid rim into the slit mouth at the
   front, flatten, push home; reverse to remove.
-- A stepped plywood pane closes the rear — seated in **half-thickness back
-  notches** below `notch_stop`, riding between the side boards' inner faces
+- A stepped plywood pane closes the rear — seated in **back notches**
+  below `notch_stop`, riding between the side boards' inner faces
   above — stopping each box at the end of its travel and keeping the
   carcass square. The pane needs no cutout at the hanger plates: they sit
   on the side boards' full-thickness rear band at the wall plane, while the
@@ -48,23 +48,28 @@ One drawing serves both sides: each board is routed on its inner face, and
 the second board is simply flipped in use — both physical boards are
 identical.
 
-- **Back notch** — half the stock deep and `notch_width` wide, along the
-  back edge of the inner face, stopped just below the hanger plate:
+- **Back notch** — `notch_depth` deep (the pane's nailing land is this
+  wide; the rear rim keeps the rest of the thickness) and just wide
+  enough to seat the pane near-flush (`plywood` plus `notch_width_clear`
+  — the small overhang makes nailing from behind easy), along the back
+  edge of the inner face, stopped just below the hanger plate:
   `notch_stop` derives from the plate placement plus `band_clear`, so the
   full-thickness band above the stop is exactly as tall as the plate
   needs. One rail-offset pass against a stop block — offset the guide so
   the bit removes exactly `notch_width` from the edge, the bit partially
   overhanging the edge when the notch is narrower than the bit; the
   rounded stopped end hides behind the pane's stepped region. The pane's
-  wide lower section seats in the notch; a wider notch gives easier
-  nailing access behind the pane.
+  wide lower section seats in the notch.
 - **Slits** — one per row, housing the lid section: `box.z − lower_h +
-  slit_top_clear` tall and `step + 4` deep, running the full depth from
+  slit_top_clear` tall and `slit_depth` deep, running the full depth from
   the front edge until they merge into the back notch — no stopped cuts,
   no end blocks. Row *k*'s bottom cheek sits at `cheek_1 + (k − 1) ×
   pitch`, where the first cheek clears the bottom board by the hanging
   base; the lid's shoulder rides the cheek, the rim overlapping the
-  groove by `lid_overlap`. The slit height exceeds the bit diameter:
+  groove by `lid_overlap` — the rest of the slit's depth is the box's
+  lateral play and the bearing strip. Setting `slit_depth` equal to
+  `notch_depth` gives one router plunge setting for every groove, at the
+  cost of that play. The slit height exceeds the bit diameter:
   route each slit in two stacked passes against a guide rail, offset by
   roughly `slit_h − bit_d` so the passes overlap; the lower pass's floor
   is the finished bearing cheek.
@@ -132,7 +137,8 @@ parameter block — replace the measured ones before cutting wood.
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `plywood` | Back pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
-| `notch_width` | Back-notch strip removed from the back edge; cut by a rail-offset pass — wider buys easier nailing access behind the pane | choose |
+| `notch_depth` | Back-notch depth into the board thickness; the pane's nailing land is this wide | choose |
+| `slit_depth` | Slit depth into the board thickness; beyond the lid overlap it is the box's lateral play and the bearing strip | choose |
 | `vert_clear` | Vertical gap above each box's lid, under the next box's hanging base | tune |
 | `front_recess` | Box front sits this far behind the carcass front | tune |
 | `base_side_clear` | Play between each box's hanging base and the sides' inner faces, per side | tune |
@@ -140,6 +146,7 @@ parameter block — replace the measured ones before cutting wood.
 | `base_hang_clear` | First slit cheek's clearance over the bottom board, beyond the hanging base | tune |
 | `pane_side_clear` | Pane side play, per side: groove reach and clearance between the sides | tune |
 | `pane_step_clear` | Pane step's gap below the groove stop line, measured at the seating plane | tune |
+| `notch_width_clear` | Back-notch width beyond the pane thickness; near-flush panes are easier to nail from behind | tune |
 | `wall_mount` | Keyhole-plate wall-mount documentation on/off | choose |
 | `anti_tip` | Lower wall-screw through-hole in the bottom board | choose |
 | `exploded` | "assembly" view: spread the parts along their assembly paths | choose |
@@ -194,7 +201,7 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 - Rip all boards to `depth`; sides to `side_h`, bottom and top to
   `inner_w` — the echo prints the actual lengths.
 - Clamp a straight rail and route the back notch on every board: one
-  rail-offset pass, half the stock deep, removing exactly `notch_width`
+  rail-offset pass, `notch_depth` deep, removing exactly `notch_width`
   along the back edge of the inner face. The side boards' pass runs
   against a stop block at `notch_stop`; every other pass runs edge to
   edge.
