@@ -157,6 +157,13 @@ assert(slit_depth >= lid_overlap + base_side_clear,
         base_side_clear, ") — otherwise the grooves bind first and the",
         " tilt entry over-constrains; grow slit_depth or shrink",
         " base_side_clear"));
+// Back entry: the pane's edges pass every slit band, so each must be void at least as deep as they reach.
+assert(slit_depth >= notch_depth - pane_side_clear,
+    str("slit_depth (", slit_depth, ") must stay at least the pane's edge",
+        " reach (notch_depth ", notch_depth, " - pane_side_clear ",
+        pane_side_clear, ") — the pane's back-entry slide passes every",
+        " slit band and jams on any shallower one; raise slit_depth or",
+        " reduce pane_side_clear"));
 assert(slit_depth <= notch_depth,
     str("slit_depth (", slit_depth, ") must not exceed notch_depth (",
         notch_depth, ") — the slits merge into the back notch;",
