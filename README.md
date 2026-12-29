@@ -212,6 +212,14 @@ parameter block — replace the measured ones before cutting wood.
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off                                                                                                                                                    | choose    |
 | `plate_len` … `keyhole_off`  | Keyhole hanger plate dims and keyhole offset                                                                                                                                         | _measure_ |
 
+## Building it
+
+The build packet — stock nesting against standard plank sizes, the
+per-board walkthroughs from raw stock to finished part (cuts, routing
+setups, stop-block lines, drilling, the 1:1 print verification), and the
+plate install — lives in [BUILD.md](BUILD.md). The hardware schedule is
+the [Hardware](#hardware) list below.
+
 ## Cut list
 
 The model is the single source of numeric truth: every render echoes the

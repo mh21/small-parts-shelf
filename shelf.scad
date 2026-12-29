@@ -781,6 +781,8 @@ module side_drawing() {
                 str("ø", screw_d, " csk"), 45);
     }
     dtitle("side board - inner face (1:1)", [0, -160]);
+    dtitle("Z from the bottom edge · Y from the back edge · rows pitched from the first cheek",
+           [0, -175]);
 }
 
 /* Side board, rear face — the band carrying the rebate, the plate
@@ -839,6 +841,7 @@ module side_rear_drawing() {
                 csk_d, str("ø", csk_d), -110, 20);
     }
     dtitle("side board - rear face (1:1)", [0, -110]);
+    dtitle("Z from the bottom edge · X from the inner face", [0, -125]);
 }
 
 /* Deck board (bottom = top), inner face — true to scale: X across the
@@ -868,6 +871,7 @@ module deck_drawing() {
                str("ø", screw_pilot_d, " ↧ ", screw_pilot_depth), 70);
     }
     dtitle("deck board - inner face (bottom = top, 1:1)", [0, -110]);
+    dtitle("Y from the back edge · both ends identical", [0, -125]);
 }
 
 /* Back pane, front face — true to scale: X the width, Y up from the
@@ -891,6 +895,7 @@ module pane_drawing() {
             str(notch_depth));
     }
     dtitle(str(pane_t, " mm HDF - front face (1:1)"), [0, -110]);
+    dtitle("heights from the bottom edge · widths overall", [0, -125]);
 }
 
 /* Presentation layout ("all"): the carcass unfolded paper-box-style into

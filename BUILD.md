@@ -1,0 +1,119 @@
+# Building the shelf
+
+The model is the single source of numbers. Every measurement in this
+guide lives in two places: the cut list any render echoes to the console,
+and the shop drawings under `renders/` (regenerate both with
+`make renders svg`). This guide gives the order and the method.
+
+Print each drawing at 100% scale — never fit-to-page; tile the tall
+sheets and tape them — and lay the board on the printout to verify
+feature positions before moving to the next step. Each drawing states
+its measurement frame in a conventions line under the title: heights
+from the bottom edge, depths from the back edge, and so on — every
+dimension line has exactly one thing it can mean.
+
+## Stock
+
+Two standard 1200 × 330 × 18 mm pine planks cover the carcass at the
+default height: nest both side boards into one plank along its length
+(rip to depth first, then crosscut, one kerf between the boards), and
+both deck boards into the other. The tower grows with rows — set your
+row count, read the echoed board lengths, and check them against the
+plank before buying; add a plank when the sides no longer nest. The
+pane is one HDF cut: a small sheet or an offcut larger than its echoed
+footprint.
+
+Every cut eats its kerf: nest parts with a kerf's width between them
+and make the longest cuts first, so a shortfall shows up before the
+short pieces are committed.
+
+The fastener schedule is the README's hardware list — buy to it.
+
+## Side board — make two from one plank
+
+Both side boards are identical: routed on the inner face, flipped in
+use. Work from `side-drawing.svg` (the routed inner face) and
+`side-rear-drawing.svg` (the rear band).
+
+1. **Rip and crosscut** to the echoed depth and height.
+2. **Back notch** — one rail-offset pass along the back edge of the
+   inner face: set the rail so the bit removes exactly the echoed
+   notch width from the edge, plunge to the echoed depth, and stop at
+   the shared stop-block line (the same line the rebate starts from).
+   The stopped end stays square because the rebate pass removes the
+   bit's runout.
+3. **Hanger-plate rebate** — two rail passes across the full stock
+   width from that same stop block to the top edge (open there, no
+   second stop): the bit's own width first, then a shaving pass for
+   the remainder. The plunge depth shares its router setting with the
+   pane groove's width.
+4. **Slits** — two stacked passes per row against the rail, full depth
+   from the front edge into the back notch: the lower pass's floor is
+   the bearing cheek, the upper pass offset by the echoed two-pass
+   offset. Mark each row from the first cheek at the echoed pitch.
+5. **Joinery** — drill per the drawing's callouts: the dowel holes and
+   the screw clearance holes at the corner bands, positions read off
+   the conventions line (depths from the back edge, heights from the
+   bottom edge). The through-holes are clearance — the pilots live in
+   the deck boards.
+6. **Plate pilots** — drill into the rebate floor's backing behind the
+   plate's fastening holes, per the rear drawing's pilot callout
+   (diameter and depth on the leader).
+7. **1:1 check** — lay the board on the printed side drawing: every
+   slit, the notch, the rebate, and each hole center should fall on
+   its printed line. Check the rear band against the rear drawing.
+
+## Deck board — make two, identical
+
+Both deck boards carry the same cuts; the pieces flip in use, so the
+notch lands on the bottom board's top face and the top board's bottom
+face from one setup. Work from `deck-drawing.svg`.
+
+1. **Rip and crosscut** to the echoed depth and length.
+2. **Back notch** — one rail-offset pass, edge to edge, on the inner
+   face.
+3. **End faces** — drill per the callouts: the dowel holes and the
+   screw pilots at their depths, positions from the back edge (the
+   conventions line). The pilots are the receiving half of the screwed
+   joints — clearance lives in the side boards, so keep them distinct
+   from the larger dowel holes.
+4. **1:1 check.**
+
+## Back pane — one HDF cut
+
+1. **Rip to the wide lower-section width and crosscut to the overall
+   height** on the circular saw — those are the precision edges, the
+   ones that ride the grooves and the sides' inner faces.
+2. **Jigsaw the two step corners** just outside the line — clearance
+   cuts only, no routing.
+3. **Slide it in from behind before wall-hanging**: the wide section
+   rides the grooves forward right up to its step, the narrow upper
+   section passes between the sides, and the top edge tucks into the
+   top board's notch.
+4. **Nail mid-web** between the slits — the drawing's dashed bands
+   mark where the slit voids leave no land. Aim each brad at solid
+   wood between the bands.
+5. **1:1 check** against `pane-drawing.svg`.
+
+## Hanging the plates
+
+1. Mark the echoed keyhole-center height on each rear band — the
+   conventions line's datum: from the bottom edge.
+2. Set each plate into the rebate over its mark, entry over the mark,
+   and screw through the plate's holes into the pilots: the rear
+   drawing's ø callouts give the drill sizes, the plate holes' ø5
+   dishes seat the countersunk heads.
+3. Hang on two wall screws per the README's wall-mounting section: the
+   flush-constrained pair, driven near-flush so the whole back bears
+   on the wall.
+
+## Assembly order
+
+1. Glue and screw one side board to the bottom board; attach the
+   other side. Dowels optional.
+2. Screw on the top board.
+3. Slide the pane in from behind and nail all round.
+4. Screw the keyhole plates into their rebate pockets.
+5. Hang the boxes: tilt each box lid-up, hook its lid rim into the
+   slit mouth at the front, flatten, and push home; reverse to
+   remove.
