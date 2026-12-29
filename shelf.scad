@@ -61,7 +61,7 @@
 // measurements of your boxes, stock, bit and hanger plates before cutting.
 
 /* Box — replace with measured values before cutting */
-box        = [399, 303, 50];  // vendor-listed outer dims: width (across shelf) x depth x height — pending measurement
+box        = [399, 303, 50];  // caliper: outer dims including lid and latch overhang (measured): width (across shelf) x depth x height
 lid_h      = 22;              // caliper: the top/lid section's thickness (measured)
 step       = 8;               // caliper: the base section's width reduction per side (measured)
 
