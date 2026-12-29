@@ -261,53 +261,66 @@ module hanger_plate() {
     color("Silver")
         difference() {
             union() {
-                // Stadium outline: both ends are semicircles of radius
-                // plate_w/2, measured — the hull of two plate_w circles at
-                // the ends of the straight section, overall length
-                // plate_len including the caps. Base thickness plate_t
-                // (measured: base 1 mm).
+                // Stamped construction, two layers. Base layer (0 to
+                // plate_t, the wood side at Y = 0): the stadium outline
+                // (measured: both ends semicircular, radius plate_w/2,
+                // overall plate_len including the caps) MINUS a big
+                // channel — the hull of two keyhole_d circles, one at the
+                // entry's center, one at the slot-end circle's center —
+                // so the wall screw's head rides up inside the pocket on
+                // the wood, clearing the 2 mm emboss as the shank rises
+                // into the slot. No relief groove is needed below the
+                // plate.
                 rotate([90, 0, 0])
                     linear_extrude(height = plate_t)
-                        hull() {
-                            translate([plate_x, plate_bottom + plate_w / 2])
-                                circle(d = plate_w);
-                            translate([plate_x,
-                                       plate_bottom + plate_len - plate_w / 2])
-                                circle(d = plate_w);
-                        }
-                // Raised pad around the keyhole, embossed to plate_emboss
-                // total (measured: 3 mm at the keyhole region): a rounded
-                // rectangle spanning the keyhole plus 2 mm margin, full
-                // plate width, corner radius 4 — the modeling choice for
-                // the unstated pad footprint.
-                rotate([90, 0, 0])
-                    linear_extrude(height = plate_emboss)
-                        translate([plate_x,
-                                   keyhole_z + (keyhole_drop - keyhole_d / 2) / 2])
-                            offset(4)
-                                square([plate_w - 8, keyhole_total - 4],
-                                       center = true);
-            }
-            // keyhole: wide round entry at the bottom, narrow slot rising to
-            // a rounded top end — the hull of two slot-width circles, so the
-            // shank seats cradled in the semicircle. The screw heads pass
-            // through the hole, the settling carcass rises the shanks into
-            // the slot, and gravity wedges them. Cut through the full
-            // embossed height.
-            translate([0, 1, 0])
-                rotate([90, 0, 0])
-                    linear_extrude(height = plate_emboss + 2)
-                        union() {
-                            translate([plate_x, keyhole_z])
-                                circle(d = keyhole_d);
+                        difference() {
+                            hull() {
+                                translate([plate_x,
+                                           plate_bottom + plate_w / 2])
+                                    circle(d = plate_w);
+                                translate([plate_x, plate_bottom + plate_len
+                                                          - plate_w / 2])
+                                    circle(d = plate_w);
+                            }
                             hull() {
                                 translate([plate_x, keyhole_z])
-                                    circle(d = keyhole_slot_w);
-                                translate([plate_x,
-                                           keyhole_z + keyhole_drop - keyhole_slot_w / 2])
-                                    circle(d = keyhole_slot_w);
+                                    circle(d = keyhole_d);
+                                translate([plate_x, keyhole_z + keyhole_drop
+                                                          - keyhole_slot_w / 2])
+                                    circle(d = keyhole_d);
                             }
                         }
+                // Crown layer (plate_t to plate_emboss): the embossed pad
+                // (measured: 3 mm total at the keyhole region) — a rounded
+                // rectangle covering the keyhole region plus 3 mm margin
+                // so its footprint spans the base's channel, full plate
+                // width, corner radius 4 (the unstated pad footprint is
+                // the modeling choice) — MINUS the keyhole opening: the
+                // measured entry circle unioned with the narrow slot
+                // rising to its rounded end, which cradles the shank.
+                translate([0, -plate_t, 0])
+                    rotate([90, 0, 0])
+                        linear_extrude(height = plate_emboss - plate_t)
+                            difference() {
+                                translate([plate_x, keyhole_z
+                                           + (keyhole_drop - keyhole_d / 2) / 2])
+                                    offset(4)
+                                        square([plate_w - 8, keyhole_total - 2],
+                                               center = true);
+                                union() {
+                                    translate([plate_x, keyhole_z])
+                                        circle(d = keyhole_d);
+                                    hull() {
+                                        translate([plate_x, keyhole_z])
+                                            circle(d = keyhole_slot_w);
+                                        translate([plate_x,
+                                                   keyhole_z + keyhole_drop
+                                                   - keyhole_slot_w / 2])
+                                            circle(d = keyhole_slot_w);
+                                    }
+                                }
+                            }
+            }
             // plate fastening screws, symmetric about the plate's midpoint,
             // through the base
             for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2])
