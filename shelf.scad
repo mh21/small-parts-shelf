@@ -133,6 +133,7 @@ keyhole_total = 18; // caliper: the keyhole opening's full height, entry bottom 
 plate_screw_d  = 3.8; // caliper: fastening-screw hole diameter — measured
 csk_d = 5;                // caliper: the screw holes' countersink mouth at the crown's back face — measured; the cone angle is assumed 90°
 plate_screw_pilot_d = 2.5;  // pilot into the band behind each plate hole: the softwood rule at the mid-range shank of the 2.5-3.5 csk screws
+plate_pilot_depth = 12;     // the band pilot's depth behind the rebate floor
 screw_web_margin = 2;  // the plate screws' rims clear the top slit's cheek and ceiling by this
 plate_screw_spacing = 34;  // caliper: the screw pair's spacing — ø3.8 holes symmetric about the plate's midpoint (confirmed), at 5.5 and 39.5 mm from the lower end; the keyhole center sits 3.5 mm below the pair's midpoint
 
@@ -511,7 +512,8 @@ module side_board() {
                 translate([plate_x, -1,
                            plate_bottom + plate_len / 2 + dz])
                     rotate([-90, 0, 0])
-                        cylinder(d = plate_screw_pilot_d, h = 16);
+                        cylinder(d = plate_screw_pilot_d,
+                                 h = plate_emboss + plate_pilot_depth + 1);
         }
     }
 
@@ -773,9 +775,9 @@ module side_drawing() {
             str((dowel_yf * depth)[1]));
         dim([0, 0], [(screw_yf * depth)[1], 0], -126,
             str((screw_yf * depth)[1]));
-        dim_dia([(dowel_yf * depth)[0], side_h - wood / 2], dowel_d,
-                str("ø", dowel_d), 135);
-        dim_dia([(screw_yf * depth)[1], side_h - wood / 2], screw_d,
+        dim_dia([(dowel_yf * depth)[1], side_h - wood / 2], dowel_d,
+                str("ø", dowel_d, " ↧ ", dowel_depth), 135);
+        dim_dia([(screw_yf * depth)[0], side_h - wood / 2], screw_d,
                 str("ø", screw_d, " csk"), 45);
     }
     dtitle("side board - inner face (1:1)", [0, -160]);
@@ -823,15 +825,16 @@ module side_rear_drawing() {
             str(plate_len));
         dim([wood, keyhole_z], [wood, side_h], -78,
             str(side_h - keyhole_z));
-        dim_dia([plate_x, psmid - plate_screw_spacing / 2],
-                plate_screw_d, str("ø", plate_screw_d), -60, 12);
+        dim_dia([plate_x, psmid + plate_screw_spacing / 2],
+                plate_screw_d, str("ø", plate_screw_d), -70, 10);
         dim_dia([plate_x, keyhole_z], keyhole_d, str("ø", keyhole_d),
                 250, 10);
         leader([plate_x - keyhole_slot_w / 2, (foot + tang) / 2],
                str(keyhole_slot_w), 135);
-        dim_dia([plate_x, psmid + plate_screw_spacing / 2],
-                plate_screw_pilot_d, str("ø", plate_screw_pilot_d),
-                -60, 12);
+        dim_dia([plate_x, psmid - plate_screw_spacing / 2],
+                plate_screw_pilot_d,
+                str("ø", plate_screw_pilot_d, " ↧ ", plate_pilot_depth),
+                -60, 20);
         dim_dia([plate_x, psmid - plate_screw_spacing / 2],
                 csk_d, str("ø", csk_d), -110, 20);
     }
@@ -859,8 +862,10 @@ module deck_drawing() {
             str((dowel_yf * depth)[0]));
         dim([0, 0], [0, (dowel_yf * depth)[1]], 78,
             str((dowel_yf * depth)[1]));
-        leader([0, (dowel_yf * depth)[0]], str("ø", dowel_d), 135);
-        leader([0, (screw_yf * depth)[0]], str("ø", screw_pilot_d), 135);
+        leader([0, (dowel_yf * depth)[0]],
+               str("ø", dowel_d, " ↧ ", dowel_depth), 135);
+        leader([0, (screw_yf * depth)[0]],
+               str("ø", screw_pilot_d, " ↧ ", screw_pilot_depth), 70);
     }
     dtitle("deck board - inner face (bottom = top, 1:1)", [0, -110]);
 }
