@@ -46,7 +46,7 @@ and a routing pass table in the echo.
 | ---------------------- | -------------------------------------------------------------------------------- |
 | Side boards × 2        | stopped back notch, one slit per row, hanger-plate rebate, joinery + pilot holes |
 | Bottom + top board × 2 | back notch, end dowel holes and screw pilots                                     |
-| Back pane × 1          | sawn to the stepped outline; slides in from behind                               |
+| Back pane × 1          | sawn to the stepped outline                                                      |
 
 ### Side boards (`part = "side"`)
 
