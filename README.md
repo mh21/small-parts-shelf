@@ -19,15 +19,15 @@ that step:
   base hangs between the sides.
 - Boxes enter by **tilt**: hook the lid rim into the slit mouth at the
   front, flatten, push home; reverse to remove.
-- A stepped HDF pane closes the rear — seated in **back notches**
-  below `notch_stop`, riding between the side boards' inner faces
-  above — stopping each box at the end of its travel and keeping the
-  carcass square. The pane fills its grooves exactly: its back face sits
-  flush with the boards' back plane. The hanger plates need no pane
-  cutout: they sit recessed in the rear band's rebate above the notch
-  stop, their crowns flush with the same back plane, and the pane's
-  narrow upper section ends at the sides' inner faces, clearing the
-  plates' band laterally.
+- A stepped HDF pane closes the rear — its wide section riding the
+  **continuous rear void** (the groove below the shared stop line, the
+  rebate above) — stopping each box at the end of its travel and keeping
+  the carcass square. The pane fills its grooves exactly: its back face
+  sits flush with the boards' back plane. The hanger plates need no pane
+  cutout: the pane steps narrow just below them, its narrow upper
+  section clears the plates' inner edges laterally, and the plates sit
+  recessed in the rebate with their crowns flush with the same back
+  plane.
 
 The layout is a single-column tower — the number of rows is a
 parameter; the default is 8 levels (two 4-packs stacked). A second
@@ -59,16 +59,17 @@ identical.
   enough to seat the pane flush (`pane_t` plus `notch_width_clear`, zero
   by default — the pane's back face lands on the boards' back plane;
   bump the clear if the HDF binds on entry), along the back edge of the
-  inner face, stopped just below the hanger plate's pocket:
-  `notch_stop` derives from the plate placement plus `band_clear`, so the
-  full-thickness band above the stop is exactly as tall as the plate
-  needs. One rail-offset pass against a stop block — offset the guide so
-  the bit removes exactly `notch_width` from the edge, the bit partially
-  overhanging the edge when the notch is narrower than the bit. The
-  stopped end is modeled as the bit's actual swept shape: the void ends
-  square along the land and rises in the bit's rounded footprint toward
-  the back edge — the renders show the real pocket above the pane's
-  step. The pane's wide lower section seats in the notch.
+  inner face, stopped at the **shared stop-block line** where the
+  hanger-plate rebate takes over: `notch_stop` derives from the topmost
+  slit's ceiling plus `merge_margin`, so every slit merges into the
+  notch. One rail-offset pass against the same stop block the rebate
+  uses — offset the guide so the bit removes exactly `notch_width` from
+  the edge, the bit partially overhanging the edge when the notch is
+  narrower than the bit. The stopped end stays square because the
+  rebate's cut removes the strip where the bit's rounded runout would
+  form: no scallop exists, and the groove's land runs continuous from
+  the bottom edge to the top, so the pane's wide section rides one void
+  right up to its step.
 - **Slits** — one per row, housing the lid section: `box.z − lower_h +
   slit_top_clear` tall and `slit_depth` deep, running the full depth from
   the front edge until they merge into the back notch — no stopped cuts,
@@ -92,13 +93,16 @@ identical.
   pull the bottom and top boards' ends against the sides. Glue and screws
   carry the joints; the dowels are optional.
 - **Hanger-plate rebate** — the rear band's face routed `plate_emboss`
-  deep across the full stock width, from just above the notch's rounded
-  runout to the top edge (open there — no stop block): the plate sits
-  recessed with its crown's back face flush with the wood's back plane,
-  positioned at install from the echoed keyhole center and screwed into
-  the floor's solid backing. Two foolproof rail passes cut it — the
-  bit's own width plus a shaving pass for the rest — and the plunge
-  depth shares its router setting with the pane groove's width.
+  deep across the full stock width, from the shared stop-block line
+  (where the notch's pass ends) to the top edge (open there — no second
+  stop block): the plate sits recessed with its crown's back face flush
+  with the wood's back plane, positioned at install from the echoed
+  keyhole center and screwed into the floor's solid backing. Two
+  foolproof rail passes cut it — the bit's own width plus a shaving
+  pass for the rest — and the plunge depth shares its router setting
+  with the pane groove's width. The rebate swallows the notch's stopped
+  end: the bit's rounded runout lands inside its cut, so no scallop
+  forms and the land runs continuous for the pane.
 - **Wall-mount documentation** (toggle `wall_mount`) — the keyhole hanger
   plate; see [Wall-mounting](#wall-mounting).
 
@@ -141,6 +145,25 @@ their assembly paths. Each individual value renders one part cleanly for
 inspection and PNG/SVG export. For live editing, run the OpenSCAD GUI
 beside your editor and enable *Design → Automatic Reload and Preview*.
 
+### Shop drawings
+
+`make svg` writes the true-scale shop drawings — the side board's inner
+and rear faces, the deck board, and the pane — as SVG line-work with
+dimension annotations:
+
+```console
+$ make svg
+```
+
+Every dimension label derives from the model's parameters: the `dim()`
+helper builds the line, arrowheads and `text(str(value))` label from
+the same values the geometry uses, so a drawing cannot disagree with
+the model (toggle `show_dims` for bare outlines). The SVG's units are
+millimetres — print at 100%, never fit-to-page, tiling the tall panels
+across sheets — then lay the routed board on the printout to verify
+feature positions before assembly. The drawings regenerate from the
+parameters on every `make svg`.
+
 The committed images under [`renders/`](renders/) were produced this way.
 The net and assembly views use flat material colors — wood-tone boards,
 ply-tone pane, metal plates — as hints only; the per-part technical views
@@ -161,7 +184,8 @@ parameter block — replace the measured ones before cutting wood.
 | `lower_h` | Height of the narrower lower box section | *measure* |
 | `step` | How much narrower the lower section is, per side | *measure* |
 | `rows` | Layout: shelf levels | choose |
-| `top_gap` | Clearance band between the topmost slit and the top board; sized so the plate clears the scallop above the stopped notch | choose |
+| `top_gap` | Clearance band between the topmost slit and the top board; sized so the plate fits under the top edge | choose |
+| `merge_margin` | The notch's stop line clears the topmost slit's ceiling by this | choose |
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `pane_t` | HDF pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
@@ -173,15 +197,14 @@ parameter block — replace the measured ones before cutting wood.
 | `slit_top_clear` | Play above the lid section inside its slit | tune |
 | `base_hang_clear` | First slit cheek's clearance over the bottom board, beyond the hanging base | tune |
 | `pane_side_clear` | Pane side play, per side: groove reach and clearance between the sides | tune |
-| `pane_step_clear` | Pane step's gap below the groove stop line, measured at the seating plane | tune |
+| `pane_plate_clear` | Pane step's gap below the hanger plate's bottom edge | tune |
 | `notch_width_clear` | Back-notch width beyond the pane thickness; zero seats the pane flush with the back plane — bump it if the HDF binds on entry | tune |
 | `wall_mount` | Keyhole-plate wall-mount documentation on/off | choose |
 | `exploded` | "assembly" view: spread the parts along their assembly paths | choose |
 | `show_pane` | "assembly" view: hide the pane to see the boxes through the carcass | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
 | `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
-| `plate_bottom_margin` | Margin between the plate's bottom edge and the scallop's apex: the plate rides the rebate floor's uniform backing | choose |
-| `rebate_clear` | The rebate's bottom edge clears the scallop's apex by this | choose |
+
 
 ## Cut list
 
@@ -200,18 +223,18 @@ The default 1 × 8 tower is taller than its footprint — anchor it. The
 (*Schrankaufhänger mit Schlüssellochung*, picture-frame style; example:
 QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
 
-- The side boards' back notch stops just below the plate — the band above
-  the stop is sized by the plate placement. The plate sits recessed in a
-  rebate routed into that band across the full stock width, as deep as
-  the plate is thick, running from just above the router's rounded
-  runout to the top edge (open there), so the crown's back face is flush
-  with the wood's back plane. The rebate's bottom clears the runout —
-  `band_clear` spans from the stop line past the scallop's apex, and the
-  floor keeps most of the stock thickness as uniform backing under the
-  plate's whole footprint — the notch stop and the tower's top gap
-  derive from that requirement, and the model asserts it. The plate's
-  position is set at install: mark the echoed keyhole-center height on
-  the rear band and screw through the plate's holes into the backing.
+- The side boards' back notch stops at the shared stop-block line — the
+  same block starts the hanger-plate rebate, so the groove's land runs
+  continuous and the bit's rounded runout at the notch's end lands
+  inside the rebate's cut, never forming a surface. The plate sits
+  recessed in that rebate — full stock width, as deep as the plate is
+  thick, running to the top edge (open there) — so the crown's back face
+  is flush with the wood's back plane, and the floor keeps most of the
+  stock thickness as uniform backing under the plate's whole footprint;
+  the model asserts the plate rides the rebate and stays under the top
+  edge. The plate's position is set at install: mark the echoed
+  keyhole-center height on the rear band and screw through the plate's
+  holes into the backing.
 - The keyhole center sits `plate_z` below the top edge, in the
   full-thickness band above the topmost slit, wide round entry at the
   bottom and the narrow slot rising above it.
@@ -249,8 +272,8 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 - Route the hanger-plate rebate into each side board's rear band: two
   rail passes — the bit's own width plus a shaving pass for the rest of
   the stock — with the plunge depth shared with the pane groove's width,
-  running from a stop block just above the notch's rounded runout to the
-  top edge (open there).
+  running from the notch's own stop block to the top edge (open there):
+  one stop-block setting serves both passes.
 - Cut the pane with two tools: rip to the wide lower-section width and
   crosscut to overall height on the circular saw — those are the
   precision edges, riding against the side boards' inner faces above the
@@ -267,7 +290,8 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 2. Screw on the top board.
 3. Slide the stepped HDF pane in from behind — before wall-hanging:
    the groove mouths open at the rear edge, so its wide lower section
-   rides the side grooves forward, its narrow upper section passes
+   rides the continuous rear void forward right up to its step (just
+   below the plates), its narrow upper section passes
    between the side boards' inner faces, its top edge tucks into the top
    board's notch, and its front face seats on the lands.
 4. Nail the pane onto the notch lands from behind (~16–20 mm brads), all

@@ -10,10 +10,10 @@
 // nothing sits below or between boxes. Boxes enter by tilt: hook the lid
 // rim into the slit mouth at the front, flatten, push home; reverse to
 // remove. A pane_t pane closes the rear, stops the boxes and
-// stiffens the carcass: seated in back notches up to
-// notch_stop, riding between the side boards' inner faces above (stepped
-// in width there), and slid in from behind — through the groove mouths
-// at the rear edge — once the top board is on.
+// stiffens the carcass: its wide section rides the continuous rear
+// void — the groove below the shared stop line, the rebate above —
+// stepping narrow just below the plates, and slides in from behind
+// through the groove mouths at the rear edge once the top board is on.
 //
 // One straight router bit cuts all the routing: the back notches are
 // single rail-offset passes removing exactly notch_width (the side
@@ -21,8 +21,10 @@
 // each slit is two stacked passes against a guide rail (the bit diameter
 // is smaller than the slit height); the hanger-plate rebate is two rail
 // passes across the full stock width — the bit plus a shaving pass —
-// plunged to one depth with the pane groove, stopped just above the
-// notch's rounded runout and running open off the top edge. The pane
+// plunged to one depth with the pane groove, starting at the notch's
+// own stop block and running open off the top edge. One stop-block
+// line serves both passes, and the bit's rounded runout at the notch's
+// end lands inside the rebate's cut, so no scallop forms. The pane
 // is sawn, not routed — its cutting sequence is in the echoed routing
 // table.
 //
@@ -42,6 +44,9 @@
 //   "assembly"  the carcass assembled with boxes, pane and hanger plates
 //            in position; the exploded toggle spreads the parts along
 //            their assembly paths
+//   "-drawing" suffixes render true-scale 2D shop drawings (SVG): the
+//            side board's inner and rear faces, the deck board, and the
+//            pane — line-work with parametric dimensions (show_dims)
 //
 // Axis conventions (each part in its own frame):
 //   side board   X: thickness, inner face at X = 0, +X outward through the
@@ -75,7 +80,8 @@ step       = 8;               // caliper: the base section's width reduction per
 rows       = 8;                // shelf levels; the tower scales vertically
 notch_depth = 10;             // back-notch depth into the board thickness; the pane's nailing land is this wide
 slit_depth  = 10;             // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
-top_gap    = 50;              // clearance band between the topmost slit and the top board; sized so the hanger plate clears the scallop above the stopped notch
+top_gap    = 50;              // clearance band between the topmost slit and the top board; sized so the hanger plate fits under the top edge
+merge_margin = 2;              // the notch's stop line clears the topmost slit's ceiling by this
 
 /* Material and tooling */
 wood       = 18;              // caliper: side/bottom/top stock thickness — measured
@@ -89,7 +95,7 @@ base_side_clear = 1;          // play between each box's hanging base and the si
 slit_top_clear = 1.5;         // play above the lid section inside its slit
 base_hang_clear = 2;          // the first slit's cheek clears the bottom board by the hanging base plus this
 pane_side_clear = 0.5;        // pane side play, per side: lower edges stop short of the groove floors, upper section clears the sides
-pane_step_clear = 2;          // pane step sits this far below the groove stop line, measured at the pane's front-face plane
+pane_plate_clear = 2;         // pane step clears the hanger plate's bottom edge by this, riding the continuous land up to it
 notch_width_clear = 0;        // zero clearance by the user's call: the pane fills its groove exactly, back face flush with the wood's back plane — bump if the HDF binds on entry
 
 /* Toggles */
@@ -99,6 +105,21 @@ show_screws = true;           // screw through-hole documentation
 show_labels = true;           // panel labels in the "all" net view
 exploded  = false;            // "assembly" view: spread the parts along their assembly paths
 show_pane = true;             // "assembly" view: hide the pane to see the boxes through the carcass
+show_dims = true;             // shop-drawing views: dimension annotations
+
+/* Shop-drawing style: pure line-work — the SVG export unions the
+   top-level geometry, so nothing is filled and every element keeps a
+   small junction gap, keeping each contour's coordinates exact. */
+dim_line_w = 0.35;            // dimension and extension line weight
+dim_arrow_l = 4;              // arrowhead length
+dim_arrow_w = 1.2;            // arrowhead width
+dim_text_gap = 1.5;           // label clearance from the dimension line
+dim_text_size = 10;           // label text height
+dim_ink_top = 0.97;           // measured: label ink rises this multiple of dim_text_size above its baseline anchor
+dim_ink_bottom = 0.014;       // measured: ink dips this multiple below the anchor (digit baseline overshoot)
+draw_w_feature = 0.6;         // feature line weight (cut edges)
+draw_w_outline = 1.0;         // board outline line weight
+draw_gap = 0.3;               // junction gap between drawn elements
 
 /* Keyhole hanger plate — measured values */
 plate_len  = 45;   // caliper: overall plate length as mounted (vertical) — measured
@@ -112,8 +133,6 @@ keyhole_total = 18; // caliper: the keyhole opening's full height, entry bottom 
 plate_z    = 32;      // keyhole center this far below the top edge; at least plate_len - keyhole_off + 5 so the plate fits under the edge
 plate_screw_d  = 3.8; // caliper: fastening-screw hole diameter — measured
 plate_screw_spacing = 34;  // caliper: the screw pair's spacing — ø3.8 holes symmetric about the plate's midpoint (confirmed), at 5.5 and 39.5 mm from the lower end; the keyhole center sits 3.5 mm below the pair's midpoint
-plate_bottom_margin = 2;  // the plate's bottom edge clears the scallop's apex by this: the plate rides the rebate floor's uniform backing
-rebate_clear  = 2;        // the rebate's bottom clears the scallop's apex by this margin
 
 /* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */
 part = "all";
@@ -146,13 +165,11 @@ depth       = notch_width + box.y + front_recess;
 plate_x     = wood / 2;                  // plate center: centered across the rear edge thickness
 keyhole_z   = side_h - plate_z;          // keyhole center height on the side board
 plate_bottom = keyhole_z - keyhole_off;  // the plate's lower edge (the keyhole sits off-center)
-scallop_apex = sqrt(pow(bit_d / 2, 2) - pow(bit_d / 2 - notch_width, 2));  // the rounded end's rise above the stop line at the back edge
-band_clear  = scallop_apex + plate_bottom_margin;  // plate band: from the stop line past the scallop's apex
-notch_stop  = plate_bottom - band_clear;  // notch stops just below the plate; the band above carries it
-rebate_bottom = notch_stop + scallop_apex + rebate_clear;  // the rebate: full width, from above the scallop to the top edge
+notch_stop  = cheek_1 + (rows - 1) * pitch + slit_h + merge_margin;  // the shared stop-block line: the notch ends and the rebate starts here
+rebate_bottom = notch_stop;  // one stop-block setting serves both passes
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
 pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below the top board's land
-pane_step   = notch_stop - pane_step_clear;  // pane step: clears the groove stop line at the pane's front-face plane
+pane_step   = plate_bottom - pane_plate_clear;  // pane step: clears the plate's bottom edge, riding the continuous land up to it
 
 /* Sanity guards */
 assert(base_w < inner_w && inner_w < box.x,
@@ -187,13 +204,6 @@ assert(notch_depth >= 5,
 assert(wood - notch_depth >= 5,
     str("the rear rim (", wood - notch_depth,
         " thick) must stay sound — shrink notch_depth or use thicker stock"));
-assert(notch_stop >= cheek_1 + (rows - 1) * pitch + slit_h + 2,
-    str("notch_stop (", notch_stop, ") must clear the top slit's ceiling (",
-        cheek_1 + (rows - 1) * pitch + slit_h,
-        ") so every slit merges into the notch — grow top_gap, raise the plate (smaller plate_z), or use a shorter plate"));
-assert(plate_bottom >= notch_stop,
-    str("plate bottom (", plate_bottom,
-        ") must sit on the full-thickness band above notch_stop (", notch_stop, ")"));
 assert(plate_bottom + plate_len <= side_h - 5,
     str("plate top (", plate_bottom + plate_len,
         ") must stay 5 mm below the board top (", side_h,
@@ -207,12 +217,11 @@ assert(plate_w / 2 - (plate_screw_spacing / 2 - (plate_len - plate_w) / 2)
         " — the screws sit ", plate_screw_spacing / 2 - (plate_len - plate_w) / 2,
         " mm into the end caps; narrow the spacing, widen the plate, or",
         " use a shorter plate"));
-assert(plate_bottom >= notch_stop + scallop_apex + plate_bottom_margin,
-    str("the plate's bottom edge (", plate_bottom,
-        ") must clear the scallop's apex (", notch_stop + scallop_apex,
-        ") plus ", plate_bottom_margin,
-        " of margin — uniform backing under the whole plate; restore",
-        " the band_clear derivation or grow top_gap"));
+assert(plate_emboss >= notch_width,
+    str("the rebate (", plate_emboss, " deep) must swallow the groove's",
+        " full width (", notch_width, ") — the pane's wide section rides",
+        " both voids and the bit's runout never surfaces; use a flatter",
+        " plate or narrow the groove"));
 assert(plate_emboss > plate_t,
     str("the emboss (", plate_emboss, ") must exceed the base thickness (",
         plate_t, ") — the crown is their difference"));
@@ -223,18 +232,22 @@ assert(bit_d <= wood,
     str("the rebate's rail passes need the bit within the stock width:",
         " bit_d (", bit_d, ") must not exceed wood (", wood,
         ") — the pass table's shaving pass would go negative"));
-assert(rebate_bottom <= plate_bottom,
-    str("the rebate's floor (", rebate_bottom,
-        ") must start at or below the plate's bottom edge (",
-        plate_bottom, ") so the whole plate rides the rebate — shrink",
-        " rebate_clear or lower the plate (larger plate_z)"));
+assert(plate_bottom >= rebate_bottom,
+    str("the plate's bottom edge (", plate_bottom,
+        ") must sit at or above the rebate's start (", rebate_bottom,
+        ") so the whole plate rides the rebate — grow top_gap or raise",
+        " the plate (smaller plate_z)"));
 assert(pane_top > pane_step && pane_step > pane_bottom,
     str("pane heights out of order: bottom ", pane_bottom, ", step ",
         pane_step, ", top ", pane_top));
 assert(part == "all" || part == "side" || part == "bottom" || part == "top"
-    || part == "pane" || part == "assembly",
+    || part == "pane" || part == "assembly" || part == "side-drawing"
+    || part == "side-rear-drawing" || part == "deck-drawing"
+    || part == "pane-drawing",
     str("unknown part '", part,
-        "' (use 'all', 'side', 'bottom', 'top', 'pane' or 'assembly')"));
+        "' (use 'all', 'side', 'bottom', 'top', 'pane', 'assembly',",
+        " 'side-drawing', 'side-rear-drawing', 'deck-drawing' or",
+        " 'pane-drawing')"));
 
 /* Cut list and wall-mount positions — echoed on every render */
 echo(str("carcass: ", inner_w + 2 * wood, " wide x ", depth, " deep x ",
@@ -246,7 +259,7 @@ echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep, ", pitch,
     ", lateral play ", min(base_side_clear, slit_depth - lid_overlap)));
 echo(str("back notch: ", notch_depth, " deep x ", notch_width,
     " wide; side boards stopped at Z = ", notch_stop,
-    " (the rear band above carries the hanger plate in a flush rebate)"));
+    " (the rebate starts at the same stop-block line; the land runs continuous)"));
 echo(str("side boards: 2 x ", side_h, " x ", depth, " x ", wood));
 echo(str("deck boards: 2 x ", inner_w, " x ", depth, " x ", wood));
 echo(str("back pane: ", inner_w + 2 * (notch_depth - pane_side_clear),
@@ -261,8 +274,7 @@ echo(str("routing, side board (x2): back notch — 1 rail-offset pass removing e
     2 * rows, " passes (2 per row, offset ~", slit_h - bit_d, "), each ",
     slit_depth, " deep, rail-guided, full depth; hanger-plate rebate — 2 rail passes (the bit plus a ",
     wood - bit_d, " shaving) across the full ", wood, " width, ",
-    plate_emboss, " plunge, from a stop block at ", rebate_bottom,
-    " to the top edge"));
+    plate_emboss, " plunge, from the same stop block to the top edge"));
 echo(str("routing, bottom + top boards (identical pieces): back notch — 1 rail-offset pass each, removing exactly ",
     notch_width, " wide by ", notch_depth, ", edge to edge"));
 echo("routing, pane: circular saw — rip to the wide lower width, crosscut to overall height (the precision edges); jigsaw — the two step corners, just outside the line (clearance only, no routing)");
@@ -278,7 +290,7 @@ echo(str("plate install: mark keyhole centers z = ", keyhole_z,
    its crown's back face flush with the wood's back plane — rim, pane
    and plate crowns bear on the wall together — its position set at
    install from the echoed keyhole center, centered across the thickness
-   and riding the rebate floor's uniform backing above the scallop, its
+   and riding the rebate floor's uniform backing, its
    plane parallel to the wall, long axis vertical, wide round keyhole
    entry at the bottom with the narrow slot rising above it. The wall
    screw's head lives inside the emboss pocket, needing no clearance
@@ -372,24 +384,19 @@ module side_board() {
         cube([wood, depth, side_h]);
 
         // Back notch: notch_depth deep, notch_width wide, cut into the
-        // inner face at the back edge (open at the back), stopped just
-        // below the hanger plate — the rear edge above the stop keeps its
-        // full thickness and carries the plate in its routed rebate. One
-        // rail-offset pass
-        // against a stop block: the void is the bit's actual sweep, ending
-        // square at notch_stop along the land and rising in the bit's
-        // rounded footprint toward the back edge, tangent to the land
-        // exactly at notch_stop. The pane's step clears the disc; the
-        // plate's screws sit beyond its depth range.
+        // inner face at the back edge (open at the back), stopped at the
+        // shared line where the rebate takes over — the rear band above
+        // the stop keeps its full thickness and carries the plate in its
+        // routed rebate. One rail-offset pass against the same stop block
+        // the rebate uses: the void ends square at the stop line, and the
+        // rebate's cut removes the strip where the bit's rounded runout
+        // would have formed, so no scallop exists. The pane's wide
+        // section rides the land through the junction without a step.
         translate([-1, 0, 0])
             rotate([90, 0, 90])
                 linear_extrude(height = notch_depth + 1)
-                    union() {
-                        translate([-1, -1])
-                            square([notch_width + 1, notch_stop + 1]);
-                        translate([notch_width - bit_d / 2, notch_stop])
-                            circle(r = bit_d / 2);
-                    }
+                    translate([-1, -1])
+                        square([notch_width + 1, notch_stop + 1]);
 
         // Slits: one per row, slit_h tall and slit_depth deep, running the
         // full depth from the front edge into the back notch. Row k's
@@ -418,8 +425,9 @@ module side_board() {
         // fastening-screw pilots, into the full-thickness rear band.
         if (wall_mount) {
             // The rebate: the band's rear face routed plate_emboss deep
-            // across the full stock width, from just above the scallop's
-            // apex to the top edge — open there, so no stop block. The
+            // across the full stock width, from the shared stop-block
+            // line (where the notch's pass ends) to the top edge — open
+            // there, so no second stop block. The
             // plate sits recessed with its crown's back face flush with
             // the wood's back plane, so rim, pane and plate crowns bear
             // on the wall together; its position is set at install (mark
@@ -481,16 +489,14 @@ module deck_board(is_top) {
 }
 
 /* Back pane: a rect pane_t slab with the two upper step corners cut
-   off — the step exists because the side boards keep their full
-   thickness above the notch stop, so only the wide lower section seats
-   in the side-board notch voids (its edges reach the notch floors minus
-   pane_side_clear) while the narrow upper section rides between the
-   side boards' inner faces (clearing them by pane_side_clear per side).
-   The step tops out pane_step_clear below the groove stop line,
-   evaluated at the pane's front-face plane — the modeled scallop disc
-   is tangent to the land exactly at the stop line, so the step clears
-   it; tool-mark clearances belong at the seating plane, not
-   the tool's apex. Modeled flat in its own frame: X = width, Y = height
+   off. The rear void runs continuous — the groove below the shared
+   stop line, the rebate above — so the wide lower section rides one
+   land from the bottom edge right up to the step (its edges reaching
+   the groove floors minus pane_side_clear), stepping narrow just below
+   the hanger plates: the step clears the plate's bottom edge by
+   pane_plate_clear, and the narrow upper section passes between the
+   side boards' inner faces, clearing them and the plates' inner edges
+   laterally. Modeled flat in its own frame: X = width, Y = height
    from the bottom edge, Z = thickness (the Z = pane_t face is the
    front, toward the boxes). */
 module back_pane() {
@@ -515,6 +521,251 @@ module panel_label(txt) {
     color("DimGray")
         linear_extrude(height = 2)
             text(txt, size = 48, halign = "center", valign = "baseline");
+}
+
+/* ---- Shop-drawing primitives (2D) ---- */
+
+/* Straight line segment: a bar of width w from p1 to p2. */
+module seg(p1, p2, w = draw_w_feature) {
+    d = p2 - p1;
+    translate(p1) rotate([0, 0, atan2(d[1], d[0])])
+        translate([0, -w / 2]) square([norm(d), w]);
+}
+
+/* Dashed line (centerlines): alternating dashes and gaps. */
+module dashed(p1, p2, dash = 14, gap = 4, w = dim_line_w) {
+    d = p2 - p1;
+    ln = norm(d);
+    n = floor(ln / (dash + gap));
+    for (i = [0:n])
+        seg(p1 + d * ((i * (dash + gap)) / ln),
+            p1 + d * (min(i * (dash + gap) + dash, ln) / ln), w);
+}
+
+/* Circle outline: a ring of line weight w. */
+module ring(c, dia, w = draw_w_feature) {
+    translate(c) difference() { circle(d = dia); circle(d = dia - 2 * w); }
+}
+
+/* Center-mark cross. */
+module xmark(c, l = 4) {
+    seg([c[0] - l, c[1]], [c[0] + l, c[1]], dim_line_w);
+    seg([c[0], c[1] - l], [c[0], c[1] + l], dim_line_w);
+}
+
+/* Circular-arc line of weight w: an annular segment. */
+module aline(c, r, a0, a1, w = draw_w_feature) {
+    steps = max(2, ceil(abs(a1 - a0) / 6));
+    polygon(concat(
+        [for (i = [0:steps])
+            [c[0] + r * cos(a0 + (a1 - a0) * i / steps),
+             c[1] + r * sin(a0 + (a1 - a0) * i / steps)]],
+        [for (i = [steps:-1:0])
+            [c[0] + (r - w) * cos(a0 + (a1 - a0) * i / steps),
+             c[1] + (r - w) * sin(a0 + (a1 - a0) * i / steps)]]));
+}
+
+/* Board outline: the closed polygon drawn as a frame of weight w. */
+module frame(pts, w = draw_w_outline) {
+    difference() { polygon(pts); offset(delta = -w) polygon(pts); }
+}
+
+/* Dimension annotation: extension lines from the measured points, a
+   dimension line with solid arrowheads, and the value's label. The
+   label string is derived by the caller from the model's parameters —
+   a dimension that recomputes cannot lie. Labels are placed by the
+   measured ink offsets (dim_ink_top/bottom): valign claims are
+   unreliable in 2021.01, so the anchor is computed to keep the ink
+   dim_text_gap clear of the line on the label's side — the SVG
+   checker asserts that gap in the export. Vertical dims read
+   bottom-up: pass p1 below p2. lshift slides the label along the
+   line. Every piece keeps a junction gap so it stays its own contour
+   in the SVG export. */
+module dim(p1, p2, off, label, lshift = 0) {
+    d = p2 - p1;
+    ln = norm(d);
+    ang = atan2(d[1], d[0]);
+    nrm = [-sin(ang), cos(ang)];
+    sgn = off >= 0 ? 1 : -1;
+    a = p1 + off * nrm;
+    b = p2 + off * nrm;
+    for (t = [p1, p2])
+        seg(t + sgn * 1 * nrm, t + sgn * (abs(off) - draw_gap) * nrm,
+            dim_line_w);
+    arrow_i = [[0, 0], [dim_arrow_l, dim_arrow_w / 2],
+               [dim_arrow_l, -dim_arrow_w / 2]];
+    arrow_o = [[0, 0], [-dim_arrow_l, dim_arrow_w / 2],
+               [-dim_arrow_l, -dim_arrow_w / 2]];
+    if (ln >= 2 * dim_arrow_l + 6) {
+        translate(a) rotate(ang) polygon(arrow_i);
+        translate(b) rotate(ang + 180) polygon(arrow_i);
+        seg(a + d * ((dim_arrow_l + draw_gap) / ln),
+            b - d * ((dim_arrow_l + draw_gap) / ln), dim_line_w);
+    } else {
+        translate(a) rotate(ang) polygon(arrow_o);
+        translate(b) rotate(ang + 180) polygon(arrow_o);
+        seg(a + d * (draw_gap / ln), b - d * (draw_gap / ln), dim_line_w);
+    }
+    txt = sgn * (dim_line_w / 2 + dim_text_gap
+                 + (sgn > 0 ? dim_ink_bottom : dim_ink_top)
+                   * dim_text_size);
+    translate((a + b) / 2 + lshift * (d / ln) + txt * nrm)
+        rotate(ang)
+            text(label, size = dim_text_size, halign = "center",
+                 valign = "baseline");
+    echo(str("dim: ", label));
+}
+
+/* Drawing title, baseline-anchored. */
+module dtitle(txt, at) {
+    translate(at)
+        text(txt, size = dim_text_size, halign = "left",
+             valign = "baseline");
+}
+
+/* Side board, inner face — the routed face, true to scale in the face
+   frame: X across the board depth (back edge at 0), Z up. The rebate
+   and keyhole sit on the rear face and appear edge-on as their dashed
+   extent; the rear drawing details them. */
+module side_drawing() {
+    og = draw_w_outline + draw_gap;   // clear the frame band's inner edge
+    fg = draw_w_feature / 2 + draw_gap;
+    frame([[0, 0], [depth, 0], [depth, side_h], [0, side_h]]);
+    seg([notch_width, og], [notch_width, side_h - og]);
+    seg([og, notch_stop], [notch_width - fg, notch_stop]);
+    for (k = [1:rows]) {
+        zc = cheek_1 + (k - 1) * pitch;
+        seg([notch_width + fg, zc], [depth - og, zc]);
+        seg([notch_width + fg, zc + slit_h], [depth - og, zc + slit_h]);
+        dashed([og, zc + slit_h / 2], [depth + 8, zc + slit_h / 2]);
+    }
+    for (zy = [wood / 2, side_h - wood / 2]) {
+        for (yy = dowel_yf * depth) {
+            ring([yy, zy], dowel_d);
+            xmark([yy, zy]);
+        }
+        for (yy = screw_yf * depth) {
+            ring([yy, zy], screw_d);
+            xmark([yy, zy]);
+        }
+    }
+    dashed([notch_width / 2, rebate_bottom], [notch_width / 2, side_h - 6]);
+    xmark([notch_width / 2, keyhole_z]);
+    if (show_dims) {
+        dim([0, 0], [depth, 0], -30, str(depth));
+        dim([0, 0], [0, side_h], 28, str(side_h));
+        dim([0, 0], [0, cheek_1], 52, str(cheek_1));
+        dim([0, 0], [0, notch_stop], 76, str(notch_stop));
+        dim([depth, cheek_1 + slit_h / 2],
+            [depth, cheek_1 + slit_h / 2 + pitch], -30, str(pitch));
+        dim([depth, cheek_1], [depth, cheek_1 + slit_h], -54, str(slit_h));
+        dim([depth, keyhole_z], [depth, side_h], -30, str(plate_z));
+        dim([depth, side_h - wood / 2], [depth, side_h], -54,
+            str(wood / 2));
+        dim([0, 0], [notch_width, 0], -12, str(notch_width));
+        dim([0, 0], [(screw_yf * depth)[0], 0], -54,
+            str((screw_yf * depth)[0]));
+        dim([0, 0], [(dowel_yf * depth)[0], 0], -78,
+            str((dowel_yf * depth)[0]));
+        dim([0, 0], [(dowel_yf * depth)[1], 0], -102,
+            str((dowel_yf * depth)[1]));
+        dim([0, 0], [(screw_yf * depth)[1], 0], -126,
+            str((screw_yf * depth)[1]));
+    }
+    dtitle("side board - inner face (1:1)", [0, -160]);
+}
+
+/* Side board, rear face — the band carrying the rebate, the plate
+   pilots and the keyhole, true to scale: X across the stock thickness
+   (inner face at 0), Z up. The keyhole is the plate's opening, drawn
+   thin as install reference. */
+module side_rear_drawing() {
+    og = draw_w_outline + draw_gap;   // clear the frame band's inner edge
+    fg = draw_w_feature / 2 + draw_gap;
+    psmid = plate_bottom + plate_len / 2;
+    frame([[0, 0], [wood, 0], [wood, side_h], [0, side_h]]);
+    seg([notch_depth, og], [notch_depth, notch_stop]);
+    seg([notch_depth + fg, notch_stop], [wood - og, notch_stop]);
+    dashed([og, notch_stop], [notch_depth - fg, notch_stop]);
+    for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2]) {
+        ring([plate_x, psmid + dz], plate_screw_d);
+        xmark([plate_x, psmid + dz]);
+    }
+    foot = keyhole_z + sqrt(pow(keyhole_d / 2, 2)
+                            - pow(keyhole_slot_w / 2, 2));
+    tang = keyhole_z + keyhole_drop - keyhole_slot_w / 2;
+    fang = atan2(foot - keyhole_z, keyhole_slot_w / 2);
+    aline([plate_x, keyhole_z], keyhole_d / 2, 180 - fang, 360 + fang,
+          dim_line_w);
+    seg([plate_x - keyhole_slot_w / 2, foot],
+        [plate_x - keyhole_slot_w / 2, tang], dim_line_w);
+    seg([plate_x + keyhole_slot_w / 2, foot],
+        [plate_x + keyhole_slot_w / 2, tang], dim_line_w);
+    aline([plate_x, tang], keyhole_slot_w / 2, 180, 360, dim_line_w);
+    xmark([plate_x, keyhole_z]);
+    if (show_dims) {
+        dim([0, 0], [wood, 0], -30, str(wood));
+        dim([0, 0], [notch_depth, 0], -54, str(notch_depth));
+        dim([0, 0], [plate_x, 0], -78, str(plate_x));
+        dim([0, 0], [0, side_h], 28, str(side_h));
+        dim([0, 0], [0, keyhole_z], 52, str(keyhole_z));
+        dim([0, 0], [0, notch_stop], 76, str(notch_stop));
+        dim([wood, psmid - plate_screw_spacing / 2],
+            [wood, psmid + plate_screw_spacing / 2], -30,
+            str(plate_screw_spacing));
+        dim([wood, plate_bottom], [wood, plate_bottom + plate_len], -54,
+            str(plate_len));
+        dim([wood, keyhole_z], [wood, side_h], -78, str(plate_z));
+    }
+    dtitle("side board - rear face (1:1)", [0, -110]);
+}
+
+/* Deck board (bottom = top), inner face — true to scale: X across the
+   width, Y the depth (back edge at 0). The back notch reads as the
+   full-width band; the end-face dowel axes poke in as centerlines. */
+module deck_drawing() {
+    og = draw_w_outline + draw_gap;   // clear the frame band's inner edge
+    frame([[0, 0], [inner_w, 0], [inner_w, depth], [0, depth]]);
+    seg([og, notch_width], [inner_w - og, notch_width]);
+    for (yy = dowel_yf * depth) {
+        dashed([og, yy], [40, yy]);
+        dashed([inner_w - 40, yy], [inner_w - og, yy]);
+        xmark([0, yy]);
+        xmark([inner_w, yy]);
+    }
+    if (show_dims) {
+        dim([0, 0], [inner_w, 0], -30, str(inner_w));
+        dim([inner_w, 0], [inner_w, depth], -30, str(depth));
+        dim([0, 0], [0, notch_width], 30, str(notch_width));
+        dim([0, 0], [0, (dowel_yf * depth)[0]], 54,
+            str((dowel_yf * depth)[0]));
+        dim([0, 0], [0, (dowel_yf * depth)[1]], 78,
+            str((dowel_yf * depth)[1]));
+    }
+    dtitle("deck board - inner face (bottom = top, 1:1)", [0, -110]);
+}
+
+/* Back pane, front face — true to scale: X the width, Y up from the
+   bottom edge; the stepped outline carries the step cut at each upper
+   corner. */
+module pane_drawing() {
+    lower_w = inner_w + 2 * (notch_depth - pane_side_clear);
+    upper_w = inner_w - 2 * pane_side_clear;
+    total_h = pane_top - pane_bottom;
+    step_y = pane_step - pane_bottom;
+    frame([[0, 0], [lower_w, 0], [lower_w, step_y],
+           [lower_w - notch_depth, step_y], [lower_w - notch_depth, total_h],
+           [notch_depth, total_h], [notch_depth, step_y], [0, step_y]]);
+    if (show_dims) {
+        dim([0, 0], [lower_w, 0], -30, str(lower_w));
+        dim([lower_w, 0], [lower_w, total_h], -30, str(total_h));
+        dim([lower_w, 0], [lower_w, step_y], -54, str(step_y));
+        dim([notch_depth, total_h], [lower_w - notch_depth, total_h], 30,
+            str(upper_w));
+        dim([lower_w - notch_depth, step_y], [lower_w, step_y], 12,
+            str(notch_depth));
+    }
+    dtitle(str(pane_t, " mm HDF - front face (1:1)"), [0, -110]);
 }
 
 /* Presentation layout ("all"): the carcass unfolded paper-box-style into
@@ -611,5 +862,13 @@ else if (part == "top")
     deck_board(true);
 else if (part == "pane")
     back_pane();
+else if (part == "side-drawing")
+    side_drawing();
+else if (part == "side-rear-drawing")
+    side_rear_drawing();
+else if (part == "deck-drawing")
+    deck_drawing();
+else if (part == "pane-drawing")
+    pane_drawing();
 else
     assembly_view();

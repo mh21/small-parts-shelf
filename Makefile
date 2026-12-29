@@ -12,9 +12,20 @@ RENDERS = renders/all.png \
           renders/assembly.png \
           renders/assembly-exploded.png
 
-.PHONY: renders clean
+SVGS = renders/side-drawing.svg \
+       renders/side-rear-drawing.svg \
+       renders/deck-drawing.svg \
+       renders/pane-drawing.svg
+
+.PHONY: renders svg clean
 
 renders: $(RENDERS)
+
+svg: $(SVGS)
+
+# Shop drawings: pure 2D line-work, so plain SVG export (no --render).
+renders/%-drawing.svg: shelf.scad
+	$(OPENSCAD) -o $@ -D 'part="$*-drawing"' shelf.scad
 
 # Net and assembly views render in preview mode so the flat material
 # colors and labels show; the per-part technical views use CGAL --render.
@@ -49,4 +60,4 @@ renders/pane.png: shelf.scad
 	$(OPENSCAD) --render -o $@ -D 'part="pane"' --imgsize=$(IMGSIZE) --camera=652,-290.75,1252,202,259.25,2 --viewall --autocenter --projection=p shelf.scad
 
 clean:
-	rm -f $(RENDERS)
+	rm -f $(RENDERS) $(SVGS)
