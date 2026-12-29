@@ -37,10 +37,10 @@ short pieces are committed.
   outer faces; a tapered pilot/countersink bit does the pilot and the
   countersink in one pass where preferred.
 - 4 × 2.5–3.5 × 16 mm countersunk screws (plate mounting): the plates'
-  ø3.8 holes take any of those shanks, and the ø5 stamped dishes seat
-  or nearly seat any of those heads — whatever is at hand works,
-  because the mounting heads live inside the wall screws' drive-depth
-  standoff, so a touch of proud is harmless.
+  ø3.8 bores take any of those shanks, and the ø5 stamped dishes in
+  the flat base seat the heads at the base's back plane — recessed
+  behind the crown's wall-bearing plane, fully inside the wall
+  screws' drive-depth standoff, so whatever is at hand works.
 - 2 × 4 × 40–50 mm countersunk screws with plugs (wall hanging): the
   flush-constrained pair — the ~ø8.5 heads pass the plates' ø9.5 round
   entry, the ø4 shanks ride the 4.5 mm slot, and the ~2 mm seated
