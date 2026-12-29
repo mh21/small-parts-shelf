@@ -19,7 +19,7 @@ default height: nest both side boards into one plank along its length
 (rip to depth first, then crosscut, one kerf between the boards), and
 both deck boards into the other. The tower grows with rows — set your
 row count, read the echoed board lengths, and check them against the
-plank before buying; add a plank when the sides no longer nest. The
+plank before buying; add a plank when the sides do not nest. The
 pane is one HDF cut: a small sheet or an offcut larger than its echoed
 footprint.
 
@@ -126,7 +126,7 @@ face from one setup. Work from `deck-drawing.svg`.
    conventions line's datum: from the bottom edge.
 2. Set each plate into the rebate over its mark, entry over the mark,
    and screw through the plate's holes into the pilots: the rear
-   drawing's ø callouts give the drill sizes, the plate holes' ø5
+   drawing's ø callouts give the drill sizes; the plate holes' stamped
    dishes seat the countersunk heads.
 3. Hang on two wall screws per the README's wall-mounting section: the
    flush-constrained pair, driven near-flush so the whole back bears

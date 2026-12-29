@@ -38,14 +38,15 @@ standard plank.
 
 **Status:** the model renders every part — side boards, deck boards, the
 pane — plus the unfolded net and the assembled carcass with boxes, an
-exploded toggle, and a routing pass table in the echo.
+exploded toggle, true-scale shop drawings with parametric dimensions,
+and a routing pass table in the echo.
 
 ## Parts
 
 | Part                   | Cuts                                                                             |
 | ---------------------- | -------------------------------------------------------------------------------- |
 | Side boards × 2        | stopped back notch, one slit per row, hanger-plate rebate, joinery + pilot holes |
-| Bottom + top board × 2 | back notch, end dowel holes                                                      |
+| Bottom + top board × 2 | back notch, end dowel holes and screw pilots                                     |
 | Back pane × 1          | sawn to the stepped outline; slides in from behind                               |
 
 ### Side boards (`part = "side"`)
@@ -75,8 +76,9 @@ identical.
 slit_top_clear` tall and `slit_depth` deep, running the full depth from
   the front edge until they merge into the back notch — no stopped cuts,
   no end blocks. Row _k_'s bottom cheek sits at `cheek_1 + (k − 1) ×
-pitch`, where the first cheek clears the bottom board by the hanging
-  base; the lid's shoulder rides the cheek, the rim overlapping the
+pitch`, where the first cheek sits the hanging base plus the
+  tilt-entry clearance above the bottom board; the lid's shoulder
+  rides the cheek, the rim overlapping the
   groove by `lid_overlap`. The box's lateral play is the tighter of the
   base's clearance (`base_side_clear`) and the groove clearance
   (`slit_depth − lid_overlap`) — groove depth costs no play while the
@@ -156,7 +158,8 @@ beside your editor and enable _Design → Automatic Reload and Preview_.
 
 `make svg` writes the true-scale shop drawings — the side board's inner
 and rear faces, the deck board, and the pane — as SVG line-work with
-dimension annotations:
+dimension lines, leader callouts for every drilled feature, and a
+conventions line stating each drawing's measurement frame:
 
 ```console
 $ make svg
@@ -172,8 +175,8 @@ feature positions before assembly. The drawings regenerate from the
 parameters on every `make svg`.
 
 The committed images under [`renders/`](renders/) were produced this way.
-The net and assembly views use flat material colors — wood-tone boards,
-ply-tone pane, metal plates — as hints only; the per-part technical views
+The net and assembly views use flat material colors — wood-tone boards
+and pane, metal plates — as hints only; the per-part technical views
 render in the viewer's natural shading for crisp edge reading. The
 `show_pane` toggle hides the pane in the assembly view, so the boxes
 read straight through the carcass; the net and pane views always show
@@ -182,35 +185,36 @@ Blender or similar).
 
 ## Parameters
 
-All defaults are clearly-commented placeholders in `shelf.scad`'s
-parameter block — replace the measured ones before cutting wood.
+The defaults in `shelf.scad`'s parameter block are the measured build
+values — each marked as measured in its comment — with the tunables as
+documented choices.
 
-| Parameter                    | Meaning                                                                                                                                                                              |           |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| `box`                        | Lid-section outer dims: width (across the shelf) × depth × height                                                                                                                    | _measure_ |
-| `lower_h`                    | Height of the narrower lower box section                                                                                                                                             | _measure_ |
-| `step`                       | How much narrower the lower section is, per side                                                                                                                                     | _measure_ |
-| `rows`                       | Layout: shelf levels                                                                                                                                                                 | choose    |
-| `merge_margin`               | The shared stop line's bounds clear the neighboring slit lines by this                                                                                                               | choose    |
-| `rebate_clear`               | The rebate starts this far below the plate's bottom edge                                                                                                                             | choose    |
-| `screw_web_margin`           | The plate screws' rims clear the top slit's cheek and ceiling by this                                                                                                                | choose    |
-| `wood`                       | Side/bottom/top stock thickness                                                                                                                                                      | _measure_ |
-| `pane_t`                     | HDF pane thickness                                                                                                                                                                   | _measure_ |
-| `bit_d`                      | Straight router bit diameter; sets the slit two-pass offset                                                                                                                          | _measure_ |
-| `notch_depth`                | Back-notch depth into the board thickness; sized to the plate's centered line so the back view carries one offset; the pane's nailing land is this wide                              | choose    |
-| `slit_depth`                 | Groove depth into the board thickness; equals `notch_depth` by default — one plunge setting for every groove                                                                         | choose    |
-| `vert_clear`                 | Vertical gap above each box's lid, under the next box's hanging base — and under the first box's base, above the bottom board (the tilt-entry clearance, uniform bottom/between/top) | tune      |
-| `front_recess`               | Box front sits this far behind the carcass front                                                                                                                                     | tune      |
-| `base_side_clear`            | Play between each box's hanging base and the sides' inner faces, per side                                                                                                            | tune      |
-| `slit_top_clear`             | Play above the lid section inside its slit                                                                                                                                           | tune      |
-| `pane_side_clear`            | Pane side play, per side: groove reach and clearance between the sides                                                                                                               | tune      |
-| `pane_plate_clear`           | Pane step's gap below the hanger plate's bottom edge                                                                                                                                 | tune      |
-| `notch_width_clear`          | Back-notch width beyond the pane thickness; zero seats the pane flush with the back plane — bump it if the HDF binds on entry                                                        | tune      |
-| `wall_mount`                 | Keyhole-plate wall-mount documentation on/off                                                                                                                                        | choose    |
-| `exploded`                   | "assembly" view: spread the parts along their assembly paths                                                                                                                         | choose    |
-| `show_pane`                  | "assembly" view: hide the pane to see the boxes through the carcass                                                                                                                  | choose    |
-| `show_dowels`, `show_screws` | Joinery hole documentation on/off                                                                                                                                                    | choose    |
-| `plate_len` … `keyhole_off`  | Keyhole hanger plate dims and keyhole offset                                                                                                                                         | _measure_ |
+| Parameter                              | Meaning                                                                                                                                                                              |           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| `box`                                  | Lid-section outer dims: width (across the shelf) × depth × height                                                                                                                    | _measure_ |
+| `lower_h`                              | Height of the narrower lower box section                                                                                                                                             | _measure_ |
+| `step`                                 | How much narrower the lower section is, per side                                                                                                                                     | _measure_ |
+| `rows`                                 | Layout: shelf levels                                                                                                                                                                 | choose    |
+| `merge_margin`                         | The shared stop line's bounds clear the neighboring slit lines by this                                                                                                               | choose    |
+| `rebate_clear`                         | The rebate starts this far below the plate's bottom edge                                                                                                                             | choose    |
+| `screw_web_margin`                     | The plate screws' rims clear the top slit's cheek and ceiling by this                                                                                                                | choose    |
+| `wood`                                 | Side/bottom/top stock thickness                                                                                                                                                      | _measure_ |
+| `pane_t`                               | HDF pane thickness                                                                                                                                                                   | _measure_ |
+| `bit_d`                                | Straight router bit diameter; sets the slit two-pass offset                                                                                                                          | _measure_ |
+| `notch_depth`                          | Back-notch depth into the board thickness; sized to the plate's centered line so the back view carries one offset; the pane's nailing land is this wide                              | choose    |
+| `slit_depth`                           | Groove depth into the board thickness; equals `notch_depth` by default — one plunge setting for every groove                                                                         | choose    |
+| `vert_clear`                           | Vertical gap above each box's lid, under the next box's hanging base — and under the first box's base, above the bottom board (the tilt-entry clearance, uniform bottom/between/top) | tune      |
+| `front_recess`                         | Box front sits this far behind the carcass front                                                                                                                                     | tune      |
+| `base_side_clear`                      | Play between each box's hanging base and the sides' inner faces, per side                                                                                                            | tune      |
+| `slit_top_clear`                       | Play above the lid section inside its slit                                                                                                                                           | tune      |
+| `pane_side_clear`                      | Pane side play, per side: groove reach and clearance between the sides                                                                                                               | tune      |
+| `pane_plate_clear`                     | Pane step's gap below the hanger plate's bottom edge                                                                                                                                 | tune      |
+| `notch_width_clear`                    | Back-notch width beyond the pane thickness; zero seats the pane flush with the back plane — bump it if the HDF binds on entry                                                        | tune      |
+| `wall_mount`                           | Keyhole-plate wall-mount documentation on/off                                                                                                                                        | choose    |
+| `exploded`                             | "assembly" view: spread the parts along their assembly paths                                                                                                                         | choose    |
+| `show_pane`                            | "assembly" view: hide the pane to see the boxes through the carcass                                                                                                                  | choose    |
+| `show_dowels`, `show_screws`           | Joinery hole documentation on/off                                                                                                                                                    | choose    |
+| `plate_len` … `keyhole_total`, `csk_d` | Keyhole hanger plate dims, keyhole geometry, and the screw holes' countersink mouth                                                                                                  | _measure_ |
 
 ## Building it
 
@@ -227,12 +231,12 @@ complete cut list — board sizes, slit height, depth and pitch, notch
 dimensions, the pane's stepped cut dims, the routing pass table per board,
 wall-screw positions — to the console (the example in
 [Rendering](#rendering) shows how). Trust the echo, not this README: the
-defaults are placeholders, and the echo recomputes every number from
-whatever you feed it.
+defaults are the measured build values, and the echo recomputes every
+number from whatever you feed it.
 
 ## Wall-mounting
 
-The default 1 × 8 tower is taller than its footprint — anchor it. The
+The default 8-row tower is taller than its footprint — anchor it. The
 `wall_mount` toggle documents a keyhole hanger plate
 (_Schrankaufhänger mit Schlüssellochung_, picture-frame style; example:
 QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
@@ -273,7 +277,7 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
   wall-screw spacing and the keyhole-center height above the bottom
   edge; hung, the shelf settles `keyhole_drop` lower.
 
-Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
+Free-standing works for short towers (a few rows); add rubber feet.
 
 ## Measure before cutting
 
@@ -287,10 +291,11 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
       vertical), width, the round entry's widest diameter and its offset
       from the plate's lower end, the screw spacing and shaft diameter:
       measured, in the model. The screw holes sit symmetric about the
-      keyhole center — confirmed.
+      plate's midpoint — confirmed.
 - [x] The keyhole plate is fully measured — outline (stadium), base
-      thickness, embossed keyhole region, entry, slot, full height, and
-      fastening screws: all in the model.
+      thickness, embossed keyhole region, entry, slot, full height, the
+      screw holes' stamped countersink dishes, and the fastening
+      screws: all in the model.
 - [ ] Clearance feel: how much play feels right when sliding a box in
 
 ## License
