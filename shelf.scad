@@ -69,8 +69,8 @@ step       = 8;               // caliper: the base section's width reduction per
 columns    = 1;
 rows       = 8;
 col_gap    = 2;               // gap between box columns
-notch_depth = 9;              // back-notch depth into the board thickness; the pane's nailing land is this wide
-slit_depth  = 9;              // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
+notch_depth = 10;             // back-notch depth into the board thickness; the pane's nailing land is this wide
+slit_depth  = 10;             // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
 top_gap    = 33;              // clearance band between the topmost slit and the top board; sized so the hanger plate clears the scallop above the stopped notch
 
 /* Material and tooling */
@@ -223,7 +223,8 @@ echo(str("deck boards: 2 x ", inner_w, " x ", depth, " x ", wood));
 echo(str("back pane: ", inner_w + 2 * (notch_depth - pane_side_clear),
     " wide below the step, ", inner_w - 2 * pane_side_clear,
     " above, step ", pane_step - pane_bottom, " from the bottom edge, ",
-    pane_top - pane_bottom, " tall, ", plywood, " thick"));
+    pane_top - pane_bottom, " tall, ", plywood, " thick, insertion margin ",
+    slit_depth - (notch_depth - pane_side_clear)));
 echo(str("routing, side board (x2): back notch — 1 rail-offset pass removing exactly ",
     notch_width, " wide by ", notch_depth,
     " deep, against a stop block at notch_stop; slits — ",

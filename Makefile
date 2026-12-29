@@ -46,7 +46,7 @@ renders/top.png: shelf.scad
 	$(OPENSCAD) --render -o $@ -D 'part="top"' --imgsize=$(IMGSIZE) --camera=892.5,-690.5,-941,192.5,159.5,9 --viewall --autocenter --projection=p shelf.scad
 
 renders/pane.png: shelf.scad
-	$(OPENSCAD) --render -o $@ -D 'part="pane"' --imgsize=$(IMGSIZE) --camera=651,-300.25,1252,201,249.75,2 --viewall --autocenter --projection=p shelf.scad
+	$(OPENSCAD) --render -o $@ -D 'part="pane"' --imgsize=$(IMGSIZE) --camera=652,-300.25,1252,202,249.75,2 --viewall --autocenter --projection=p shelf.scad
 
 clean:
 	rm -f $(RENDERS)
