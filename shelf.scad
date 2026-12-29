@@ -133,7 +133,7 @@ keyhole_total = 18; // caliper: the keyhole opening's full height, entry bottom 
 plate_screw_d  = 3.8; // caliper: fastening-screw hole diameter — measured
 csk_d = 5;                // caliper: the screw holes' countersink mouth at the crown's back face — measured; the cone angle is assumed 90°
 plate_screw_pilot_d = 2.5;  // pilot into the band behind each plate hole: the softwood rule at the mid-range shank of the 2.5-3.5 csk screws
-plate_pilot_depth = 12;     // the band pilot's depth behind the rebate floor
+plate_pilot_depth = 12;     // the pilot's depth into the band, measured from the rebate floor where the plate's base seats
 screw_web_margin = 2;  // the plate screws' rims clear the top slit's cheek and ceiling by this
 plate_screw_spacing = 34;  // caliper: the screw pair's spacing — ø3.8 holes symmetric about the plate's midpoint (confirmed), at 5.5 and 39.5 mm from the lower end; the keyhole center sits 3.5 mm below the pair's midpoint
 
@@ -174,6 +174,8 @@ plate_x     = wood / 2;                  // plate center: centered across the re
 plate_center = cheek_1 + (rows - 1) * pitch + slit_h / 2;  // the plate straddles the top slit, centered on it
 plate_bottom = plate_center - plate_len / 2;  // the plate's lower edge
 keyhole_z   = plate_bottom + keyhole_off;     // keyhole center height (the keyhole sits off-center)
+pad_mid = keyhole_z + (keyhole_drop - keyhole_d / 2) / 2;  // the crown's footprint centers on the keyhole's span
+pad_half = (keyhole_total - 2) / 2 + 4;  // the crown's half-height: the keyhole square plus the corner offset
 notch_stop  = plate_bottom - rebate_clear;  // the shared stop-block line: below the plate, in the top web
 rebate_bottom = notch_stop;  // one stop-block setting serves both passes
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
@@ -258,15 +260,29 @@ assert(plate_screw_pilot_d <= plate_screw_d,
 assert(csk_d > plate_screw_d,
     str("the countersink mouth (", csk_d,
         ") must exceed the bore (", plate_screw_d, ")"));
-assert((csk_d - plate_screw_d) / 2 <= plate_emboss - plate_t,
+assert((csk_d - plate_screw_d) / 2 <= plate_t,
     str("the countersink dish (", (csk_d - plate_screw_d) / 2,
-        " deep) must bottom inside the crown (", plate_emboss - plate_t,
-        " thick) — enlarge the crown or shrink the dish"));
-assert(plate_screw_spacing / 2 + csk_d / 2 + 1 <= plate_len / 2,
-    str("the embossed pad must cover both dishes inside the plate:",
-        " spacing/2 (", plate_screw_spacing / 2, ") plus the dish (",
-        csk_d / 2, ") and margin must fit plate_len/2 (", plate_len / 2,
-        ") — narrow the spacing or use a longer plate"));
+        " deep) must bottom inside the flat base (", plate_t,
+        " thick) — shrink the dish or thicken the base"));
+assert(plate_bottom + plate_len / 2 + plate_screw_spacing / 2
+        - csk_d / 2 >= pad_mid + pad_half + 1,
+    str("the upper dish must sit clear of the crown: its near edge (",
+        plate_bottom + plate_len / 2 + plate_screw_spacing / 2 - csk_d / 2,
+        ") must top the pad's reach (", pad_mid + pad_half,
+        ") plus 1 — shrink the crown or narrow the spacing"));
+assert(pad_mid - pad_half - 1
+        >= plate_bottom + plate_len / 2 - plate_screw_spacing / 2
+        + csk_d / 2,
+    str("the lower dish must sit clear of the crown: the pad's reach (",
+        pad_mid - pad_half, ") plus 1 must clear the dish's near edge (",
+        plate_bottom + plate_len / 2 - plate_screw_spacing / 2 + csk_d / 2,
+        ") — shrink the crown or narrow the spacing"));
+assert(plate_bottom + 1 <= pad_mid - pad_half
+        && pad_mid + pad_half <= plate_bottom + plate_len - 1,
+    str("the crown must fit inside the plate: its footprint (",
+        pad_mid - pad_half, "..", pad_mid + pad_half,
+        ") must stay within the plate's span — grow the plate or",
+        " shrink the crown"));
 assert(plate_screw_spacing / 2 - plate_screw_d / 2 - screw_web_margin
         >= slit_h / 2,
     str("the plate screws must straddle the top slit with ",
@@ -350,14 +366,17 @@ echo(str("plate install: mark keyhole centers z = ", keyhole_z,
    the echoed keyhole center, centered across the thickness and riding
    the rebate floor's uniform backing, its plane parallel to the wall,
    long axis vertical, wide round keyhole entry at the bottom with the
-   narrow slot rising above it. Flushness is the WALL screws'
+   narrow slot rising above it. The emboss covers only the keyhole
+   region: the two screw holes with their measured ø5 dishes sit in
+   the flat base outside the crown. Flushness is the WALL screws'
    constraint: their 4 x 40-50 countersunk heads nest in the emboss
    pockets with about a millimetre spare under the pocket floor, so
    the coplanar back bears on the wall at once, a whisker of
    drive-depth gap adjusting an uneven wall. The mounting screws'
-   heads live inside that standoff gap, so their proudness is
-   harmless — the measured ø5 dishes seat them at or near the back
-   plane as a bonus, not a load-bearing fit. */
+   heads seat at the base's back plane — plate_emboss - plate_t
+   behind the crown's wall-bearing plane, fully clear of the wall
+   contact inside the drive-depth standoff, so their proudness is
+   harmless; the dishes center them on their bores. */
 module hanger_plate() {
     color("Silver")
         // Recessed: the base rides on the pocket floor, the crown's
@@ -396,22 +415,22 @@ module hanger_plate() {
                             }
                         }
                 // Crown layer (plate_t to plate_emboss): the embossed pad
-                // (measured: 3 mm total at the keyhole region) — a rounded
-                // rectangle covering the keyhole, both screw holes and
-                // their ø5 dishes (the measured dishes sit on the crown,
-                // so the crown spans them), full plate width, corner
-                // radius 4 — MINUS the keyhole opening: the measured
-                // entry circle unioned with the narrow slot rising to its
-                // rounded end, which cradles the shank.
+                // (measured: 3 mm total at the keyhole region only) — a
+                // rounded rectangle covering the keyhole opening and the
+                // base's big channel beneath it, full plate width, corner
+                // radius 4; the screw holes and their ø5 dishes sit in
+                // the flat base outside this footprint (asserted) —
+                // MINUS the keyhole opening: the measured entry circle
+                // unioned with the narrow slot rising to its rounded end,
+                // which cradles the shank.
                 translate([0, -plate_t, 0])
                     rotate([90, 0, 0])
                         linear_extrude(height = plate_emboss - plate_t)
                             difference() {
-                                translate([plate_x,
-                                           plate_bottom + plate_len / 2])
+                                translate([plate_x, pad_mid])
                                     offset(4)
                                         square([plate_w - 8,
-                                                plate_screw_spacing + csk_d - 6],
+                                                keyhole_total - 2],
                                                center = true);
                                 union() {
                                     translate([plate_x, keyhole_z])
@@ -428,18 +447,19 @@ module hanger_plate() {
                             }
             }
             // plate fastening screws, symmetric about the plate's
-            // midpoint: the ø3.8 bores through the full raised height,
-            // the measured ø5 countersink dishes on the crown's back
-            // face (the wall side; cone angle assumed 90°). The dishes
-            // seat the 2.5-3.5 csk heads at or near the back plane —
-            // a bonus, not a flush requirement: those heads live inside
-            // the wall screws' drive-depth standoff.
+            // midpoint: the ø3.8 bores through the flat base, the
+            // measured ø5 countersink dishes stamped into the base's
+            // back face (the wall side; cone angle assumed 90°). The
+            // heads seat at the base's back plane — plate_emboss -
+            // plate_t behind the crown's wall-bearing plane, fully
+            // clear of the wall contact inside the drive-depth
+            // standoff; the dishes center them on their bores.
             for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2]) {
-                translate([plate_x, -plate_emboss - 1,
+                translate([plate_x, -plate_t - 1,
                            plate_bottom + plate_len / 2 + dz])
                     rotate([-90, 0, 0])
-                        cylinder(d = plate_screw_d, h = plate_emboss + 2);
-                translate([plate_x, -plate_emboss,
+                        cylinder(d = plate_screw_d, h = plate_t + 2);
+                translate([plate_x, -plate_t,
                            plate_bottom + plate_len / 2 + dz])
                     rotate([-90, 0, 0])
                         cylinder(d1 = csk_d, d2 = plate_screw_d,
