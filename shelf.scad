@@ -106,7 +106,7 @@ keyhole_slot_w = 5;   // pending measurement — placeholder
 keyhole_drop = 10;    // pending measurement — placeholder: hole center to the slot's top apex
 plate_z    = 32;      // keyhole center this far below the top edge; at least plate_len - keyhole_off + 5 so the plate fits under the edge
 plate_screw_d  = 4;   // caliper: fastening-screw shaft diameter — measured
-plate_screw_dz = 17;  // caliper: the 34 mm screw spacing halved; ASSUMED symmetric about the keyhole center (screws at 2 and 36 from the lower end) — verify against the real plate
+plate_screw_dz = 17;  // caliper: the 34 mm screw spacing halved — ø4 holes symmetric about the keyhole center (confirmed), at 2 and 36 mm from the plate's lower end
 plate_bottom_margin = 2;  // the plate's bottom edge clears the scallop's apex by this: full-thickness wood under the whole plate
 
 /* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */

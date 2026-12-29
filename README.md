@@ -274,8 +274,8 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 - [x] Keyhole plate dimensions, by caliper — overall length (as mounted,
   vertical), width, the round entry's widest diameter and its offset
   from the plate's lower end, the screw spacing and shaft diameter:
-  measured, in the model. Verify the assumption that the screw holes
-  sit symmetric about the keyhole center.
+  measured, in the model. The screw holes sit symmetric about the
+  keyhole center — confirmed.
 - [ ] Remaining plate measurements — thickness, the narrow slot's width,
   and hole center to the slot's top end; replace the pending
   placeholders in `shelf.scad`.
