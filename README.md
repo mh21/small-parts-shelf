@@ -260,8 +260,9 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 
 - [ ] Box outer dims including lid and latch overhang — the vendor lists
   ca. 399 × 303 × 50 mm per box; measure the lid section at its widest
-  (latches often protrude past the body)
-- [ ] Lower-section height (`lower_h`) and per-side step (`step`)
+  (latches often protrude past the body). The lid-section thickness and
+  the per-side step are measured and already in the model.
+- [x] Lid-section thickness (`lid_h`) and per-side step (`step`) — measured, in the model
 - [ ] Actual wood thickness of the bought boards — nominal lumber sizes
   are unreliable; measure
 - [ ] Router bit diameter

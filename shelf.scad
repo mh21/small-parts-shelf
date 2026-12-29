@@ -61,9 +61,9 @@
 // measurements of your boxes, stock, bit and hanger plates before cutting.
 
 /* Box — replace with measured values before cutting */
-box        = [399, 303, 50];  // lid-section outer dims: width (across shelf) x depth x height
-lower_h    = 30;              // height of the narrower lower box section
-step       = 2.5;             // how much narrower the lower section is, per side
+box        = [399, 303, 50];  // vendor-listed outer dims: width (across shelf) x depth x height — pending measurement
+lid_h      = 22;              // caliper: the top/lid section's thickness (measured)
+step       = 8;               // caliper: the base section's width reduction per side (measured)
 
 /* Layout */
 columns    = 1;
@@ -125,9 +125,10 @@ screw_yf = [0.15, 0.85];  // screw through-holes per corner zone
 
 /* Derived values */
 base_w      = box.x - 2 * step;     // the box's narrow lower section
+lower_h     = box.z - lid_h;        // the base section's height (box.z pending measurement)
 inner_w     = columns * base_w + (columns - 1) * col_gap + 2 * base_side_clear;
 lid_overlap = (columns * box.x + (columns - 1) * col_gap - inner_w) / 2;  // lid rims overlap the grooves
-slit_h      = box.z - lower_h + slit_top_clear;  // slit houses the lid section
+slit_h      = lid_h + slit_top_clear;  // slit houses the lid section
 notch_width = plywood + notch_width_clear;  // back notch width: seats the pane near-flush
 pitch       = box.z + vert_clear;   // vertical level pitch
 cheek_1     = wood + lower_h + base_hang_clear;  // first slit's cheek: clears the bottom board by the hanging base
@@ -209,10 +210,11 @@ assert(part == "all" || part == "side" || part == "bottom" || part == "top"
 /* Cut list and wall-mount positions — echoed on every render */
 echo(str("carcass: ", inner_w + 2 * wood, " wide x ", depth, " deep x ",
     side_h, " high (", columns, " column(s) x ", rows, " rows)"));
-echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep (lateral play ",
-    min(base_side_clear, slit_depth - lid_overlap), "), ", pitch,
-    " mm pitch, first cheek at Z = ", cheek_1,
-    "; lid rims overlap the grooves by ", lid_overlap));
+echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep, ", pitch,
+    " mm pitch, first cheek at Z = ", cheek_1, "; lid overlap ", lid_overlap,
+    ", bearing strip ", slit_depth - lid_overlap,
+    ", groove-bind margin ", slit_depth - lid_overlap - base_side_clear,
+    ", lateral play ", min(base_side_clear, slit_depth - lid_overlap)));
 echo(str("back notch: ", notch_depth, " deep x ", notch_width,
     " wide; side boards stopped at Z = ", notch_stop,
     " (full-thickness rear band above carries the hanger plate)"));
