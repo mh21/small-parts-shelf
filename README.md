@@ -22,10 +22,12 @@ that step:
 - A stepped HDF pane closes the rear — seated in **back notches**
   below `notch_stop`, riding between the side boards' inner faces
   above — stopping each box at the end of its travel and keeping the
-  carcass square. The pane needs no cutout at the hanger plates: they sit
-  on the side boards' full-thickness rear band at the wall plane, while the
-  pane rides in front of it and its narrow upper section ends at the
-  sides' inner faces, clearing the plates laterally.
+  carcass square. The pane fills its grooves exactly: its back face sits
+  flush with the boards' back plane. The hanger plates need no pane
+  cutout: they sit recessed in pockets above the notch stop, their
+  crowns flush with the same back plane, and the pane's narrow upper
+  section ends at the sides' inner faces, clearing the plates' band
+  laterally.
 
 The layout is a single-column tower — the number of rows is a
 parameter; the default is 8 levels (two 4-packs stacked). A second
@@ -42,7 +44,7 @@ exploded toggle, and a routing pass table in the echo.
 
 | Part | Cuts |
 | --- | --- |
-| Side boards × 2 | stopped back notch, one slit per row, joinery + keyhole-plate holes |
+| Side boards × 2 | stopped back notch, one slit per row, hanger-plate pocket, joinery + pilot holes |
 | Bottom + top board × 2 | back notch, end dowel holes |
 | Back pane × 1 | sawn to the stepped outline; slides in from behind |
 
@@ -53,10 +55,11 @@ the second board is simply flipped in use — both physical boards are
 identical.
 
 - **Back notch** — `notch_depth` deep (the pane's nailing land is this
-  wide; the rear rim keeps the rest of the thickness) and just wide
-  enough to seat the pane near-flush (`pane_t` plus `notch_width_clear`
-  — the small overhang makes nailing from behind easy), along the back
-  edge of the inner face, stopped just below the hanger plate:
+  wide; the rear rim keeps the rest of the thickness) and exactly wide
+  enough to seat the pane flush (`pane_t` plus `notch_width_clear`, zero
+  by default — the pane's back face lands on the boards' back plane;
+  bump the clear if the HDF binds on entry), along the back edge of the
+  inner face, stopped just below the hanger plate's pocket:
   `notch_stop` derives from the plate placement plus `band_clear`, so the
   full-thickness band above the stop is exactly as tall as the plate
   needs. One rail-offset pass against a stop block — offset the guide so
@@ -88,6 +91,13 @@ identical.
   and two ø4.5 mm screw through-holes for the 4.5 × 60–70 mm screws that
   pull the bottom and top boards' ends against the sides. Glue and screws
   carry the joints; the dowels are optional.
+- **Hanger-plate pocket** — routed into the rear band above the notch
+  stop, over the plate's own stadium footprint, `plate_emboss` deep: the
+  plate sits recessed with its crown's back face flush with the wood's
+  back plane. The same straight bit cuts it — the plate's width matches
+  the bit, so the pocket is a plunge at each end-cap center plus one
+  traverse of the straight section, and the depth shares its router
+  setting with the pane groove's width.
 - **Wall-mount documentation** (toggle `wall_mount`) — the keyhole hanger
   plate; see [Wall-mounting](#wall-mounting).
 
@@ -163,13 +173,13 @@ parameter block — replace the measured ones before cutting wood.
 | `base_hang_clear` | First slit cheek's clearance over the bottom board, beyond the hanging base | tune |
 | `pane_side_clear` | Pane side play, per side: groove reach and clearance between the sides | tune |
 | `pane_step_clear` | Pane step's gap below the groove stop line, measured at the seating plane | tune |
-| `notch_width_clear` | Back-notch width beyond the pane thickness; near-flush panes are easier to nail from behind | tune |
+| `notch_width_clear` | Back-notch width beyond the pane thickness; zero seats the pane flush with the back plane — bump it if the HDF binds on entry | tune |
 | `wall_mount` | Keyhole-plate wall-mount documentation on/off | choose |
 | `exploded` | "assembly" view: spread the parts along their assembly paths | choose |
 | `show_pane` | "assembly" view: hide the pane to see the boxes through the carcass | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
 | `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
-| `plate_bottom_margin` | Margin between the plate's bottom edge and the scallop's apex: full-thickness wood under the whole plate | choose |
+| `plate_bottom_margin` | Margin between the plate pocket's bottom edge and the scallop's apex: sound wood under the whole pocket | choose |
 
 ## Cut list
 
@@ -189,15 +199,25 @@ The default 1 × 8 tower is taller than its footprint — anchor it. The
 QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
 
 - The side boards' back notch stops just below the plate — the band above
-  the stop is sized by the plate placement. The plate screws flat onto
-  that band, centered across the thickness, and sits entirely above the
-  router's rounded runout: `band_clear` spans from the stop line past the
-  scallop's apex plus `plate_bottom_margin`, so full-thickness wood lies
-  under the whole plate — the notch stop and the tower's top gap derive
-  from that requirement, and the model asserts it.
+  the stop is sized by the plate placement. The plate sits recessed in a
+  pocket routed into that band over its own footprint, centered across
+  the thickness, the pocket as deep as the plate is thick, so the
+  crown's back face is flush with the wood's back plane. The pocket sits
+  entirely above the router's rounded runout: `band_clear` spans from the
+  stop line past the scallop's apex plus `plate_bottom_margin`, so sound
+  wood lies under the whole pocket — the notch stop and the tower's top
+  gap derive from that requirement, and the model asserts it.
 - The keyhole center sits `plate_z` below the top edge, in the
   full-thickness band above the topmost slit, wide round entry at the
   bottom and the narrow slot rising above it.
+- The whole back is coplanar — the boards' rear faces, the pane, and the
+  plate crowns all bear on the wall at once. The wall screws' heads live
+  inside the plates' embossed keyhole pockets, needing no clearance
+  beyond the wall: a head that fits within the pocket depth (a countersunk
+  4 mm screw's does, with a millimetre to spare under the pocket floor)
+  lets the screws be driven flush with the wall, the heads hidden inside
+  the embosses. The wall must be locally flat where the shelf lands; a
+  whisker of drive-depth gap is the adjustment when it isn't.
 - Hang the carcass on two wall screws in plugs: their heads pass through
   the plates' wide round holes, then the settling carcass rises the
   shanks into the narrow slots, where gravity wedges them. Lift the
@@ -221,6 +241,11 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
   edge.
 - Route the slits in the side boards: two stacked passes per slit against
   the rail, full depth from the front edge into the back notch.
+- Route the hanger-plate pockets into the side boards' rear band: with
+  the same bit, plunge at each end-cap center and traverse the straight
+  section — the plate's width matches the bit, so the swept disc is the
+  pocket's outline; the depth is one router setting with the pane
+  groove's width.
 - Cut the pane with two tools: rip to the wide lower-section width and
   crosscut to overall height on the circular saw — those are the
   precision edges, riding against the side boards' inner faces above the
@@ -245,8 +270,8 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
    the slit bands have no land at the pane's edge range, so a nail aimed
    there passes through into the interior. The top and bottom edges nail
    into the deck boards' lands, which run uninterrupted.
-5. Screw the keyhole plates onto the side boards' full-thickness rear
-   band.
+5. Screw the keyhole plates into the pockets in the side boards' rear
+   band, crowns flush with the back plane.
 6. Hang the boxes: tilt each box lid-up, hook its lid rim into the slit
    mouth at the front, flatten, and push home; reverse to remove.
 
@@ -258,9 +283,9 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 - 2 × keyhole hanger plates with ø3.8 fastening screws, 2 wall screws
   with plugs — the heads must pass the plates' ø9.5 round entry and the
   shanks must fit the 4.5 mm slot, so a countersunk 4 mm screw
-  typically satisfies both. The keyhole region is embossed: the
-  countersunk head nests in the raised pocket against the wood, so no
-  relief groove is needed below the plate.
+  typically satisfies both. The keyhole region is embossed: the head
+  nests inside the raised pocket with no clearance beyond the wall, so
+  no relief groove is needed below the plate.
 - Rubber feet for free-standing use
 
 ## Measure before cutting
