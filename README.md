@@ -5,9 +5,8 @@ A parametric wooden rack for small-parts organizer boxes — designed in plain
 straight router bit.
 
 The reference boxes are the common _Sortimentskasten_ style organizers
-(reference: the 4-pack sold as Amazon B07CBLPG65 — the vendor's listed
-dims are in the [measure checklist](#measure-before-cutting); measure
-yours). They have a **stepped cross-section**: the lower part of the body
+(reference: the 4-pack sold as Amazon B07CBLPG65; measure yours). They
+have a **stepped cross-section**: the lower part of the body
 is a few millimetres narrower than the lid section. The shelf exploits
 that step:
 
@@ -281,22 +280,26 @@ Free-standing works for short towers (a few rows); add rubber feet.
 
 ## Measure before cutting
 
-- [x] Box outer dims including lid and latch overhang — 399 × 303 × 50
-      mm confirmed by measurement, in the model.
-- [x] Lid-section thickness (`lid_h`) and per-side step (`step`) — measured, in the model
-- [x] Wood stock thickness — 18 mm confirmed by measurement, in the model
-- [x] Router bit diameter — 16 mm confirmed, in the model
-- [x] HDF pane thickness — 3 mm measured, in the model
-- [x] Keyhole plate dimensions, by caliper — overall length (as mounted,
-      vertical), width, the round entry's widest diameter and its offset
-      from the plate's lower end, the screw spacing and shaft diameter:
-      measured, in the model. The screw holes sit symmetric about the
-      plate's midpoint — confirmed.
-- [x] The keyhole plate is fully measured — outline (stadium), base
-      thickness, embossed keyhole region, entry, slot, full height, the
-      screw holes' stamped countersink dishes, and the fastening
-      screws: all in the model.
-- [ ] Clearance feel: how much play feels right when sliding a box in
+The model ships with the author's measured values as defaults — a build
+using the same boxes, stock, bit, and plates can trust them. Building
+with anything else, verify each value against your own materials before
+cutting: every parameter's comment in `shelf.scad` is a caliper
+instruction naming exactly what to put the calipers on.
+
+- **The boxes** — outer dims including lid and latch overhang → `box`;
+  the lid section's thickness and the per-side step → `lid_h`, `step`.
+- **Stock and tooling** — the side/bottom/top stock, the router bit,
+  the HDF pane → `wood`, `bit_d`, `pane_t`.
+- **The hanger plates** — the `plate_*` and `keyhole_*` parameters
+  cover the stadium outline (overall length as mounted and width), the
+  base and embossed thicknesses, the keyhole's entry diameter, slot
+  width, and full height, the entry's offset from the plate's lower
+  end, the screw holes' spacing and shaft diameter, and their stamped
+  countersink mouths.
+- **The clearances** — the tunables are bench judgments, adjusted until
+  the boxes slide and seat the way you like: the tilt-entry gap
+  (`vert_clear`), the lateral play (`base_side_clear`), the pane's
+  seating feel (`notch_width_clear`).
 
 ## License
 
