@@ -18,7 +18,7 @@ that step:
   base hangs between the sides.
 - Boxes enter by **tilt**: hook the lid rim into the slit mouth at the
   front, flatten, push home; reverse to remove.
-- A stepped HDF pane closes the rear — its wide section riding the
+- A stepped HDF pane closes the rear — its wide section seated in the
   **continuous rear void** (the groove below the shared stop line, the
   rebate above) — stopping each box at the end of its travel and keeping
   the carcass square. The pane fills its grooves exactly: its back face
@@ -69,8 +69,8 @@ identical.
   narrower than the bit. The stopped end stays square because the
   rebate's cut removes the strip where the bit's rounded runout would
   form: no scallop exists, and the groove's land runs continuous from
-  the bottom edge to the top, so the pane's wide section rides one void
-  right up to its step.
+  the bottom edge to the top, so the pane's wide section seats in one
+  void spanning right up to its step.
 - **Slits** — one per row, housing the lid section: `box.z − lower_h +
 slit_top_clear` tall and `slit_depth` deep, running the full depth from
   the front edge until they merge into the back notch — no stopped cuts,

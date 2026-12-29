@@ -104,14 +104,17 @@ face from one setup. Work from `deck-drawing.svg`.
 ## Back pane — one HDF cut
 
 1. **Rip to the wide lower-section width and crosscut to the overall
-   height** on the circular saw — those are the precision edges, the
-   ones that ride the grooves and the sides' inner faces.
+   height** on the circular saw — those are the precision edges: the
+   ones that seat in the grooves and clear the sides' inner faces.
 2. **Jigsaw the two step corners** just outside the line — clearance
    cuts only, no routing.
-3. **Slide it in from behind before wall-hanging**: the wide section
-   rides the grooves forward right up to its step, the narrow upper
-   section passes between the sides, and the top edge tucks into the
-   top board's notch.
+3. **Seat it from behind before wall-hanging**: bring it in through
+   the open space behind the carcass, align, and seat it — the wide
+   edges enter the grooves' mouths in the final millimetres, the
+   narrow upper section passes between the sides, the top edge tucks
+   into the top board's notch, and the front face lands on the lands.
+   The fit is exact (zero clearance): tap home gently; if it binds,
+   `notch_width_clear` is the one-line adjustment.
 4. **Nail from behind, all round** — brads through the pane into the
    lands. On the side edges aim each brad mid-web between the slits:
    the slit bands have no land at the pane's edge range, so a brad
@@ -137,7 +140,7 @@ face from one setup. Work from `deck-drawing.svg`.
 1. Glue and screw one side board to the bottom board; attach the
    other side. Dowels optional.
 2. Screw on the top board.
-3. Slide the pane in from behind and nail all round.
+3. Seat the pane from behind and nail all round.
 4. Screw the keyhole plates into their rebate pockets.
 5. Hang the boxes: tilt each box lid-up, hook its lid rim into the
    slit mouth at the front, flatten, and push home; reverse to
