@@ -191,7 +191,7 @@ parameter block — replace the measured ones before cutting wood.
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `pane_t` | HDF pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
-| `notch_depth` | Back-notch depth into the board thickness; the pane's nailing land is this wide | choose |
+| `notch_depth` | Back-notch depth into the board thickness; sized to the plate's centered line so the back view carries one offset; the pane's nailing land is this wide | choose |
 | `slit_depth` | Groove depth into the board thickness; equals `notch_depth` by default — one plunge setting for every groove | choose |
 | `vert_clear` | Vertical gap above each box's lid, under the next box's hanging base | tune |
 | `front_recess` | Box front sits this far behind the carcass front | tune |

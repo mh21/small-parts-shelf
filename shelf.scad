@@ -78,8 +78,8 @@ step       = 8;               // caliper: the base section's width reduction per
    partition board carrying grooves on both faces, and twice the groove
    depth exceeds the stock thickness, leaving nothing. */
 rows       = 8;                // shelf levels; the tower scales vertically
-notch_depth = 10;             // back-notch depth into the board thickness; the pane's nailing land is this wide
-slit_depth  = 10;             // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
+notch_depth = 9;              // back-notch depth into the board thickness; sized at 9 to match the plate's centered line — one offset number on the back view; the pane's nailing land is this wide
+slit_depth  = 9;              // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
 merge_margin = 2;              // the shared stop line's bounds clear the neighboring slit lines by this
 rebate_clear = 2;              // the rebate starts this far below the plate's bottom edge
 

@@ -30,7 +30,7 @@ renders/%-drawing.svg: shelf.scad
 # Net and assembly views render in preview mode so the flat material
 # colors and labels show; the per-part technical views use CGAL --render.
 renders/all.png: shelf.scad
-	$(OPENSCAD) -o $@ --imgsize=$(IMGSIZE) --camera=397.5,290,3888,397.5,-95,9 --projection=p shelf.scad
+	$(OPENSCAD) -o $@ --imgsize=$(IMGSIZE) --camera=397.5,290,3888,397.5,-94,9 --projection=p shelf.scad
 
 renders/assembly.png: shelf.scad
 	$(OPENSCAD) -o $@ -D 'part="assembly"' --imgsize=$(IMGSIZE) --camera=-157.5,1859,1368.5,192.5,159,268.5 --viewall --autocenter --projection=p shelf.scad
