@@ -80,8 +80,8 @@ step       = 8;               // caliper: the base section's width reduction per
 rows       = 8;                // shelf levels; the tower scales vertically
 notch_depth = 10;             // back-notch depth into the board thickness; the pane's nailing land is this wide
 slit_depth  = 10;             // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
-top_gap    = 50;              // clearance band between the topmost slit and the top board; sized so the hanger plate fits under the top edge
-merge_margin = 2;              // the notch's stop line clears the topmost slit's ceiling by this
+merge_margin = 2;              // the shared stop line's bounds clear the neighboring slit lines by this
+rebate_clear = 2;              // the rebate starts this far below the plate's bottom edge
 
 /* Material and tooling */
 wood       = 18;              // caliper: side/bottom/top stock thickness — measured
@@ -130,8 +130,8 @@ keyhole_d  = 9.5;  // caliper: the round entry's widest diameter — measured
 keyhole_off = 19;  // caliper: the round entry's center from the plate's lower end — measured (the keyhole sits off-center)
 keyhole_slot_w = 4.5; // caliper: the narrow slot's width — measured
 keyhole_total = 18; // caliper: the keyhole opening's full height, entry bottom to slot apex — measured
-plate_z    = 32;      // keyhole center this far below the top edge; at least plate_len - keyhole_off + 5 so the plate fits under the edge
 plate_screw_d  = 3.8; // caliper: fastening-screw hole diameter — measured
+screw_web_margin = 2;  // the plate screws' rims clear the top slit's cheek and ceiling by this
 plate_screw_spacing = 34;  // caliper: the screw pair's spacing — ø3.8 holes symmetric about the plate's midpoint (confirmed), at 5.5 and 39.5 mm from the lower end; the keyhole center sits 3.5 mm below the pair's midpoint
 
 /* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */
@@ -160,12 +160,13 @@ notch_width = pane_t + notch_width_clear;  // back notch width: the pane fills i
 pitch       = box.z + vert_clear;   // vertical level pitch
 cheek_1     = wood + lower_h + base_hang_clear;  // first slit's cheek: clears the bottom board by the hanging base
 side_h      = wood + (cheek_1 - wood) + (rows - 1) * pitch
-              + (box.z - lower_h) + top_gap + wood;
+              + (box.z - lower_h) + vert_clear + wood;  // the gap above the top box equals the inter-box clearance
 depth       = notch_width + box.y + front_recess;
 plate_x     = wood / 2;                  // plate center: centered across the rear edge thickness
-keyhole_z   = side_h - plate_z;          // keyhole center height on the side board
-plate_bottom = keyhole_z - keyhole_off;  // the plate's lower edge (the keyhole sits off-center)
-notch_stop  = cheek_1 + (rows - 1) * pitch + slit_h + merge_margin;  // the shared stop-block line: the notch ends and the rebate starts here
+plate_center = cheek_1 + (rows - 1) * pitch + slit_h / 2;  // the plate straddles the top slit, centered on it
+plate_bottom = plate_center - plate_len / 2;  // the plate's lower edge
+keyhole_z   = plate_bottom + keyhole_off;     // keyhole center height (the keyhole sits off-center)
+notch_stop  = plate_bottom - rebate_clear;  // the shared stop-block line: below the plate, in the top web
 rebate_bottom = notch_stop;  // one stop-block setting serves both passes
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
 pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below the top board's land
@@ -205,10 +206,9 @@ assert(wood - notch_depth >= 5,
     str("the rear rim (", wood - notch_depth,
         " thick) must stay sound — shrink notch_depth or use thicker stock"));
 assert(plate_bottom + plate_len <= side_h - 5,
-    str("plate top (", plate_bottom + plate_len,
+    str("the plate's top (", plate_bottom + plate_len,
         ") must stay 5 mm below the board top (", side_h,
-        ") — grow top_gap, raise the plate (larger plate_z), or use a",
-        " plate whose keyhole sits lower (smaller keyhole_off)"));
+        ") — the plate centers on the top slit, so use a shorter plate"));
 assert(plate_w <= wood,
     str("plate_w (", plate_w, ") must fit the full stock thickness (", wood, ")"));
 assert(plate_w / 2 - (plate_screw_spacing / 2 - (plate_len - plate_w) / 2)
@@ -232,11 +232,30 @@ assert(bit_d <= wood,
     str("the rebate's rail passes need the bit within the stock width:",
         " bit_d (", bit_d, ") must not exceed wood (", wood,
         ") — the pass table's shaving pass would go negative"));
+assert(plate_screw_spacing / 2 - plate_screw_d / 2 - screw_web_margin
+        >= slit_h / 2,
+    str("the plate screws must straddle the top slit with ",
+        screw_web_margin, " of rim clearance in the webs: spacing/2 (",
+        plate_screw_spacing / 2, ") minus the rim (", plate_screw_d / 2,
+        ") and the margin must reach slit_h/2 (", slit_h / 2,
+        ") — narrow the spacing or the slit"));
 assert(plate_bottom >= rebate_bottom,
     str("the plate's bottom edge (", plate_bottom,
         ") must sit at or above the rebate's start (", rebate_bottom,
-        ") so the whole plate rides the rebate — grow top_gap or raise",
-        " the plate (smaller plate_z)"));
+        ") so the whole plate rides the rebate — restore the stop-line",
+        " derivation (notch_stop = plate_bottom - rebate_clear)"));
+assert(notch_stop >= cheek_1 + (rows - 2) * pitch + slit_h + merge_margin,
+    str("the shared stop line (", notch_stop,
+        ") must clear the second-top slit's ceiling (",
+        cheek_1 + (rows - 2) * pitch + slit_h, ") plus ", merge_margin,
+        " so every lower slit merges into the notch — use a shorter",
+        " plate"));
+assert(notch_stop + merge_margin <= cheek_1 + (rows - 1) * pitch,
+    str("the shared stop line (", notch_stop,
+        ") must sit below the top slit's cheek (",
+        cheek_1 + (rows - 1) * pitch, ") minus ", merge_margin,
+        " so the top slit merges into the rebate — use a shorter",
+        " plate"));
 assert(pane_top > pane_step && pane_step > pane_bottom,
     str("pane heights out of order: bottom ", pane_bottom, ", step ",
         pane_step, ", top ", pane_top));
@@ -288,11 +307,14 @@ echo(str("plate install: mark keyhole centers z = ", keyhole_z,
    frame style, drawn in the side board's frame on the rear edge: the
    plate sits recessed in the rebate routed into the band's rear face,
    its crown's back face flush with the wood's back plane — rim, pane
-   and plate crowns bear on the wall together — its position set at
-   install from the echoed keyhole center, centered across the thickness
-   and riding the rebate floor's uniform backing, its
-   plane parallel to the wall, long axis vertical, wide round keyhole
-   entry at the bottom with the narrow slot rising above it. The wall
+   and plate crowns bear on the wall together — centered on the top
+   slit: the fastening screws land in the webs below and above
+   (asserted), the plate's body floats over the slit's void, and the
+   keyhole rides the slit's band; its position is set at install from
+   the echoed keyhole center, centered across the thickness and riding
+   the rebate floor's uniform backing, its plane parallel to the wall,
+   long axis vertical, wide round keyhole entry at the bottom with the
+   narrow slot rising above it. The wall
    screw's head lives inside the emboss pocket, needing no clearance
    beyond the wall: a head that fits within the emboss pocket's depth
    lets the screws sit flush with the wall and the whole back bear on
@@ -659,7 +681,8 @@ module side_drawing() {
         dim([depth, cheek_1 + slit_h / 2],
             [depth, cheek_1 + slit_h / 2 + pitch], -30, str(pitch));
         dim([depth, cheek_1], [depth, cheek_1 + slit_h], -54, str(slit_h));
-        dim([depth, keyhole_z], [depth, side_h], -30, str(plate_z));
+        dim([depth, keyhole_z], [depth, side_h], -30,
+            str(side_h - keyhole_z));
         dim([depth, side_h - wood / 2], [depth, side_h], -54,
             str(wood / 2));
         dim([0, 0], [notch_width, 0], -12, str(notch_width));
@@ -715,7 +738,8 @@ module side_rear_drawing() {
             str(plate_screw_spacing));
         dim([wood, plate_bottom], [wood, plate_bottom + plate_len], -54,
             str(plate_len));
-        dim([wood, keyhole_z], [wood, side_h], -78, str(plate_z));
+        dim([wood, keyhole_z], [wood, side_h], -78,
+            str(side_h - keyhole_z));
     }
     dtitle("side board - rear face (1:1)", [0, -110]);
 }

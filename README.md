@@ -60,10 +60,11 @@ identical.
   by default — the pane's back face lands on the boards' back plane;
   bump the clear if the HDF binds on entry), along the back edge of the
   inner face, stopped at the **shared stop-block line** where the
-  hanger-plate rebate takes over: `notch_stop` derives from the topmost
-  slit's ceiling plus `merge_margin`, so every slit merges into the
-  notch. One rail-offset pass against the same stop block the rebate
-  uses — offset the guide so the bit removes exactly `notch_width` from
+  hanger-plate rebate takes over: `notch_stop` sits in the top web —
+  the model asserts it clears the second-top slit's ceiling and stays
+  below the top slit's cheek, so every lower slit merges into the
+  notch and the top slit merges into the rebate. One rail-offset pass
+  against the same stop block the rebate uses — offset the guide so the bit removes exactly `notch_width` from
   the edge, the bit partially overhanging the edge when the notch is
   narrower than the bit. The stopped end stays square because the
   rebate's cut removes the strip where the bit's rounded runout would
@@ -184,8 +185,9 @@ parameter block — replace the measured ones before cutting wood.
 | `lower_h` | Height of the narrower lower box section | *measure* |
 | `step` | How much narrower the lower section is, per side | *measure* |
 | `rows` | Layout: shelf levels | choose |
-| `top_gap` | Clearance band between the topmost slit and the top board; sized so the plate fits under the top edge | choose |
-| `merge_margin` | The notch's stop line clears the topmost slit's ceiling by this | choose |
+| `merge_margin` | The shared stop line's bounds clear the neighboring slit lines by this | choose |
+| `rebate_clear` | The rebate starts this far below the plate's bottom edge | choose |
+| `screw_web_margin` | The plate screws' rims clear the top slit's cheek and ceiling by this | choose |
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `pane_t` | HDF pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
@@ -203,7 +205,7 @@ parameter block — replace the measured ones before cutting wood.
 | `exploded` | "assembly" view: spread the parts along their assembly paths | choose |
 | `show_pane` | "assembly" view: hide the pane to see the boxes through the carcass | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
-| `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
+| `plate_len` … `keyhole_off` | Keyhole hanger plate dims and keyhole offset | *measure* |
 
 
 ## Cut list
@@ -235,9 +237,14 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
   edge. The plate's position is set at install: mark the echoed
   keyhole-center height on the rear band and screw through the plate's
   holes into the backing.
-- The keyhole center sits `plate_z` below the top edge, in the
-  full-thickness band above the topmost slit, wide round entry at the
-  bottom and the narrow slot rising above it.
+- The plate straddles the topmost slit, centered on it: its fastening
+  screws land in the webs below and above the slit (the model asserts
+  their rims clear the slit's cheek and ceiling), the plate's body
+  floats over the slit's void, and the keyhole rides the slit's band —
+  the wall screw's head lives in the emboss pocket, so the open void
+  behind the plate carries nothing. The gap above the top box matches
+  the inter-box clearance, so the top box tilts in like every other.
+  Wide round entry at the bottom, narrow slot rising above it.
 - The whole back is coplanar — the boards' rear faces, the pane, and the
   plate crowns all bear on the wall at once. The wall screws' heads live
   inside the plates' embossed keyhole pockets, needing no clearance
@@ -251,8 +258,8 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
   shanks into the narrow slots, where gravity wedges them. Lift the
   shelf up and off to remove.
 - Mark the wall from the echoed positions: every render prints the
-  wall-screw spacing and the keyhole-center height (`side_h − plate_z`
-  above the bottom edge; hung, the shelf settles `keyhole_drop` lower).
+  wall-screw spacing and the keyhole-center height above the bottom
+  edge; hung, the shelf settles `keyhole_drop` lower).
 
 Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 
