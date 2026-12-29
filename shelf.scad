@@ -93,7 +93,6 @@ vert_clear = 7;               // vertical gap above each box's lid, under the ne
 front_recess = 4;             // box front sits this far behind the carcass front
 base_side_clear = 1;          // play between each box's hanging base and the side boards' inner faces, per side
 slit_top_clear = 1.5;         // play above the lid section inside its slit
-base_hang_clear = 2;          // the first slit's cheek clears the bottom board by the hanging base plus this
 pane_side_clear = 0.5;        // pane side play, per side: lower edges stop short of the groove floors, upper section clears the sides
 pane_plate_clear = 2;         // pane step clears the hanger plate's bottom edge by this, riding the continuous land up to it
 notch_width_clear = 0;        // zero clearance by the user's call: the pane fills its groove exactly, back face flush with the wood's back plane — bump if the HDF binds on entry
@@ -163,6 +162,7 @@ lid_overlap = (box.x - inner_w) / 2;  // lid rims overlap the grooves
 slit_h      = lid_h + slit_top_clear;  // slit houses the lid section
 notch_width = pane_t + notch_width_clear;  // back notch width: the pane fills it exactly, flush with the back plane
 pitch       = box.z + vert_clear;   // vertical level pitch
+base_hang_clear = vert_clear;  // the tilt-entry clearance under every hanging base, uniform with the inter-box gap
 cheek_1     = wood + lower_h + base_hang_clear;  // first slit's cheek: clears the bottom board by the hanging base
 side_h      = wood + (cheek_1 - wood) + (rows - 1) * pitch
               + (box.z - lower_h) + vert_clear + wood;  // the gap above the top box equals the inter-box clearance
@@ -303,7 +303,8 @@ echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep, ", pitch,
     " mm pitch, first cheek at Z = ", cheek_1, "; lid overlap ", lid_overlap,
     ", bearing strip ", slit_depth - lid_overlap,
     ", groove-bind margin ", slit_depth - lid_overlap - base_side_clear,
-    ", lateral play ", min(base_side_clear, slit_depth - lid_overlap)));
+    ", lateral play ", min(base_side_clear, slit_depth - lid_overlap),
+    " (base ", base_side_clear, ", rims ", slit_depth - lid_overlap, ")"));
 echo(str("back notch: ", notch_depth, " deep x ", notch_width,
     " wide; side boards stopped at Z = ", notch_stop,
     " (the rebate starts at the same stop-block line; the land runs continuous)"));

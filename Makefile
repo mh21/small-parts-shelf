@@ -30,7 +30,7 @@ renders/%-drawing.svg: shelf.scad
 # Net and assembly views render in preview mode so the flat material
 # colors and labels show; the per-part technical views use CGAL --render.
 renders/all.png: shelf.scad
-	$(OPENSCAD) -o $@ --imgsize=$(IMGSIZE) --camera=397.5,290,3888,397.5,-94,9 --projection=p shelf.scad
+	$(OPENSCAD) -o $@ --imgsize=$(IMGSIZE) --camera=397.5,290,3888,397.5,-97,9 --projection=p shelf.scad
 
 renders/assembly.png: shelf.scad
 	$(OPENSCAD) -o $@ -D 'part="assembly"' --imgsize=$(IMGSIZE) --camera=-157.5,1859,1368.5,192.5,159,268.5 --viewall --autocenter --projection=p shelf.scad
@@ -39,16 +39,16 @@ renders/assembly-exploded.png: shelf.scad
 	$(OPENSCAD) -o $@ -D 'part="assembly"' -D 'exploded=true' --imgsize=$(IMGSIZE) --camera=-207.5,2061.5,1643.5,192.5,161.5,343.5 --viewall --autocenter --projection=p shelf.scad
 
 renders/side.png: shelf.scad
-	$(OPENSCAD) --render -o $@ -D 'part="side"' --imgsize=$(IMGSIZE) --camera=-991,-640.5,1147,9,158.5,247 --projection=p shelf.scad
+	$(OPENSCAD) --render -o $@ -D 'part="side"' --imgsize=$(IMGSIZE) --camera=-991,-640.5,1149.5,9,158.5,249.5 --projection=p shelf.scad
 
 renders/side-inner.png: shelf.scad
-	$(OPENSCAD) --render -o $@ -D 'part="side"' --imgsize=$(IMGSIZE) --camera=-1491,158.5,247,9,158.5,247 --viewall --autocenter --projection=o shelf.scad
+	$(OPENSCAD) --render -o $@ -D 'part="side"' --imgsize=$(IMGSIZE) --camera=-1491,158.5,249.5,9,158.5,249.5 --viewall --autocenter --projection=o shelf.scad
 
 renders/side-back.png: shelf.scad
-	$(OPENSCAD) --render -o $@ -D 'part="side"' --imgsize=$(IMGSIZE) --camera=9,-500,459,9,0,459 --projection=p shelf.scad
+	$(OPENSCAD) --render -o $@ -D 'part="side"' --imgsize=$(IMGSIZE) --camera=9,-500,464,9,0,464 --projection=p shelf.scad
 
 renders/side-clean.png: shelf.scad
-	$(OPENSCAD) --render -o $@ -D 'part="side"' -D 'wall_mount=false' -D 'show_dowels=false' -D 'show_screws=false' --imgsize=$(IMGSIZE) --camera=-991,-640.5,1147,9,158.5,247 --projection=p shelf.scad
+	$(OPENSCAD) --render -o $@ -D 'part="side"' -D 'wall_mount=false' -D 'show_dowels=false' -D 'show_screws=false' --imgsize=$(IMGSIZE) --camera=-991,-640.5,1149.5,9,158.5,249.5 --projection=p shelf.scad
 
 renders/bottom.png: shelf.scad
 	$(OPENSCAD) --render -o $@ -D 'part="bottom"' --imgsize=$(IMGSIZE) --camera=892.5,-690.5,959,192.5,159.5,9 --viewall --autocenter --projection=p shelf.scad
