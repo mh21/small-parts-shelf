@@ -144,8 +144,10 @@ net_gap = 25;                // "all" net view: presentation gap between adjacen
 $fn = 32;
 
 /* Joinery hardware (documented hole sizes) */
-dowel_d     = 8;    // fluted beech dowels 8 x 40: 20 mm into each board
-dowel_depth = 20;   // dowel hole depth per joint
+dowel_d     = 8;    // fluted beech dowels 8 x 40
+dowel_cover = 4;    // wood remaining over a side board's dowel hole
+dowel_depth_side = 14;  // the side board's dowel half: its stock thickness bounds it (wood minus the cover)
+dowel_depth_deck = 26;  // the deck board's dowel half: the rest of the 40 mm dowel — the board's length doesn't bound it
 screw_d     = 4.5;  // 4.5 x 60 countersunk screws, through the sides into the deck pilots
 screw_pilot_d = 3;  // receiving-board pilot for the 4.5 screws: ~65% of the shank (the softwood rule)
 screw_pilot_depth = 35;  // pilot depth into each deck-board end face
@@ -211,6 +213,10 @@ assert(notch_depth >= 5,
 assert(wood - notch_depth >= 5,
     str("the rear rim (", wood - notch_depth,
         " thick) must stay sound — shrink notch_depth or use thicker stock"));
+assert(dowel_depth_side <= wood - dowel_cover,
+    str("the side board's dowel depth (", dowel_depth_side,
+        ") must leave ", dowel_cover, " of the ", wood,
+        " stock over the hole — deepen the deck half instead"));
 assert(plate_bottom + plate_len <= side_h - 5,
     str("the plate's top (", plate_bottom + plate_len,
         ") must stay 5 mm below the board top (", side_h,
@@ -479,7 +485,8 @@ module side_board() {
                 for (yy = dowel_yf * depth)
                     translate([-1, yy, zy])
                         rotate([0, 90, 0])
-                            cylinder(d = dowel_d, h = dowel_depth + 1);
+                            cylinder(d = dowel_d,
+                                     h = dowel_depth_side + 1);
         if (show_screws)
             for (zy = [wood / 2, side_h - wood / 2])
                 for (yy = screw_yf * depth)
@@ -547,10 +554,12 @@ module deck_board(is_top) {
             for (yy = dowel_yf * depth) {
                 translate([-1, yy, wood / 2])
                     rotate([0, 90, 0])
-                        cylinder(d = dowel_d, h = dowel_depth + 1);
+                        cylinder(d = dowel_d,
+                                 h = dowel_depth_deck + 1);
                 translate([inner_w + 1, yy, wood / 2])
                     rotate([0, -90, 0])
-                        cylinder(d = dowel_d, h = dowel_depth + 1);
+                        cylinder(d = dowel_d,
+                                 h = dowel_depth_deck + 1);
             }
         // Screw pilots in each end face, matching the side boards'
         // through-holes: clearance holes in the through-board, pilots
@@ -776,7 +785,7 @@ module side_drawing() {
         dim([0, 0], [(screw_yf * depth)[1], 0], -126,
             str((screw_yf * depth)[1]));
         dim_dia([(dowel_yf * depth)[1], side_h - wood / 2], dowel_d,
-                str("ø", dowel_d, " ↧ ", dowel_depth), 135);
+                str("ø", dowel_d, " ↧ ", dowel_depth_side), 135);
         dim_dia([(screw_yf * depth)[0], side_h - wood / 2], screw_d,
                 str("ø", screw_d, " csk"), 45);
     }
@@ -866,7 +875,7 @@ module deck_drawing() {
         dim([0, 0], [0, (dowel_yf * depth)[1]], 78,
             str((dowel_yf * depth)[1]));
         leader([0, (dowel_yf * depth)[0]],
-               str("ø", dowel_d, " ↧ ", dowel_depth), 135);
+               str("ø", dowel_d, " ↧ ", dowel_depth_deck), 135);
         leader([0, (screw_yf * depth)[0]],
                str("ø", screw_pilot_d, " ↧ ", screw_pilot_depth), 70);
     }
