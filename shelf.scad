@@ -729,7 +729,6 @@ module side_rear_drawing() {
     if (show_dims) {
         dim([0, 0], [wood, 0], -30, str(wood));
         dim([0, 0], [notch_depth, 0], -54, str(notch_depth));
-        dim([0, 0], [plate_x, 0], -78, str(plate_x));
         dim([0, 0], [0, side_h], 28, str(side_h));
         dim([0, 0], [0, keyhole_z], 52, str(keyhole_z));
         dim([0, 0], [0, notch_stop], 76, str(notch_stop));
