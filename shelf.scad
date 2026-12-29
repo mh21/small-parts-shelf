@@ -19,9 +19,10 @@
 // single rail-offset passes removing exactly notch_width (the side
 // boards' pass stops at notch_stop, every other pass runs edge to edge);
 // each slit is two stacked passes against a guide rail (the bit diameter
-// is smaller than the slit height); each hanger-plate pocket is a plunge
-// at both end-cap centers plus one traverse of the straight section (the
-// plate's width equals the bit, so the swept disc is the cap). The pane
+// is smaller than the slit height); the hanger-plate rebate is two rail
+// passes across the full stock width — the bit plus a shaving pass —
+// plunged to one depth with the pane groove, stopped just above the
+// notch's rounded runout and running open off the top edge. The pane
 // is sawn, not routed — its cutting sequence is in the echoed routing
 // table.
 //
@@ -111,7 +112,8 @@ keyhole_total = 18; // caliper: the keyhole opening's full height, entry bottom 
 plate_z    = 32;      // keyhole center this far below the top edge; at least plate_len - keyhole_off + 5 so the plate fits under the edge
 plate_screw_d  = 3.8; // caliper: fastening-screw hole diameter — measured
 plate_screw_spacing = 34;  // caliper: the screw pair's spacing — ø3.8 holes symmetric about the plate's midpoint (confirmed), at 5.5 and 39.5 mm from the lower end; the keyhole center sits 3.5 mm below the pair's midpoint
-plate_bottom_margin = 2;  // the plate pocket's bottom edge clears the scallop's apex by this: sound wood under the whole pocket
+plate_bottom_margin = 2;  // the plate's bottom edge clears the scallop's apex by this: the plate rides the rebate floor's uniform backing
+rebate_clear  = 2;        // the rebate's bottom clears the scallop's apex by this margin
 
 /* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */
 part = "all";
@@ -147,6 +149,7 @@ plate_bottom = keyhole_z - keyhole_off;  // the plate's lower edge (the keyhole 
 scallop_apex = sqrt(pow(bit_d / 2, 2) - pow(bit_d / 2 - notch_width, 2));  // the rounded end's rise above the stop line at the back edge
 band_clear  = scallop_apex + plate_bottom_margin;  // plate band: from the stop line past the scallop's apex
 notch_stop  = plate_bottom - band_clear;  // notch stops just below the plate; the band above carries it
+rebate_bottom = notch_stop + scallop_apex + rebate_clear;  // the rebate: full width, from above the scallop to the top edge
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
 pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below the top board's land
 pane_step   = notch_stop - pane_step_clear;  // pane step: clears the groove stop line at the pane's front-face plane
@@ -205,22 +208,26 @@ assert(plate_w / 2 - (plate_screw_spacing / 2 - (plate_len - plate_w) / 2)
         " mm into the end caps; narrow the spacing, widen the plate, or",
         " use a shorter plate"));
 assert(plate_bottom >= notch_stop + scallop_apex + plate_bottom_margin,
-    str("the plate pocket's bottom edge (", plate_bottom,
+    str("the plate's bottom edge (", plate_bottom,
         ") must clear the scallop's apex (", notch_stop + scallop_apex,
         ") plus ", plate_bottom_margin,
-        " of margin — sound wood under the whole pocket; restore",
+        " of margin — uniform backing under the whole plate; restore",
         " the band_clear derivation or grow top_gap"));
 assert(plate_emboss > plate_t,
     str("the emboss (", plate_emboss, ") must exceed the base thickness (",
         plate_t, ") — the crown is their difference"));
-assert(plate_w == bit_d,
-    str("the pocket rout sweeps the bit's own disc as the end caps:",
-        " plate_w (", plate_w, ") must equal bit_d (", bit_d,
-        ") — a different plate needs a matching bit or hand-worked caps"));
 assert(wood - plate_emboss >= 15,
-    str("the pocket (", plate_emboss, " deep) must leave 15 of the ", wood,
-        " stock under the pocket floor — use a flatter plate or thicker",
-        " stock"));
+    str("the rebate (", plate_emboss, " deep) must leave 15 of the ", wood,
+        " stock under its floor — use a flatter plate or thicker stock"));
+assert(bit_d <= wood,
+    str("the rebate's rail passes need the bit within the stock width:",
+        " bit_d (", bit_d, ") must not exceed wood (", wood,
+        ") — the pass table's shaving pass would go negative"));
+assert(rebate_bottom <= plate_bottom,
+    str("the rebate's floor (", rebate_bottom,
+        ") must start at or below the plate's bottom edge (",
+        plate_bottom, ") so the whole plate rides the rebate — shrink",
+        " rebate_clear or lower the plate (larger plate_z)"));
 assert(pane_top > pane_step && pane_step > pane_bottom,
     str("pane heights out of order: bottom ", pane_bottom, ", step ",
         pane_step, ", top ", pane_top));
@@ -239,7 +246,7 @@ echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep, ", pitch,
     ", lateral play ", min(base_side_clear, slit_depth - lid_overlap)));
 echo(str("back notch: ", notch_depth, " deep x ", notch_width,
     " wide; side boards stopped at Z = ", notch_stop,
-    " (the rear band above carries the hanger plate in a flush pocket)"));
+    " (the rear band above carries the hanger plate in a flush rebate)"));
 echo(str("side boards: 2 x ", side_h, " x ", depth, " x ", wood));
 echo(str("deck boards: 2 x ", inner_w, " x ", depth, " x ", wood));
 echo(str("back pane: ", inner_w + 2 * (notch_depth - pane_side_clear),
@@ -252,28 +259,33 @@ echo(str("routing, side board (x2): back notch — 1 rail-offset pass removing e
     notch_width, " wide by ", notch_depth,
     " deep, against a stop block at notch_stop; slits — ",
     2 * rows, " passes (2 per row, offset ~", slit_h - bit_d, "), each ",
-    slit_depth, " deep, rail-guided, full depth; hanger-plate pocket — plunge at each cap center, traverse the straight section, ",
-    plate_emboss, " deep"));
+    slit_depth, " deep, rail-guided, full depth; hanger-plate rebate — 2 rail passes (the bit plus a ",
+    wood - bit_d, " shaving) across the full ", wood, " width, ",
+    plate_emboss, " plunge, from a stop block at ", rebate_bottom,
+    " to the top edge"));
 echo(str("routing, bottom + top boards (identical pieces): back notch — 1 rail-offset pass each, removing exactly ",
     notch_width, " wide by ", notch_depth, ", edge to edge"));
 echo("routing, pane: circular saw — rip to the wide lower width, crosscut to overall height (the precision edges); jigsaw — the two step corners, just outside the line (clearance only, no routing)");
 echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass centerline (spacing ",
     inner_w + 2 * plate_x, "), keyhole centers z = ", keyhole_z,
     " above the bottom edge; hung, the shelf settles ", keyhole_drop, " lower"));
+echo(str("plate install: mark keyhole centers z = ", keyhole_z,
+    " on both rear bands, set the plates into the rebate, screw through their holes into the backing"));
 
 /* Keyhole hanger plate (Schrankaufhänger mit Schlüssellochung), picture-
    frame style, drawn in the side board's frame on the rear edge: the
-   plate sits recessed in a pocket routed into the full-thickness band
-   above notch_stop, its crown's back face flush with the wood's back
-   plane — rim, pane and plate crowns bear on the wall together —
-   centered across the thickness and entirely above the scallop, sound
-   wood under the whole pocket, its plane parallel to the wall, long
-   axis vertical, wide round keyhole entry at the bottom with the narrow
-   slot rising above it. The wall screw's head lives inside the emboss
-   pocket, needing no clearance beyond the wall: a head that fits within
-   the pocket depth lets the screws sit flush with the wall and the
-   whole back bear on the wall at once — a wall that is not locally flat
-   there takes a whisker of drive-depth gap as the adjustment. */
+   plate sits recessed in the rebate routed into the band's rear face,
+   its crown's back face flush with the wood's back plane — rim, pane
+   and plate crowns bear on the wall together — its position set at
+   install from the echoed keyhole center, centered across the thickness
+   and riding the rebate floor's uniform backing above the scallop, its
+   plane parallel to the wall, long axis vertical, wide round keyhole
+   entry at the bottom with the narrow slot rising above it. The wall
+   screw's head lives inside the emboss pocket, needing no clearance
+   beyond the wall: a head that fits within the emboss pocket's depth
+   lets the screws sit flush with the wall and the whole back bear on
+   the wall at once — a wall that is not locally flat there takes a
+   whisker of drive-depth gap as the adjustment. */
 module hanger_plate() {
     color("Silver")
         // Recessed: the base rides on the pocket floor, the crown's
@@ -362,7 +374,7 @@ module side_board() {
         // Back notch: notch_depth deep, notch_width wide, cut into the
         // inner face at the back edge (open at the back), stopped just
         // below the hanger plate — the rear edge above the stop keeps its
-        // full thickness and carries the plate in its routed pocket. One
+        // full thickness and carries the plate in its routed rebate. One
         // rail-offset pass
         // against a stop block: the void is the bit's actual sweep, ending
         // square at notch_stop along the land and rising in the bit's
@@ -405,27 +417,23 @@ module side_board() {
         // Wall-mount documentation: the hanger-plate pocket and the
         // fastening-screw pilots, into the full-thickness rear band.
         if (wall_mount) {
-            // The pocket: the plate's stadium footprint, plate_emboss
-            // deep from the rear face — the plate sits recessed with its
-            // crown's back face flush with the wood's back plane, so
-            // rim, pane and plate crowns bear on the wall together. The
-            // same bit as every groove: the stadium's end caps are
-            // exactly the bit's radius (plate_w == bit_d), so plunge at
-            // each cap center and traverse the straight section; the
-            // depth is one router setting with the pane groove's width
-            // (plate_emboss == notch_width here), and the band keeps
-            // wood - plate_emboss of stock under the pocket floor.
-            hull() {
-                translate([plate_x, -1, plate_bottom + plate_w / 2])
-                    rotate([-90, 0, 0])
-                        cylinder(r = plate_w / 2, h = plate_emboss + 1);
-                translate([plate_x, -1,
-                           plate_bottom + plate_len - plate_w / 2])
-                    rotate([-90, 0, 0])
-                        cylinder(r = plate_w / 2, h = plate_emboss + 1);
-            }
+            // The rebate: the band's rear face routed plate_emboss deep
+            // across the full stock width, from just above the scallop's
+            // apex to the top edge — open there, so no stop block. The
+            // plate sits recessed with its crown's back face flush with
+            // the wood's back plane, so rim, pane and plate crowns bear
+            // on the wall together; its position is set at install (mark
+            // the echoed keyhole center) and screwed into the floor's
+            // backing. Two foolproof rail passes: the bit plus a
+            // wood - bit_d shaving for the full width, the plunge depth
+            // one router setting with the pane groove's width
+            // (plate_emboss == notch_width here), and the floor keeps
+            // wood - plate_emboss of stock under the plate.
+            translate([-1, -1, rebate_bottom])
+                cube([wood + 2, plate_emboss + 1,
+                      side_h - rebate_bottom + 1]);
             // Pilot holes for the plate's fastening screws, drilled
-            // through the pocket floor into the band.
+            // through the rebate floor into the band.
             for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2])
                 translate([plate_x, -1,
                            plate_bottom + plate_len / 2 + dz])
@@ -435,7 +443,7 @@ module side_board() {
     }
 
     // The keyhole plate itself, drawn in its installed position: recessed
-    // in the pocket, crown flush with the back plane.
+    // in the rebate, crown flush with the back plane.
     if (wall_mount)
         hanger_plate();
 }

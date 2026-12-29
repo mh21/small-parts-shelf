@@ -24,10 +24,10 @@ that step:
   above — stopping each box at the end of its travel and keeping the
   carcass square. The pane fills its grooves exactly: its back face sits
   flush with the boards' back plane. The hanger plates need no pane
-  cutout: they sit recessed in pockets above the notch stop, their
-  crowns flush with the same back plane, and the pane's narrow upper
-  section ends at the sides' inner faces, clearing the plates' band
-  laterally.
+  cutout: they sit recessed in the rear band's rebate above the notch
+  stop, their crowns flush with the same back plane, and the pane's
+  narrow upper section ends at the sides' inner faces, clearing the
+  plates' band laterally.
 
 The layout is a single-column tower — the number of rows is a
 parameter; the default is 8 levels (two 4-packs stacked). A second
@@ -44,7 +44,7 @@ exploded toggle, and a routing pass table in the echo.
 
 | Part | Cuts |
 | --- | --- |
-| Side boards × 2 | stopped back notch, one slit per row, hanger-plate pocket, joinery + pilot holes |
+| Side boards × 2 | stopped back notch, one slit per row, hanger-plate rebate, joinery + pilot holes |
 | Bottom + top board × 2 | back notch, end dowel holes |
 | Back pane × 1 | sawn to the stepped outline; slides in from behind |
 
@@ -91,13 +91,14 @@ identical.
   and two ø4.5 mm screw through-holes for the 4.5 × 60–70 mm screws that
   pull the bottom and top boards' ends against the sides. Glue and screws
   carry the joints; the dowels are optional.
-- **Hanger-plate pocket** — routed into the rear band above the notch
-  stop, over the plate's own stadium footprint, `plate_emboss` deep: the
-  plate sits recessed with its crown's back face flush with the wood's
-  back plane. The same straight bit cuts it — the plate's width matches
-  the bit, so the pocket is a plunge at each end-cap center plus one
-  traverse of the straight section, and the depth shares its router
-  setting with the pane groove's width.
+- **Hanger-plate rebate** — the rear band's face routed `plate_emboss`
+  deep across the full stock width, from just above the notch's rounded
+  runout to the top edge (open there — no stop block): the plate sits
+  recessed with its crown's back face flush with the wood's back plane,
+  positioned at install from the echoed keyhole center and screwed into
+  the floor's solid backing. Two foolproof rail passes cut it — the
+  bit's own width plus a shaving pass for the rest — and the plunge
+  depth shares its router setting with the pane groove's width.
 - **Wall-mount documentation** (toggle `wall_mount`) — the keyhole hanger
   plate; see [Wall-mounting](#wall-mounting).
 
@@ -179,7 +180,8 @@ parameter block — replace the measured ones before cutting wood.
 | `show_pane` | "assembly" view: hide the pane to see the boxes through the carcass | choose |
 | `show_dowels`, `show_screws` | Joinery hole documentation on/off | choose |
 | `plate_len` … `plate_z` | Keyhole hanger plate dims and keyhole height | *measure* |
-| `plate_bottom_margin` | Margin between the plate pocket's bottom edge and the scallop's apex: sound wood under the whole pocket | choose |
+| `plate_bottom_margin` | Margin between the plate's bottom edge and the scallop's apex: the plate rides the rebate floor's uniform backing | choose |
+| `rebate_clear` | The rebate's bottom edge clears the scallop's apex by this | choose |
 
 ## Cut list
 
@@ -200,13 +202,16 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
 
 - The side boards' back notch stops just below the plate — the band above
   the stop is sized by the plate placement. The plate sits recessed in a
-  pocket routed into that band over its own footprint, centered across
-  the thickness, the pocket as deep as the plate is thick, so the
-  crown's back face is flush with the wood's back plane. The pocket sits
-  entirely above the router's rounded runout: `band_clear` spans from the
-  stop line past the scallop's apex plus `plate_bottom_margin`, so sound
-  wood lies under the whole pocket — the notch stop and the tower's top
-  gap derive from that requirement, and the model asserts it.
+  rebate routed into that band across the full stock width, as deep as
+  the plate is thick, running from just above the router's rounded
+  runout to the top edge (open there), so the crown's back face is flush
+  with the wood's back plane. The rebate's bottom clears the runout —
+  `band_clear` spans from the stop line past the scallop's apex, and the
+  floor keeps most of the stock thickness as uniform backing under the
+  plate's whole footprint — the notch stop and the tower's top gap
+  derive from that requirement, and the model asserts it. The plate's
+  position is set at install: mark the echoed keyhole-center height on
+  the rear band and screw through the plate's holes into the backing.
 - The keyhole center sits `plate_z` below the top edge, in the
   full-thickness band above the topmost slit, wide round entry at the
   bottom and the narrow slot rising above it.
@@ -241,11 +246,11 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
   edge.
 - Route the slits in the side boards: two stacked passes per slit against
   the rail, full depth from the front edge into the back notch.
-- Route the hanger-plate pockets into the side boards' rear band: with
-  the same bit, plunge at each end-cap center and traverse the straight
-  section — the plate's width matches the bit, so the swept disc is the
-  pocket's outline; the depth is one router setting with the pane
-  groove's width.
+- Route the hanger-plate rebate into each side board's rear band: two
+  rail passes — the bit's own width plus a shaving pass for the rest of
+  the stock — with the plunge depth shared with the pane groove's width,
+  running from a stop block just above the notch's rounded runout to the
+  top edge (open there).
 - Cut the pane with two tools: rip to the wide lower-section width and
   crosscut to overall height on the circular saw — those are the
   precision edges, riding against the side boards' inner faces above the
@@ -270,8 +275,10 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
    the slit bands have no land at the pane's edge range, so a nail aimed
    there passes through into the interior. The top and bottom edges nail
    into the deck boards' lands, which run uninterrupted.
-5. Screw the keyhole plates into the pockets in the side boards' rear
-   band, crowns flush with the back plane.
+5. Mark the echoed keyhole-center height on each rear band, set the
+   keyhole plates into the rebate over the marks, and screw through
+   their holes into the solid backing — crowns flush with the back
+   plane.
 6. Hang the boxes: tilt each box lid-up, hook its lid rim into the slit
    mouth at the front, flatten, and push home; reverse to remove.
 
