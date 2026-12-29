@@ -986,11 +986,11 @@ module box_placeholder() {
    width (the sides' inner faces at 0 and inner_w), Y depth with the back
    at 0, Z height — with the boxes, pane and hanger plates in position.
    The exploded toggle spreads the parts along their assembly paths:
-   side boards outward, top board up, boxes forward; the pane drops back
-   along its entry axis — it slides in from behind, so the explosion
-   retracts it exactly the way it came in. The show_pane toggle hides
-   the pane here for seeing the boxes through the carcass; the net and
-   pane views always show it. */
+   side boards outward, top board up, bottom board down, boxes forward;
+   the pane drops back along its entry axis — it slides in from behind,
+   so the explosion retracts it exactly the way it came in. The show_pane
+   toggle hides the pane here for seeing the boxes through the carcass;
+   the net and pane views always show it. */
 module assembly_view() {
     d = exploded ? 150 : 0;
     translate([-d, 0, 0])
@@ -998,7 +998,8 @@ module assembly_view() {
             side_board();
     translate([inner_w + d, 0, 0])
         side_board();
-    deck_board(false);
+    translate([0, 0, -d])
+        deck_board(false);
     translate([0, 0, side_h - wood + d])
         deck_board(true);
     if (show_pane)
