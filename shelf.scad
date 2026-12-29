@@ -117,6 +117,7 @@ dim_text_gap = 1.5;           // label clearance from the dimension line
 dim_text_size = 10;           // label text height
 dim_ink_top = 0.97;           // measured: label ink rises this multiple of dim_text_size above its baseline anchor
 dim_ink_bottom = 0.014;       // measured: ink dips this multiple below the anchor (digit baseline overshoot)
+leader_ink_gap = 0.75;        // a leader label's baseline rides this far above its shoulder, clearing the measured ink dip (the ø glyph dips deepest)
 draw_w_feature = 0.6;         // feature line weight (cut edges)
 draw_w_outline = 1.0;         // board outline line weight
 draw_gap = 0.3;               // junction gap between drawn elements
@@ -131,6 +132,8 @@ keyhole_off = 19;  // caliper: the round entry's center from the plate's lower e
 keyhole_slot_w = 4.5; // caliper: the narrow slot's width — measured
 keyhole_total = 18; // caliper: the keyhole opening's full height, entry bottom to slot apex — measured
 plate_screw_d  = 3.8; // caliper: fastening-screw hole diameter — measured
+csk_d = 5;                // caliper: the screw holes' countersink mouth at the crown's back face — measured; the cone angle is assumed 90°
+plate_screw_pilot_d = 2.5;  // pilot into the band behind each plate hole: the softwood rule at the mid-range shank of the 2.5-3.5 csk screws
 screw_web_margin = 2;  // the plate screws' rims clear the top slit's cheek and ceiling by this
 plate_screw_spacing = 34;  // caliper: the screw pair's spacing — ø3.8 holes symmetric about the plate's midpoint (confirmed), at 5.5 and 39.5 mm from the lower end; the keyhole center sits 3.5 mm below the pair's midpoint
 
@@ -143,7 +146,9 @@ $fn = 32;
 /* Joinery hardware (documented hole sizes) */
 dowel_d     = 8;    // fluted beech dowels 8 x 40: 20 mm into each board
 dowel_depth = 20;   // dowel hole depth per joint
-screw_d     = 4.5;  // screws 4.5 x 60-70, driven through the sides
+screw_d     = 4.5;  // 4.5 x 60 countersunk screws, through the sides into the deck pilots
+screw_pilot_d = 3;  // receiving-board pilot for the 4.5 screws: ~65% of the shank (the softwood rule)
+screw_pilot_depth = 35;  // pilot depth into each deck-board end face
 
 /* Joinery layout, fractions of the board depth */
 dowel_yf = [0.30, 0.70];  // dowel holes per corner zone
@@ -232,6 +237,29 @@ assert(bit_d <= wood,
     str("the rebate's rail passes need the bit within the stock width:",
         " bit_d (", bit_d, ") must not exceed wood (", wood,
         ") — the pass table's shaving pass would go negative"));
+assert(screw_pilot_d <= screw_d,
+    str("the receiving-board pilot (", screw_pilot_d,
+        ") must not exceed the screw shank (", screw_d,
+        ") — a pilot is smaller than its screw; see the softwood rule"));
+assert(2 * screw_pilot_depth < inner_w,
+    str("the end-face pilots (", screw_pilot_depth,
+        " deep each) must stay apart in a ", inner_w, "-long board"));
+assert(plate_screw_pilot_d <= plate_screw_d,
+    str("the band pilot (", plate_screw_pilot_d,
+        ") must not exceed the plate's screw hole (", plate_screw_d,
+        ") — a pilot is smaller than its screw"));
+assert(csk_d > plate_screw_d,
+    str("the countersink mouth (", csk_d,
+        ") must exceed the bore (", plate_screw_d, ")"));
+assert((csk_d - plate_screw_d) / 2 <= plate_emboss - plate_t,
+    str("the countersink dish (", (csk_d - plate_screw_d) / 2,
+        " deep) must bottom inside the crown (", plate_emboss - plate_t,
+        " thick) — enlarge the crown or shrink the dish"));
+assert(plate_screw_spacing / 2 + csk_d / 2 + 1 <= plate_len / 2,
+    str("the embossed pad must cover both dishes inside the plate:",
+        " spacing/2 (", plate_screw_spacing / 2, ") plus the dish (",
+        csk_d / 2, ") and margin must fit plate_len/2 (", plate_len / 2,
+        ") — narrow the spacing or use a longer plate"));
 assert(plate_screw_spacing / 2 - plate_screw_d / 2 - screw_web_margin
         >= slit_h / 2,
     str("the plate screws must straddle the top slit with ",
@@ -314,12 +342,14 @@ echo(str("plate install: mark keyhole centers z = ", keyhole_z,
    the echoed keyhole center, centered across the thickness and riding
    the rebate floor's uniform backing, its plane parallel to the wall,
    long axis vertical, wide round keyhole entry at the bottom with the
-   narrow slot rising above it. The wall
-   screw's head lives inside the emboss pocket, needing no clearance
-   beyond the wall: a head that fits within the emboss pocket's depth
-   lets the screws sit flush with the wall and the whole back bear on
-   the wall at once — a wall that is not locally flat there takes a
-   whisker of drive-depth gap as the adjustment. */
+   narrow slot rising above it. Flushness is the WALL screws'
+   constraint: their 4 x 40-50 countersunk heads nest in the emboss
+   pockets with about a millimetre spare under the pocket floor, so
+   the coplanar back bears on the wall at once, a whisker of
+   drive-depth gap adjusting an uneven wall. The mounting screws'
+   heads live inside that standoff gap, so their proudness is
+   harmless — the measured ø5 dishes seat them at or near the back
+   plane as a bonus, not a load-bearing fit. */
 module hanger_plate() {
     color("Silver")
         // Recessed: the base rides on the pocket floor, the crown's
@@ -359,20 +389,21 @@ module hanger_plate() {
                         }
                 // Crown layer (plate_t to plate_emboss): the embossed pad
                 // (measured: 3 mm total at the keyhole region) — a rounded
-                // rectangle covering the keyhole region plus 3 mm margin
-                // so its footprint spans the base's channel, full plate
-                // width, corner radius 4 (the unstated pad footprint is
-                // the modeling choice) — MINUS the keyhole opening: the
-                // measured entry circle unioned with the narrow slot
-                // rising to its rounded end, which cradles the shank.
+                // rectangle covering the keyhole, both screw holes and
+                // their ø5 dishes (the measured dishes sit on the crown,
+                // so the crown spans them), full plate width, corner
+                // radius 4 — MINUS the keyhole opening: the measured
+                // entry circle unioned with the narrow slot rising to its
+                // rounded end, which cradles the shank.
                 translate([0, -plate_t, 0])
                     rotate([90, 0, 0])
                         linear_extrude(height = plate_emboss - plate_t)
                             difference() {
-                                translate([plate_x, keyhole_z
-                                           + (keyhole_drop - keyhole_d / 2) / 2])
+                                translate([plate_x,
+                                           plate_bottom + plate_len / 2])
                                     offset(4)
-                                        square([plate_w - 8, keyhole_total - 2],
+                                        square([plate_w - 8,
+                                                plate_screw_spacing + csk_d - 6],
                                                center = true);
                                 union() {
                                     translate([plate_x, keyhole_z])
@@ -388,13 +419,24 @@ module hanger_plate() {
                                 }
                             }
             }
-            // plate fastening screws, symmetric about the plate's midpoint,
-            // through the base
-            for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2])
-                translate([plate_x, -plate_t - 1,
+            // plate fastening screws, symmetric about the plate's
+            // midpoint: the ø3.8 bores through the full raised height,
+            // the measured ø5 countersink dishes on the crown's back
+            // face (the wall side; cone angle assumed 90°). The dishes
+            // seat the 2.5-3.5 csk heads at or near the back plane —
+            // a bonus, not a flush requirement: those heads live inside
+            // the wall screws' drive-depth standoff.
+            for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2]) {
+                translate([plate_x, -plate_emboss - 1,
                            plate_bottom + plate_len / 2 + dz])
                     rotate([-90, 0, 0])
-                        cylinder(d = plate_screw_d, h = plate_t + 2);
+                        cylinder(d = plate_screw_d, h = plate_emboss + 2);
+                translate([plate_x, -plate_emboss,
+                           plate_bottom + plate_len / 2 + dz])
+                    rotate([-90, 0, 0])
+                        cylinder(d1 = csk_d, d2 = plate_screw_d,
+                                 h = (csk_d - plate_screw_d) / 2);
+            }
         }
 }
 
@@ -468,7 +510,7 @@ module side_board() {
                 translate([plate_x, -1,
                            plate_bottom + plate_len / 2 + dz])
                     rotate([-90, 0, 0])
-                        cylinder(d = plate_screw_d, h = 16);
+                        cylinder(d = plate_screw_pilot_d, h = 16);
         }
     }
 
@@ -506,6 +548,20 @@ module deck_board(is_top) {
                 translate([inner_w + 1, yy, wood / 2])
                     rotate([0, -90, 0])
                         cylinder(d = dowel_d, h = dowel_depth + 1);
+            }
+        // Screw pilots in each end face, matching the side boards'
+        // through-holes: clearance holes in the through-board, pilots
+        // in the receiving board.
+        if (show_screws)
+            for (yy = screw_yf * depth) {
+                translate([-1, yy, wood / 2])
+                    rotate([0, 90, 0])
+                        cylinder(d = screw_pilot_d,
+                                 h = screw_pilot_depth + 1);
+                translate([inner_w + 1, yy, wood / 2])
+                    rotate([0, -90, 0])
+                        cylinder(d = screw_pilot_d,
+                                 h = screw_pilot_depth + 1);
             }
     }
 }
@@ -638,6 +694,28 @@ module dim(p1, p2, off, label, lshift = 0) {
     echo(str("dim: ", label));
 }
 
+/* Leader callout: a line from a feature point angled out to a short
+   horizontal shoulder, the label riding the shoulder past its tip.
+   Drilled features take leader callouts, not dimension lines; the
+   label string derives from the parameters as always. */
+module leader(start, label, ang, len = 14, shoulder = 6) {
+    elbow = start + len * [cos(ang), sin(ang)];
+    sdir = cos(ang) >= 0 ? 1 : -1;
+    tip = [elbow[0] + sdir * shoulder, elbow[1]];
+    seg(start, elbow, dim_line_w);
+    seg(elbow, tip, dim_line_w);
+    translate([tip[0] + sdir * draw_gap, elbow[1] + leader_ink_gap])
+        text(label, size = dim_text_size,
+             halign = sdir > 0 ? "left" : "right", valign = "baseline");
+    echo(str("dim: ", label));
+}
+
+/* Diameter callout: a leader leaving the feature's rim. */
+module dim_dia(c, d, label, ang, len = 14) {
+    leader([c[0] + d / 2 * cos(ang), c[1] + d / 2 * sin(ang)], label,
+           ang, len);
+}
+
 /* Drawing title, baseline-anchored. */
 module dtitle(txt, at) {
     translate(at)
@@ -694,6 +772,10 @@ module side_drawing() {
             str((dowel_yf * depth)[1]));
         dim([0, 0], [(screw_yf * depth)[1], 0], -126,
             str((screw_yf * depth)[1]));
+        dim_dia([(dowel_yf * depth)[0], side_h - wood / 2], dowel_d,
+                str("ø", dowel_d), 135);
+        dim_dia([(screw_yf * depth)[1], side_h - wood / 2], screw_d,
+                str("ø", screw_d, " csk"), 45);
     }
     dtitle("side board - inner face (1:1)", [0, -160]);
 }
@@ -712,6 +794,7 @@ module side_rear_drawing() {
     dashed([og, notch_stop], [notch_depth - fg, notch_stop]);
     for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2]) {
         ring([plate_x, psmid + dz], plate_screw_d);
+        ring([plate_x, psmid + dz], csk_d, dim_line_w);
         xmark([plate_x, psmid + dz]);
     }
     foot = keyhole_z + sqrt(pow(keyhole_d / 2, 2)
@@ -739,6 +822,17 @@ module side_rear_drawing() {
             str(plate_len));
         dim([wood, keyhole_z], [wood, side_h], -78,
             str(side_h - keyhole_z));
+        dim_dia([plate_x, psmid - plate_screw_spacing / 2],
+                plate_screw_d, str("ø", plate_screw_d), -60, 12);
+        dim_dia([plate_x, keyhole_z], keyhole_d, str("ø", keyhole_d),
+                250, 10);
+        leader([plate_x - keyhole_slot_w / 2, (foot + tang) / 2],
+               str(keyhole_slot_w), 135);
+        dim_dia([plate_x, psmid + plate_screw_spacing / 2],
+                plate_screw_pilot_d, str("ø", plate_screw_pilot_d),
+                -60, 12);
+        dim_dia([plate_x, psmid - plate_screw_spacing / 2],
+                csk_d, str("ø", csk_d), -110, 20);
     }
     dtitle("side board - rear face (1:1)", [0, -110]);
 }
@@ -750,7 +844,7 @@ module deck_drawing() {
     og = draw_w_outline + draw_gap;   // clear the frame band's inner edge
     frame([[0, 0], [inner_w, 0], [inner_w, depth], [0, depth]]);
     seg([og, notch_width], [inner_w - og, notch_width]);
-    for (yy = dowel_yf * depth) {
+    for (yy = concat(dowel_yf, screw_yf) * depth) {
         dashed([og, yy], [40, yy]);
         dashed([inner_w - 40, yy], [inner_w - og, yy]);
         xmark([0, yy]);
@@ -764,6 +858,8 @@ module deck_drawing() {
             str((dowel_yf * depth)[0]));
         dim([0, 0], [0, (dowel_yf * depth)[1]], 78,
             str((dowel_yf * depth)[1]));
+        leader([0, (dowel_yf * depth)[0]], str("ø", dowel_d), 135);
+        leader([0, (screw_yf * depth)[0]], str("ø", screw_pilot_d), 135);
     }
     dtitle("deck board - inner face (bottom = top, 1:1)", [0, -110]);
 }
