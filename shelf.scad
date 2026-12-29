@@ -99,14 +99,15 @@ show_pane = true;             // "assembly" view: hide the pane to see the boxes
 /* Keyhole hanger plate — measured values */
 plate_len  = 45;   // caliper: overall plate length as mounted (vertical) — measured
 plate_w    = 16;   // caliper: overall plate width — measured
-plate_t    = 1.5;  // caliper: plate thickness — pending measurement
+plate_t    = 1;   // caliper: the plate's base thickness — measured
+plate_emboss = 3; // caliper: total thickness at the embossed keyhole region — measured (a 2 mm raised pocket)
 keyhole_d  = 9.5;  // caliper: the round entry's widest diameter — measured
 keyhole_off = 19;  // caliper: the round entry's center from the plate's lower end — measured (the keyhole sits off-center)
 keyhole_slot_w = 4.5; // caliper: the narrow slot's width — measured
 keyhole_total = 18; // caliper: the keyhole opening's full height, entry bottom to slot apex — measured
 plate_z    = 32;      // keyhole center this far below the top edge; at least plate_len - keyhole_off + 5 so the plate fits under the edge
 plate_screw_d  = 3.8; // caliper: fastening-screw hole diameter — measured
-plate_screw_dz = 17;  // caliper: the 34 mm screw spacing halved — ø3.8 holes symmetric about the keyhole center (confirmed), at 2 and 36 mm from the plate's lower end
+plate_screw_spacing = 34;  // caliper: the screw pair's spacing — ø3.8 holes symmetric about the plate's midpoint (confirmed), at 5.5 and 39.5 mm from the lower end; the keyhole center sits 3.5 mm below the pair's midpoint
 plate_bottom_margin = 2;  // the plate's bottom edge clears the scallop's apex by this: full-thickness wood under the whole plate
 
 /* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */
@@ -194,6 +195,12 @@ assert(plate_bottom + plate_len <= side_h - 5,
         " plate whose keyhole sits lower (smaller keyhole_off)"));
 assert(plate_w <= wood,
     str("plate_w (", plate_w, ") must fit the full stock thickness (", wood, ")"));
+assert(plate_w / 2 - (plate_screw_spacing / 2 - (plate_len - plate_w) / 2)
+        >= plate_screw_d / 2 + 1,
+    str("the screw rims must stay inside the stadium outline with margin",
+        " — the screws sit ", plate_screw_spacing / 2 - (plate_len - plate_w) / 2,
+        " mm into the end caps; narrow the spacing, widen the plate, or",
+        " use a shorter plate"));
 assert(plate_bottom >= notch_stop + scallop_apex + plate_bottom_margin,
     str("the plate's bottom edge (", plate_bottom,
         ") must clear the scallop's apex (", notch_stop + scallop_apex,
@@ -252,34 +259,63 @@ echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass cente
    geometry — substitute the real plate's measurements. */
 module hanger_plate() {
     color("Silver")
-    difference() {
-        translate([plate_x - plate_w / 2, -plate_t, plate_bottom])
-            cube([plate_w, plate_t, plate_len]);
-        // keyhole: wide round entry at the bottom, narrow slot rising to a
-        // rounded top end — the hull of two slot-width circles, so the ø5
-        // shank seats cradled in the semicircle. The screw heads pass
-        // through the hole, the settling carcass rises the shanks into the
-        // slot, and gravity wedges them.
-        translate([0, 1, 0])
-            rotate([90, 0, 0])
-                linear_extrude(height = plate_t + 2)
-                    union() {
-                        translate([plate_x, keyhole_z])
-                            circle(d = keyhole_d);
+        difference() {
+            union() {
+                // Stadium outline: both ends are semicircles of radius
+                // plate_w/2, measured — the hull of two plate_w circles at
+                // the ends of the straight section, overall length
+                // plate_len including the caps. Base thickness plate_t
+                // (measured: base 1 mm).
+                rotate([90, 0, 0])
+                    linear_extrude(height = plate_t)
                         hull() {
-                            translate([plate_x, keyhole_z])
-                                circle(d = keyhole_slot_w);
+                            translate([plate_x, plate_bottom + plate_w / 2])
+                                circle(d = plate_w);
                             translate([plate_x,
-                                       keyhole_z + keyhole_drop - keyhole_slot_w / 2])
-                                circle(d = keyhole_slot_w);
+                                       plate_bottom + plate_len - plate_w / 2])
+                                circle(d = plate_w);
                         }
-                    }
-        // plate fastening screws
-        for (dz = [plate_screw_dz, -plate_screw_dz])
-            translate([plate_x, -plate_t - 1, keyhole_z + dz])
-                rotate([-90, 0, 0])
-                    cylinder(d = plate_screw_d, h = plate_t + 2);
-    }
+                // Raised pad around the keyhole, embossed to plate_emboss
+                // total (measured: 3 mm at the keyhole region): a rounded
+                // rectangle spanning the keyhole plus 2 mm margin, full
+                // plate width, corner radius 4 — the modeling choice for
+                // the unstated pad footprint.
+                rotate([90, 0, 0])
+                    linear_extrude(height = plate_emboss)
+                        translate([plate_x,
+                                   keyhole_z + (keyhole_drop - keyhole_d / 2) / 2])
+                            offset(4)
+                                square([plate_w - 8, keyhole_total - 4],
+                                       center = true);
+            }
+            // keyhole: wide round entry at the bottom, narrow slot rising to
+            // a rounded top end — the hull of two slot-width circles, so the
+            // shank seats cradled in the semicircle. The screw heads pass
+            // through the hole, the settling carcass rises the shanks into
+            // the slot, and gravity wedges them. Cut through the full
+            // embossed height.
+            translate([0, 1, 0])
+                rotate([90, 0, 0])
+                    linear_extrude(height = plate_emboss + 2)
+                        union() {
+                            translate([plate_x, keyhole_z])
+                                circle(d = keyhole_d);
+                            hull() {
+                                translate([plate_x, keyhole_z])
+                                    circle(d = keyhole_slot_w);
+                                translate([plate_x,
+                                           keyhole_z + keyhole_drop - keyhole_slot_w / 2])
+                                    circle(d = keyhole_slot_w);
+                            }
+                        }
+            // plate fastening screws, symmetric about the plate's midpoint,
+            // through the base
+            for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2])
+                translate([plate_x, -plate_t - 1,
+                           plate_bottom + plate_len / 2 + dz])
+                    rotate([-90, 0, 0])
+                        cylinder(d = plate_screw_d, h = plate_t + 2);
+        }
 }
 
 /* Side board: one drawing serves both sides — the second board is flipped
@@ -334,8 +370,9 @@ module side_board() {
         // Wall-mount documentation: pilot holes for the keyhole plate's
         // fastening screws, drilled into the full-thickness rear band.
         if (wall_mount)
-            for (dz = [plate_screw_dz, -plate_screw_dz])
-                translate([plate_x, -1, keyhole_z + dz])
+            for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2])
+                translate([plate_x, -1,
+                           plate_bottom + plate_len / 2 + dz])
                     rotate([-90, 0, 0])
                         cylinder(d = plate_screw_d, h = 16);
     }

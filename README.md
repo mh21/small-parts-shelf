@@ -258,7 +258,9 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 - 2 × keyhole hanger plates with ø3.8 fastening screws, 2 wall screws
   with plugs — the heads must pass the plates' ø9.5 round entry and the
   shanks must fit the 4.5 mm slot, so a countersunk 4 mm screw
-  typically satisfies both
+  typically satisfies both. The keyhole region is embossed: the
+  countersunk head nests in the raised pocket against the wood, so no
+  relief groove is needed below the plate.
 - Rubber feet for free-standing use
 
 ## Measure before cutting
@@ -275,9 +277,9 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
   from the plate's lower end, the screw spacing and shaft diameter:
   measured, in the model. The screw holes sit symmetric about the
   keyhole center — confirmed.
-- [ ] Remaining plate measurement — its thickness (`plate_t`); replace
-  the pending placeholder in `shelf.scad`. The keyhole geometry is
-  fully measured (entry, slot width, and full height) and in the model.
+- [x] The keyhole plate is fully measured — outline (stadium), base
+  thickness, embossed keyhole region, entry, slot, full height, and
+  fastening screws: all in the model.
 - [ ] Clearance feel: how much play feels right when sliding a box in
 
 ## License
