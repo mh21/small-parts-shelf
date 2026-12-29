@@ -785,7 +785,7 @@ module side_drawing() {
         dim([0, 0], [(screw_yf * depth)[1], 0], -126,
             str((screw_yf * depth)[1]));
         dim_dia([(dowel_yf * depth)[1], side_h - wood / 2], dowel_d,
-                str("ø", dowel_d, " ↧ ", dowel_depth_side), 135);
+                str("ø", dowel_d, " × ", dowel_depth_side), 135);
         dim_dia([(screw_yf * depth)[0], side_h - wood / 2], screw_d,
                 str("ø", screw_d, " csk"), 45);
     }
@@ -844,7 +844,7 @@ module side_rear_drawing() {
                str(keyhole_slot_w), 135);
         dim_dia([plate_x, psmid - plate_screw_spacing / 2],
                 plate_screw_pilot_d,
-                str("ø", plate_screw_pilot_d, " ↧ ", plate_pilot_depth),
+                str("ø", plate_screw_pilot_d, " × ", plate_pilot_depth),
                 -60, 20);
         dim_dia([plate_x, psmid - plate_screw_spacing / 2],
                 csk_d, str("ø", csk_d), -110, 20);
@@ -875,9 +875,9 @@ module deck_drawing() {
         dim([0, 0], [0, (dowel_yf * depth)[1]], 78,
             str((dowel_yf * depth)[1]));
         leader([0, (dowel_yf * depth)[0]],
-               str("ø", dowel_d, " ↧ ", dowel_depth_deck), 135);
+               str("ø", dowel_d, " × ", dowel_depth_deck), 135);
         leader([0, (screw_yf * depth)[0]],
-               str("ø", screw_pilot_d, " ↧ ", screw_pilot_depth), 70);
+               str("ø", screw_pilot_d, " × ", screw_pilot_depth), 70);
     }
     dtitle("deck board - inner face (bottom = top, 1:1)", [0, -110]);
     dtitle("Y from the back edge · both ends identical", [0, -125]);
