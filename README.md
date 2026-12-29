@@ -215,10 +215,10 @@ parameter block — replace the measured ones before cutting wood.
 ## Building it
 
 The build packet — stock nesting against standard plank sizes, the
-per-board walkthroughs from raw stock to finished part (cuts, routing
-setups, stop-block lines, drilling, the 1:1 print verification), and the
-plate install — lives in [BUILD.md](BUILD.md). The hardware schedule is
-the [Hardware](#hardware) list below.
+hardware schedule, the per-board walkthroughs from raw stock to finished
+part (cuts, routing setups, stop-block lines, drilling, the 1:1 print
+verification), and the plate install — lives in
+[BUILD.md](BUILD.md).
 
 ## Cut list
 
@@ -271,84 +271,9 @@ QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
   shelf up and off to remove.
 - Mark the wall from the echoed positions: every render prints the
   wall-screw spacing and the keyhole-center height above the bottom
-  edge; hung, the shelf settles `keyhole_drop` lower).
+  edge; hung, the shelf settles `keyhole_drop` lower.
 
 Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
-
-## Building it
-
-### Cutting and routing
-
-- Rip all boards to `depth`; sides to `side_h`, bottom and top to
-  `inner_w` — the echo prints the actual lengths.
-- Clamp a straight rail and route the back notch on every board: one
-  rail-offset pass, `notch_depth` deep, removing exactly `notch_width`
-  along the back edge of the inner face. The side boards' pass runs
-  against a stop block at `notch_stop`; every other pass runs edge to
-  edge.
-- Route the slits in the side boards: two stacked passes per slit against
-  the rail, full depth from the front edge into the back notch.
-- Route the hanger-plate rebate into each side board's rear band: two
-  rail passes — the bit's own width plus a shaving pass for the rest of
-  the stock — with the plunge depth shared with the pane groove's width,
-  running from the notch's own stop block to the top edge (open there):
-  one stop-block setting serves both passes.
-- Cut the pane with two tools: rip to the wide lower-section width and
-  crosscut to overall height on the circular saw — those are the
-  precision edges, riding against the side boards' inner faces above the
-  step and seating in the notch voids below — then jigsaw the two step
-  corners just outside the line: clearance cuts that only need to clear
-  the side boards' full-thickness band, no fettling.
-- Drill per the documentation: dowel holes and screw through-holes in the
-  side boards, keyhole-plate pilot holes in the full-thickness rear band.
-
-### Assembly
-
-1. Glue and screw one side board to the bottom board (screws through the
-   side into the board's end; dowels optional). Attach the other side.
-2. Screw on the top board.
-3. Slide the stepped HDF pane in from behind — before wall-hanging:
-   the groove mouths open at the rear edge, so its wide lower section
-   rides the continuous rear void forward right up to its step (just
-   below the plates), its narrow upper section passes
-   between the side boards' inner faces, its top edge tucks into the top
-   board's notch, and its front face seats on the lands.
-4. Nail the pane onto the notch lands from behind (~16–20 mm brads), all
-   round. On the side edges, aim each nail mid-web between the slits —
-   the slit bands have no land at the pane's edge range, so a nail aimed
-   there passes through into the interior. The top and bottom edges nail
-   into the deck boards' lands, which run uninterrupted.
-5. Mark the echoed keyhole-center height on each rear band, set the
-   keyhole plates into the rebate over the marks, and screw through
-   their holes into the solid backing — crowns flush with the back
-   plane.
-6. Hang the boxes: tilt each box lid-up, hook its lid rim into the slit
-   mouth at the front, flatten, and push home; reverse to remove.
-
-### Hardware
-
-- 8 × 4.5 × 60 mm countersunk wood screws (side ↔ deck joints): ø4.5
-  clearance holes through the sides, ø3 pilots in the deck boards' end
-  faces; glued and optionally doweled, and lightly loaded — the boxes
-  hang in the slits, so the load path runs to the hanger plates, not
-  through the deck joints. Countersink the heads flush in the sides'
-  outer faces; a tapered pilot/countersink bit does the pilot and the
-  countersink in one pass where preferred.
-- 4 × 2.5–3.5 × 16 mm countersunk screws (plate mounting): the plates'
-  ø3.8 holes take any of those shanks, and the ø5 stamped dishes seat
-  or nearly seat any of those heads — whatever is at hand works,
-  because the mounting heads live inside the wall screws' drive-depth
-  standoff, so a touch of proud is harmless.
-- 2 × 4 × 40–50 mm countersunk screws with plugs (wall hanging): the
-  flush-constrained pair — the ~ø8.5 heads pass the plates' ø9.5 round
-  entry, the ø4 shanks ride the 4.5 mm slot, and the ~2 mm seated
-  heads nest in the 3 mm emboss pockets with about a millimetre to
-  spare, so the whole back bears on the wall; drive depth is the
-  adjustment when the wall is not locally flat.
-- ~16–20 mm brads for the pane (aim mid-web between the slits), wood
-  glue
-- Optional 8 × 40 mm fluted beech dowels (side ↔ deck joints)
-- 4 × 15 mm screws for rubber feet (free-standing use only)
 
 ## Measure before cutting
 

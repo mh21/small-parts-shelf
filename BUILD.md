@@ -27,7 +27,29 @@ Every cut eats its kerf: nest parts with a kerf's width between them
 and make the longest cuts first, so a shortfall shows up before the
 short pieces are committed.
 
-The fastener schedule is the README's hardware list — buy to it.
+### Hardware
+
+- 8 × 4.5 × 60 mm countersunk wood screws (side ↔ deck joints): ø4.5
+  clearance holes through the sides, ø3 pilots in the deck boards' end
+  faces; glued and optionally doweled, and lightly loaded — the boxes
+  hang in the slits, so the load path runs to the hanger plates, not
+  through the deck joints. Countersink the heads flush in the sides'
+  outer faces; a tapered pilot/countersink bit does the pilot and the
+  countersink in one pass where preferred.
+- 4 × 2.5–3.5 × 16 mm countersunk screws (plate mounting): the plates'
+  ø3.8 holes take any of those shanks, and the ø5 stamped dishes seat
+  or nearly seat any of those heads — whatever is at hand works,
+  because the mounting heads live inside the wall screws' drive-depth
+  standoff, so a touch of proud is harmless.
+- 2 × 4 × 40–50 mm countersunk screws with plugs (wall hanging): the
+  flush-constrained pair — the ~ø8.5 heads pass the plates' ø9.5 round
+  entry, the ø4 shanks ride the 4.5 mm slot, and the ~2 mm seated
+  heads nest in the 3 mm emboss pockets with about a millimetre to
+  spare, so the whole back bears on the wall; drive depth is the
+  adjustment when the wall is not locally flat.
+- ~16–20 mm brads for the pane, wood glue
+- Optional 8 × 40 mm fluted beech dowels (side ↔ deck joints)
+- 4 × 15 mm screws for rubber feet (free-standing use only)
 
 ## Side board — make two from one plank
 
@@ -90,9 +112,12 @@ face from one setup. Work from `deck-drawing.svg`.
    rides the grooves forward right up to its step, the narrow upper
    section passes between the sides, and the top edge tucks into the
    top board's notch.
-4. **Nail mid-web** between the slits — the drawing's dashed bands
-   mark where the slit voids leave no land. Aim each brad at solid
-   wood between the bands.
+4. **Nail from behind, all round** — brads through the pane into the
+   lands. On the side edges aim each brad mid-web between the slits:
+   the slit bands have no land at the pane's edge range, so a brad
+   aimed there passes through into the interior; the drawing's dashed
+   bands mark the voids. The top and bottom edges nail into the deck
+   boards' lands, which run uninterrupted.
 5. **1:1 check** against `pane-drawing.svg`.
 
 ## Hanging the plates
