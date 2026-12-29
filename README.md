@@ -255,8 +255,9 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 - 8 × 4.5 × 60–70 mm screws (side-to-deck-board joints)
 - Optional 8 × 40 mm fluted beech dowels
 - ~16–20 mm brads for the pane, wood glue
-- 2 × keyhole hanger plates with ø3 fastening screws, 2 wall screws with
-  plugs
+- 2 × keyhole hanger plates with ø4 fastening screws, 2 wall screws with
+  plugs — the heads must pass the plates' ø10 round entry, so a
+  countersunk screw in the 4.5–5 mm range typically fits
 - Rubber feet for free-standing use
 
 ## Measure before cutting
@@ -270,13 +271,14 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
   are unreliable; measure
 - [ ] Router bit diameter
 - [ ] Plywood thickness
-- [ ] Keyhole plate dimensions, by caliper — overall length (as mounted,
-  vertical), width, thickness; the round entry's widest diameter; the
-  narrow slot's width; hole center to the slot's top end; each
-  fastening-screw hole's offset from the keyhole center and its shaft
-  diameter. Check whether the real plate's screw holes sit on its
-  centerline — the model assumes so. Replace the placeholder block in
-  `shelf.scad`.
+- [x] Keyhole plate dimensions, by caliper — overall length (as mounted,
+  vertical), width, the round entry's widest diameter and its offset
+  from the plate's lower end, the screw spacing and shaft diameter:
+  measured, in the model. Verify the assumption that the screw holes
+  sit symmetric about the keyhole center.
+- [ ] Remaining plate measurements — thickness, the narrow slot's width,
+  and hole center to the slot's top end; replace the pending
+  placeholders in `shelf.scad`.
 - [ ] Clearance feel: how much play feels right when sliding a box in
 
 ## License

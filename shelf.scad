@@ -71,7 +71,7 @@ step       = 8;               // caliper: the base section's width reduction per
 rows       = 8;                // shelf levels; the tower scales vertically
 notch_depth = 10;             // back-notch depth into the board thickness; the pane's nailing land is this wide
 slit_depth  = 10;             // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
-top_gap    = 33;              // clearance band between the topmost slit and the top board; sized so the hanger plate clears the scallop above the stopped notch
+top_gap    = 50;              // clearance band between the topmost slit and the top board; sized so the hanger plate clears the scallop above the stopped notch
 
 /* Material and tooling */
 wood       = 18;              // side/bottom/top stock thickness
@@ -96,16 +96,17 @@ show_labels = true;           // panel labels in the "all" net view
 exploded  = false;            // "assembly" view: spread the parts along their assembly paths
 show_pane = true;             // "assembly" view: hide the pane to see the boxes through the carcass
 
-/* Keyhole hanger plate — placeholder dims, replace with measured values */
-plate_len  = 30;   // caliper: overall plate length as mounted (vertical)
-plate_w    = 15;   // caliper: overall plate width
-plate_t    = 1.5;  // caliper: plate thickness
-keyhole_d  = 8;    // caliper: the round entry's widest diameter
-keyhole_slot_w = 5;   // caliper: the narrow slot's width
-keyhole_drop = 10;    // caliper: hole center to the slot's top apex; the hung shelf settles by this
-plate_z    = 20;      // keyhole center this far below the top edge
-plate_screw_d  = 3;   // caliper: fastening-screw shaft diameter; the model assumes the holes sit on the plate's centerline
-plate_screw_dz = 13;  // caliper: each screw hole's offset from the keyhole center
+/* Keyhole hanger plate — measured values */
+plate_len  = 45;   // caliper: overall plate length as mounted (vertical) — measured
+plate_w    = 16;   // caliper: overall plate width — measured
+plate_t    = 1.5;  // caliper: plate thickness — pending measurement
+keyhole_d  = 10;   // caliper: the round entry's widest diameter — measured
+keyhole_off = 19;  // caliper: the round entry's center from the plate's lower end — measured (the keyhole sits off-center)
+keyhole_slot_w = 5;   // pending measurement — placeholder
+keyhole_drop = 10;    // pending measurement — placeholder: hole center to the slot's top apex
+plate_z    = 32;      // keyhole center this far below the top edge; at least plate_len - keyhole_off + 5 so the plate fits under the edge
+plate_screw_d  = 4;   // caliper: fastening-screw shaft diameter — measured
+plate_screw_dz = 17;  // caliper: the 34 mm screw spacing halved; ASSUMED symmetric about the keyhole center (screws at 2 and 36 from the lower end) — verify against the real plate
 plate_bottom_margin = 2;  // the plate's bottom edge clears the scallop's apex by this: full-thickness wood under the whole plate
 
 /* Part selector: "all", "side", "bottom", "top", "pane" or "assembly" */
@@ -137,9 +138,10 @@ side_h      = wood + (cheek_1 - wood) + (rows - 1) * pitch
 depth       = notch_width + box.y + front_recess;
 plate_x     = wood / 2;                  // plate center: centered across the rear edge thickness
 keyhole_z   = side_h - plate_z;          // keyhole center height on the side board
+plate_bottom = keyhole_z - keyhole_off;  // the plate's lower edge (the keyhole sits off-center)
 scallop_apex = sqrt(pow(bit_d / 2, 2) - pow(bit_d / 2 - notch_width, 2));  // the rounded end's rise above the stop line at the back edge
 band_clear  = scallop_apex + plate_bottom_margin;  // plate band: from the stop line past the scallop's apex
-notch_stop  = keyhole_z - plate_len / 2 - band_clear;  // notch stops just below the plate; the band above carries it
+notch_stop  = plate_bottom - band_clear;  // notch stops just below the plate; the band above carries it
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
 pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below the top board's land
 pane_step   = notch_stop - pane_step_clear;  // pane step: clears the groove stop line at the pane's front-face plane
@@ -181,17 +183,18 @@ assert(notch_stop >= cheek_1 + (rows - 1) * pitch + slit_h + 2,
     str("notch_stop (", notch_stop, ") must clear the top slit's ceiling (",
         cheek_1 + (rows - 1) * pitch + slit_h,
         ") so every slit merges into the notch — grow top_gap, raise the plate (smaller plate_z), or use a shorter plate"));
-assert(keyhole_z - plate_len / 2 >= notch_stop,
-    str("plate bottom (", keyhole_z - plate_len / 2,
+assert(plate_bottom >= notch_stop,
+    str("plate bottom (", plate_bottom,
         ") must sit on the full-thickness band above notch_stop (", notch_stop, ")"));
-assert(keyhole_z + plate_len / 2 <= side_h - 5,
-    str("plate top (", keyhole_z + plate_len / 2,
+assert(plate_bottom + plate_len <= side_h - 5,
+    str("plate top (", plate_bottom + plate_len,
         ") must stay 5 mm below the board top (", side_h,
-        ") — grow top_gap, raise the plate, or use a shorter plate"));
+        ") — grow top_gap, raise the plate (larger plate_z), or use a",
+        " plate whose keyhole sits lower (smaller keyhole_off)"));
 assert(plate_w <= wood,
     str("plate_w (", plate_w, ") must fit the full stock thickness (", wood, ")"));
-assert(keyhole_z - plate_len / 2 >= notch_stop + scallop_apex + plate_bottom_margin,
-    str("the plate's bottom edge (", keyhole_z - plate_len / 2,
+assert(plate_bottom >= notch_stop + scallop_apex + plate_bottom_margin,
+    str("the plate's bottom edge (", plate_bottom,
         ") must clear the scallop's apex (", notch_stop + scallop_apex,
         ") plus ", plate_bottom_margin,
         " of margin — full-thickness wood under the whole plate; restore",
@@ -249,7 +252,7 @@ echo(str("wall screws: x = +/-", inner_w / 2 + plate_x, " from the carcass cente
 module hanger_plate() {
     color("Silver")
     difference() {
-        translate([plate_x - plate_w / 2, -plate_t, keyhole_z - plate_len / 2])
+        translate([plate_x - plate_w / 2, -plate_t, plate_bottom])
             cube([plate_w, plate_t, plate_len]);
         // keyhole: wide round entry at the bottom, narrow slot rising to a
         // rounded top end — the hull of two slot-width circles, so the ø5
