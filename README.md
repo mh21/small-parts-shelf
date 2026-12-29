@@ -27,8 +27,12 @@ that step:
   pane rides in front of it and its narrow upper section ends at the
   sides' inner faces, clearing the plates laterally.
 
-The layout — columns × rows — is a parameter; the default is a 1 × 8 tower
-(two 4-packs stacked). Both side boards fit one standard plank.
+The layout is a single-column tower — the number of rows is a
+parameter; the default is 8 levels (two 4-packs stacked). A second
+column would need a partition board carrying grooves on both faces, and
+twice the groove depth exceeds the stock thickness, leaving nothing —
+single-column is inherent to the construction. Both side boards fit one
+standard plank.
 
 **Status:** the model renders every part — side boards, deck boards, the
 pane — plus the unfolded net and the assembled carcass with boxes, an
@@ -145,8 +149,7 @@ parameter block — replace the measured ones before cutting wood.
 | `box` | Lid-section outer dims: width (across the shelf) × depth × height | *measure* |
 | `lower_h` | Height of the narrower lower box section | *measure* |
 | `step` | How much narrower the lower section is, per side | *measure* |
-| `columns`, `rows` | Layout: boxes per level × levels | choose |
-| `col_gap` | Gap between box columns | choose |
+| `rows` | Layout: shelf levels | choose |
 | `top_gap` | Clearance band between the topmost slit and the top board; sized so the plate clears the scallop above the stopped notch | choose |
 | `wood` | Side/bottom/top stock thickness | *measure* |
 | `plywood` | Back pane thickness | *measure* |

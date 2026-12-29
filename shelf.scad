@@ -65,10 +65,10 @@ box        = [399, 303, 50];  // vendor-listed outer dims: width (across shelf) 
 lid_h      = 22;              // caliper: the top/lid section's thickness (measured)
 step       = 8;               // caliper: the base section's width reduction per side (measured)
 
-/* Layout */
-columns    = 1;
-rows       = 8;
-col_gap    = 2;               // gap between box columns
+/* Layout — single column by construction: a second column would need a
+   partition board carrying grooves on both faces, and twice the groove
+   depth exceeds the stock thickness, leaving nothing. */
+rows       = 8;                // shelf levels; the tower scales vertically
 notch_depth = 10;             // back-notch depth into the board thickness; the pane's nailing land is this wide
 slit_depth  = 10;             // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
 top_gap    = 33;              // clearance band between the topmost slit and the top board; sized so the hanger plate clears the scallop above the stopped notch
@@ -126,8 +126,8 @@ screw_yf = [0.15, 0.85];  // screw through-holes per corner zone
 /* Derived values */
 base_w      = box.x - 2 * step;     // the box's narrow lower section
 lower_h     = box.z - lid_h;        // the base section's height (box.z pending measurement)
-inner_w     = columns * base_w + (columns - 1) * col_gap + 2 * base_side_clear;
-lid_overlap = (columns * box.x + (columns - 1) * col_gap - inner_w) / 2;  // lid rims overlap the grooves
+inner_w     = base_w + 2 * base_side_clear;
+lid_overlap = (box.x - inner_w) / 2;  // lid rims overlap the grooves
 slit_h      = lid_h + slit_top_clear;  // slit houses the lid section
 notch_width = plywood + notch_width_clear;  // back notch width: seats the pane near-flush
 pitch       = box.z + vert_clear;   // vertical level pitch
@@ -145,7 +145,7 @@ pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below
 pane_step   = notch_stop - pane_step_clear;  // pane step: clears the groove stop line at the pane's front-face plane
 
 /* Sanity guards */
-assert(base_w < inner_w && inner_w < columns * box.x + (columns - 1) * col_gap,
+assert(base_w < inner_w && inner_w < box.x,
     str("inner_w (", inner_w, ") must sit between the base width (", base_w,
         ") and the lid span"));
 assert(slit_h < pitch,
@@ -209,7 +209,7 @@ assert(part == "all" || part == "side" || part == "bottom" || part == "top"
 
 /* Cut list and wall-mount positions — echoed on every render */
 echo(str("carcass: ", inner_w + 2 * wood, " wide x ", depth, " deep x ",
-    side_h, " high (", columns, " column(s) x ", rows, " rows)"));
+    side_h, " high (", rows, " rows)"));
 echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep, ", pitch,
     " mm pitch, first cheek at Z = ", cheek_1, "; lid overlap ", lid_overlap,
     ", bearing strip ", slit_depth - lid_overlap,
@@ -490,11 +490,9 @@ module assembly_view() {
             rotate([90, 0, 0])
                 back_pane();
     for (k = [1:rows])
-        for (c = [1:columns])
-            translate([(inner_w - (columns * box.x + (columns - 1) * col_gap)) / 2
-                        + (c - 1) * (box.x + col_gap),
-                       notch_width + d, cheek_1 + (k - 1) * pitch - lower_h])
-                box_placeholder();
+        translate([(inner_w - box.x) / 2,
+                   notch_width + d, cheek_1 + (k - 1) * pitch - lower_h])
+            box_placeholder();
 }
 
 if (part == "all")
