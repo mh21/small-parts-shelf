@@ -103,7 +103,7 @@ plate_t    = 1.5;  // caliper: plate thickness — pending measurement
 keyhole_d  = 9.5;  // caliper: the round entry's widest diameter — measured
 keyhole_off = 19;  // caliper: the round entry's center from the plate's lower end — measured (the keyhole sits off-center)
 keyhole_slot_w = 4.5; // caliper: the narrow slot's width — measured
-keyhole_drop = 10;    // pending measurement — placeholder: hole center to the slot's top apex
+keyhole_total = 18; // caliper: the keyhole opening's full height, entry bottom to slot apex — measured
 plate_z    = 32;      // keyhole center this far below the top edge; at least plate_len - keyhole_off + 5 so the plate fits under the edge
 plate_screw_d  = 3.8; // caliper: fastening-screw hole diameter — measured
 plate_screw_dz = 17;  // caliper: the 34 mm screw spacing halved — ø3.8 holes symmetric about the keyhole center (confirmed), at 2 and 36 mm from the plate's lower end
@@ -127,6 +127,7 @@ screw_yf = [0.15, 0.85];  // screw through-holes per corner zone
 /* Derived values */
 base_w      = box.x - 2 * step;     // the box's narrow lower section
 lower_h     = box.z - lid_h;        // the base section's height (box.z pending measurement)
+keyhole_drop = keyhole_total - keyhole_d / 2;  // slot apex above the entry center; derives from the measured total
 inner_w     = base_w + 2 * base_side_clear;
 lid_overlap = (box.x - inner_w) / 2;  // lid rims overlap the grooves
 slit_h      = lid_h + slit_top_clear;  // slit houses the lid section

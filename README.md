@@ -275,9 +275,9 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
   from the plate's lower end, the screw spacing and shaft diameter:
   measured, in the model. The screw holes sit symmetric about the
   keyhole center — confirmed.
-- [ ] Remaining plate measurements — thickness and hole center to the
-  slot's top end (`keyhole_drop`); replace the pending placeholders in
-  `shelf.scad`. The slot's width is measured and already in the model.
+- [ ] Remaining plate measurement — its thickness (`plate_t`); replace
+  the pending placeholder in `shelf.scad`. The keyhole geometry is
+  fully measured (entry, slot width, and full height) and in the model.
 - [ ] Clearance feel: how much play feels right when sliding a box in
 
 ## License
