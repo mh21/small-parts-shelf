@@ -19,7 +19,7 @@ that step:
   base hangs between the sides.
 - Boxes enter by **tilt**: hook the lid rim into the slit mouth at the
   front, flatten, push home; reverse to remove.
-- A stepped plywood pane closes the rear — seated in **back notches**
+- A stepped HDF pane closes the rear — seated in **back notches**
   below `notch_stop`, riding between the side boards' inner faces
   above — stopping each box at the end of its travel and keeping the
   carcass square. The pane needs no cutout at the hanger plates: they sit
@@ -54,7 +54,7 @@ identical.
 
 - **Back notch** — `notch_depth` deep (the pane's nailing land is this
   wide; the rear rim keeps the rest of the thickness) and just wide
-  enough to seat the pane near-flush (`plywood` plus `notch_width_clear`
+  enough to seat the pane near-flush (`pane_t` plus `notch_width_clear`
   — the small overhang makes nailing from behind easy), along the back
   edge of the inner face, stopped just below the hanger plate:
   `notch_stop` derives from the plate placement plus `band_clear`, so the
@@ -152,7 +152,7 @@ parameter block — replace the measured ones before cutting wood.
 | `rows` | Layout: shelf levels | choose |
 | `top_gap` | Clearance band between the topmost slit and the top board; sized so the plate clears the scallop above the stopped notch | choose |
 | `wood` | Side/bottom/top stock thickness | *measure* |
-| `plywood` | Back pane thickness | *measure* |
+| `pane_t` | HDF pane thickness | *measure* |
 | `bit_d` | Straight router bit diameter; sets the slit two-pass offset | *measure* |
 | `notch_depth` | Back-notch depth into the board thickness; the pane's nailing land is this wide | choose |
 | `slit_depth` | Groove depth into the board thickness; equals `notch_depth` by default — one plunge setting for every groove | choose |
@@ -235,7 +235,7 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 1. Glue and screw one side board to the bottom board (screws through the
    side into the board's end; dowels optional). Attach the other side.
 2. Screw on the top board.
-3. Slide the stepped plywood pane in from behind — before wall-hanging:
+3. Slide the stepped HDF pane in from behind — before wall-hanging:
    the groove mouths open at the rear edge, so its wide lower section
    rides the side grooves forward, its narrow upper section passes
    between the side boards' inner faces, its top edge tucks into the top
@@ -268,10 +268,9 @@ Free-standing works for squat layouts (e.g. 2 × 4); add rubber feet.
 - [x] Box outer dims including lid and latch overhang — 399 × 303 × 50
   mm confirmed by measurement, in the model.
 - [x] Lid-section thickness (`lid_h`) and per-side step (`step`) — measured, in the model
-- [ ] Actual wood thickness of the bought boards — nominal lumber sizes
-  are unreliable; measure
-- [ ] Router bit diameter
-- [ ] Plywood thickness
+- [x] Wood stock thickness — 18 mm confirmed by measurement, in the model
+- [x] Router bit diameter — 16 mm confirmed, in the model
+- [x] HDF pane thickness — 3 mm measured, in the model
 - [x] Keyhole plate dimensions, by caliper — overall length (as mounted,
   vertical), width, the round entry's widest diameter and its offset
   from the plate's lower end, the screw spacing and shaft diameter:

@@ -9,7 +9,7 @@
 // overlapping the groove), the narrow base hangs between the sides, and
 // nothing sits below or between boxes. Boxes enter by tilt: hook the lid
 // rim into the slit mouth at the front, flatten, push home; reverse to
-// remove. A plywood pane closes the rear, stops the boxes and
+// remove. A pane_t pane closes the rear, stops the boxes and
 // stiffens the carcass: seated in back notches up to
 // notch_stop, riding between the side boards' inner faces above (stepped
 // in width there), and slid in from behind — through the groove mouths
@@ -46,7 +46,7 @@
 //   deck boards  X: width; Y: depth, back edge at Y = 0; Z: thickness,
 //                bottom-board orientation (top face = the inner face).
 //   pane         X: width; Y: height from the bottom edge; Z: thickness
-//                (the Z = plywood face is the front, toward the boxes).
+//                (the Z = pane_t face is the front, toward the boxes).
 //   assembly     the carcass frame: X across the width (the sides' inner
 //                faces at 0 and inner_w), Y depth with the back at 0,
 //                Z height.
@@ -74,9 +74,9 @@ slit_depth  = 10;             // groove depth into the board thickness; equals n
 top_gap    = 50;              // clearance band between the topmost slit and the top board; sized so the hanger plate clears the scallop above the stopped notch
 
 /* Material and tooling */
-wood       = 18;              // side/bottom/top stock thickness
-plywood    = 4;               // back pane thickness
-bit_d      = 16;              // straight router bit diameter; sets the slit two-pass offset
+wood       = 18;              // caliper: side/bottom/top stock thickness — measured
+pane_t     = 3;               // caliper: HDF pane thickness — measured
+bit_d      = 16;              // caliper: straight router bit diameter — measured; sets the slit two-pass offset
 
 /* Clearances */
 vert_clear = 7;               // vertical gap above each box's lid, under the next box's hanging base
@@ -132,7 +132,7 @@ keyhole_drop = keyhole_total - keyhole_d / 2;  // slot apex above the entry cent
 inner_w     = base_w + 2 * base_side_clear;
 lid_overlap = (box.x - inner_w) / 2;  // lid rims overlap the grooves
 slit_h      = lid_h + slit_top_clear;  // slit houses the lid section
-notch_width = plywood + notch_width_clear;  // back notch width: seats the pane near-flush
+notch_width = pane_t + notch_width_clear;  // back notch width: seats the pane near-flush
 pitch       = box.z + vert_clear;   // vertical level pitch
 cheek_1     = wood + lower_h + base_hang_clear;  // first slit's cheek: clears the bottom board by the hanging base
 side_h      = wood + (cheek_1 - wood) + (rows - 1) * pitch
@@ -210,8 +210,8 @@ assert(plate_bottom >= notch_stop + scallop_apex + plate_bottom_margin,
 assert(pane_top > pane_step && pane_step > pane_bottom,
     str("pane heights out of order: bottom ", pane_bottom, ", step ",
         pane_step, ", top ", pane_top));
-assert(notch_width >= plywood + 1,
-    str("notch_width (", notch_width, ") must seat the pane (", plywood,
+assert(notch_width >= pane_t + 1,
+    str("notch_width (", notch_width, ") must seat the pane (", pane_t,
         " thick) plus clearance"));
 assert(part == "all" || part == "side" || part == "bottom" || part == "top"
     || part == "pane" || part == "assembly",
@@ -234,7 +234,7 @@ echo(str("deck boards: 2 x ", inner_w, " x ", depth, " x ", wood));
 echo(str("back pane: ", inner_w + 2 * (notch_depth - pane_side_clear),
     " wide below the step, ", inner_w - 2 * pane_side_clear,
     " above, step ", pane_step - pane_bottom, " from the bottom edge, ",
-    pane_top - pane_bottom, " tall, ", plywood, " thick, insertion margin ",
+    pane_top - pane_bottom, " tall, ", pane_t, " thick, insertion margin ",
     slit_depth - (notch_depth - pane_side_clear)));
 echo(str("routing, side board (x2): back notch — 1 rail-offset pass removing exactly ",
     notch_width, " wide by ", notch_depth,
@@ -428,7 +428,7 @@ module deck_board(is_top) {
     }
 }
 
-/* Back pane: a rect plywood slab with the two upper step corners cut
+/* Back pane: a rect pane_t slab with the two upper step corners cut
    off — the step exists because the side boards keep their full
    thickness above the notch stop, so only the wide lower section seats
    in the side-board notch voids (its edges reach the notch floors minus
@@ -439,17 +439,17 @@ module deck_board(is_top) {
    is tangent to the land exactly at the stop line, so the step clears
    it; tool-mark clearances belong at the seating plane, not
    the tool's apex. Modeled flat in its own frame: X = width, Y = height
-   from the bottom edge, Z = thickness (the Z = plywood face is the
+   from the bottom edge, Z = thickness (the Z = pane_t face is the
    front, toward the boxes). */
 module back_pane() {
     lower_w = inner_w + 2 * (notch_depth - pane_side_clear);
     color("BurlyWood")
         difference() {
-            cube([lower_w, pane_top - pane_bottom, plywood]);
+            cube([lower_w, pane_top - pane_bottom, pane_t]);
             translate([-1, pane_step - pane_bottom, -1])
-                cube([notch_depth + 1, pane_top - pane_step + 1, plywood + 2]);
+                cube([notch_depth + 1, pane_top - pane_step + 1, pane_t + 2]);
             translate([lower_w - notch_depth, pane_step - pane_bottom, -1])
-                cube([notch_depth + 1, pane_top - pane_step + 1, plywood + 2]);
+                cube([notch_depth + 1, pane_top - pane_step + 1, pane_t + 2]);
         }
 }
 
