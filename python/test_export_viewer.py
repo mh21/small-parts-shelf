@@ -1,5 +1,5 @@
-"""Tests for the viewer export: the plate split, the written tree, the
-version counter."""
+"""Tests for the viewer export: the plate split, the explode offsets,
+the written tree, the version counter."""
 
 import json
 import struct
@@ -19,7 +19,7 @@ def built():
 
 def test_plates_split_out(built):
     p, _, parts = built
-    names = [name for name, _ in parts]
+    names = [name for name, _, _ in parts]
     expected = [
         "side-left", "side-right", "plate-left", "plate-right",
         "bottom", "top", "pane", *[f"box-{k}" for k in range(1, p.rows + 1)],
@@ -30,16 +30,16 @@ def test_plates_split_out(built):
 
 def test_plate_leaves_are_the_hanger_plates(built):
     p, d, parts = built
-    by_name = dict(parts)
+    by_name = {name: leaves for name, *leaves in parts}
     for side in ("left", "right"):
-        assert by_name[f"plate-{side}"].volume == pytest.approx(
+        assert by_name[f"plate-{side}"][0].volume == pytest.approx(
             m.hanger_plate(p, d).volume
         )
 
 
 def test_manifest_colors_are_the_model_palette(built):
     _, _, parts = built
-    by_name = dict(parts)
+    by_name = {name: leaves for name, *leaves in parts}
     palette = {
         "side-left": "#cd853f",  # Peru boards
         "plate-left": "#c0c0c0",  # Silver plates
@@ -47,7 +47,34 @@ def test_manifest_colors_are_the_model_palette(built):
         "box-1": "#4682b4",  # SteelBlue boxes
     }
     for name, hexcolor in palette.items():
-        assert ev._hex(by_name[name].color) == hexcolor
+        assert ev._hex(by_name[name][0].color) == hexcolor
+
+
+def test_explode_offsets_follow_the_assembly_paths(built):
+    """Every offset is axis-aligned — the model explodes each part
+    along its own removal axis — pointing the documented way (sides and
+    plates outward on X, bottom -Z, top +Z, boxes +Y, pane -Y), with a
+    uniform magnitude (the model's single explode displacement)."""
+    p, _, parts = built
+    directions = {
+        "side-left": (-1, 0, 0), "plate-left": (-1, 0, 0),
+        "side-right": (1, 0, 0), "plate-right": (1, 0, 0),
+        "bottom": (0, 0, -1), "top": (0, 0, 1),
+        "pane": (0, -1, 0),
+        **{f"box-{k}": (0, 1, 0) for k in range(1, p.rows + 1)},
+    }
+    magnitudes = []
+    for name, asm, exp in parts:
+        comps = ev._offset(asm, exp)
+        nonzero = [c for c in comps if abs(c) > 1e-6]
+        assert len(nonzero) == 1, f"{name}: offset not axis-aligned: {comps}"
+        axis = comps.index(nonzero[0])
+        assert nonzero[0] * directions[name][axis] > 0, (
+            f"{name}: offset points the wrong way: {comps}"
+        )
+        magnitudes.append(abs(nonzero[0]))
+    assert min(magnitudes) > 0
+    assert min(magnitudes) == pytest.approx(max(magnitudes))
 
 
 def _triangles(path: Path) -> int:
@@ -68,6 +95,7 @@ def test_export_writes_the_tree(tmp_path, built):
         assert _triangles(stl) > 0
         assert part["visible"] is True
         assert part["color"].startswith("#") and len(part["color"]) == 7
+        assert len(part["explode_offset"]) == 3
     assert (tmp_path / "viewer.html").read_bytes() == ev.HTML.read_bytes()
     assert json.loads((tmp_path / "version.json").read_text()) == {"version": 1}
     # a second export bumps the counter the viewer polls

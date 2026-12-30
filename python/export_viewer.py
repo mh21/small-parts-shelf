@@ -4,10 +4,12 @@ Writes build/viewer/ next to the repo root: one binary STL per named
 assembly body — the same bodies assembly_parts places, with the hanger
 plates split out of the side boards as their own parts so the viewer can
 toggle them separately — plus manifest.json (part names, files, colors
-from the model's own material assignments, and default visibility),
-version.json (the counter the viewer polls; bumped last, after every
-file it guards is in place), and a copy of viewer/viewer.html so the
-build directory serves as-is from any static file server.
+from the model's own material assignments, default visibility, and each
+part's explode offset derived from the model's own assembled and
+exploded placements), version.json (the counter the viewer polls;
+bumped last, after every file it guards is in place), and a copy of
+viewer/viewer.html so the build directory serves as-is from any static
+file server.
 
 Usage: python export_viewer.py  (writes build/viewer/)
 """
@@ -25,17 +27,28 @@ OUT = REPO / "build" / "viewer"
 HTML = REPO / "viewer" / "viewer.html"
 
 
-def viewer_parts(p, d) -> list[tuple[str, object]]:
-    """The assembly's named bodies as (name, leaf solid) pairs, the
-    hanger plates split out of the side boards under their own names."""
+def viewer_parts(p, d) -> list[tuple[str, object, object]]:
+    """The assembly's named bodies as (name, assembled leaf, exploded
+    leaf) triples — the hanger plates split out of the side boards under
+    their own names, each leaf paired with its exploded twin so the
+    viewer can derive its explode offset from the model's own two
+    placements."""
+    exploded = m.assembly_parts(m.with_overrides(p, exploded=True), d)
     parts = []
-    for name, shape in m.assembly_parts(p, d):
-        for leaf in shape.children:
-            if leaf.color == Color("Silver"):
-                parts.append((f"plate-{name.removeprefix('side-')}", leaf))
+    for (name, asm), (_, exp) in zip(m.assembly_parts(p, d), exploded):
+        for a, e in zip(asm.children, exp.children):
+            if a.color == Color("Silver"):
+                parts.append((f"plate-{name.removeprefix('side-')}", a, e))
             else:
-                parts.append((name, leaf))
+                parts.append((name, a, e))
     return parts
+
+
+def _offset(asm, exp) -> list[float]:
+    """The explode vector: the bbox-center shift from the assembled to
+    the exploded position."""
+    a, e = asm.bounding_box().center(), exp.bounding_box().center()
+    return [e.X - a.X, e.Y - a.Y, e.Z - a.Z]
 
 
 def _hex(color) -> str:
@@ -70,11 +83,17 @@ def export(parts, out_dir=OUT) -> tuple[dict, int]:
     manifest dict and the new version."""
     (out_dir / "parts").mkdir(parents=True, exist_ok=True)
     manifest = {"parts": []}
-    for name, leaf in parts:
+    for name, asm, exp in parts:
         file = f"parts/{name}.stl"
-        _atomic(out_dir / file, lambda t: export_stl(leaf, t))
+        _atomic(out_dir / file, lambda t: export_stl(asm, t))
         manifest["parts"].append(
-            {"name": name, "file": file, "color": _hex(leaf.color), "visible": True}
+            {
+                "name": name,
+                "file": file,
+                "color": _hex(asm.color),
+                "visible": True,
+                "explode_offset": _offset(asm, exp),
+            }
         )
     _atomic(
         out_dir / "manifest.json",

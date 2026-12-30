@@ -8,13 +8,16 @@
   html, body { height: 100%; }
   body { margin: 0; display: flex; font: 13px/1.5 sans-serif; }
   #sidebar { width: 200px; padding: 12px; box-sizing: border-box;
-             background: #f6f4f0; border-right: 1px solid #ccc; }
+             flex-shrink: 0; background: #f6f4f0;
+             border-right: 1px solid #ccc; }
   h1 { font-size: 14px; margin: 0 0 10px; }
+  #toggles { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #ddd; }
   #parts { margin-bottom: 10px; }
   label { display: block; padding: 1px 0; cursor: pointer; user-select: none; }
   button { margin-bottom: 10px; }
   #status { color: #777; }
-  canvas { flex: 1; display: block; }
+  canvas { flex: 1; display: block; min-width: 0;
+           background: linear-gradient(#fbfaf8, #d6dbe0); }
 </style>
 <script type="importmap">
 {
@@ -28,6 +31,9 @@
 <body>
 <div id="sidebar">
   <h1>small-parts-shelf</h1>
+  <div id="toggles">
+    <label><input type="checkbox" id="explode"> Exploded</label>
+  </div>
   <div id="parts"></div>
   <button id="fit">Fit view</button>
   <div id="status">loading…</div>
@@ -40,28 +46,46 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 const partsDiv = document.getElementById('parts');
 const status = document.getElementById('status');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf0f0f0);
 
 // The model is Z-up (the assembly frame: Z is the height).
 const camera = new THREE.PerspectiveCamera(45, 1, 1, 100000);
 camera.up.set(0, 0, 1);
 camera.position.set(900, -1300, 900);
 
+// Snappy damping: the 0.05 default glides too long for a bench-sized
+// model. OrbitControls is scale-invariant (rotation in radians per
+// pixel, multiplicative dolly), so the rotate/zoom speeds stay at 1.0
+// regardless of the model's physical size.
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
+controls.dampingFactor = 0.12;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 1.1));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
 sun.position.set(-800, -1200, 1600);
 scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5);
+fill.position.set(900, 600, 400);
+scene.add(fill);
+
+// A subtle ground grid for scale: 50 mm cells, 1 mm below the model so
+// it never z-fights the bottom board's underside.
+const grid = new THREE.GridHelper(1200, 24, 0xb0b0b0, 0xd6d6d6);
+grid.rotation.x = Math.PI / 2;
+grid.position.z = -1;
+grid.material.transparent = true;
+grid.material.opacity = 0.4;
+scene.add(grid);
 
 let meshes = [];
 let firstFit = true;
 let version = 0; // the build this page is showing; any bump reloads it
+let explodeAmount = 0; // 0 assembled .. 1 exploded
+let explodeAnim = null; // {from, to, start} while easing between the two
 const visible = new Map(); // part name -> checkbox state, kept across reloads
 
 async function fetchJson(file) {
@@ -96,10 +120,12 @@ async function rebuild() {
       mesh.name = part.name;
       mesh.visible = visible.has(part.name) ? visible.get(part.name) : part.visible;
       visible.set(part.name, mesh.visible);
+      mesh.userData.explode_offset = part.explode_offset;
       scene.add(mesh);
       meshes.push(mesh);
     }));
     buildSidebar();
+    applyExplode(explodeAmount);
     if (firstFit) { fitView(); firstFit = false; }
     status.textContent = `${manifest.parts.length} parts, version ${version}`;
   } finally {
@@ -139,6 +165,32 @@ function buildSidebar() {
   }
 }
 
+// Exploded view: each part slides along its own assembly/removal axis
+// (the manifest's explode offset, from the model's two placements) with
+// a short ease — the camera stays where the user left it.
+function applyExplode(t) {
+  for (const mesh of meshes) {
+    const o = mesh.userData.explode_offset;
+    mesh.position.set(o[0] * t, o[1] * t, o[2] * t);
+  }
+}
+
+function setExplode(on) {
+  explodeAnim = { from: explodeAmount, to: on ? 1 : 0, start: performance.now() };
+}
+
+const explodeBox = document.getElementById('explode');
+explodeBox.onchange = () => setExplode(explodeBox.checked);
+
+function stepExplode() {
+  if (!explodeAnim) return;
+  const k = Math.min(1, (performance.now() - explodeAnim.start) / 300);
+  const ease = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+  explodeAmount = explodeAnim.from + (explodeAnim.to - explodeAnim.from) * ease;
+  applyExplode(explodeAmount);
+  if (k >= 1) explodeAnim = null;
+}
+
 function fitView() {
   const box = new THREE.Box3();
   for (const mesh of meshes) if (mesh.visible) box.expandByObject(mesh);
@@ -163,6 +215,7 @@ window.addEventListener('resize', resize);
 resize();
 
 renderer.setAnimationLoop(() => {
+  stepExplode();
   controls.update();
   renderer.render(scene, camera);
 });
