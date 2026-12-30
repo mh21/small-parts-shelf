@@ -1,6 +1,10 @@
 OPENSCAD ?= openscad
 IMGSIZE = 1200,900
 
+# Python + build123d port (python/): uv resolves the pinned environment
+# (python/pyproject.toml + uv.lock) on first use.
+PY = uv run --quiet
+
 RENDERS = renders/all.png \
           renders/side.png \
           renders/side-inner.png \
@@ -17,7 +21,22 @@ SVGS = renders/side-drawing.svg \
        renders/deck-drawing.svg \
        renders/pane-drawing.svg
 
-.PHONY: renders svg clean
+PYRENDERS = renders/py-all.png \
+            renders/py-side.png \
+            renders/py-side-inner.png \
+            renders/py-side-back.png \
+            renders/py-bottom.png \
+            renders/py-top.png \
+            renders/py-pane.png \
+            renders/py-assembly.png \
+            renders/py-assembly-exploded.png
+
+PYSVGS = renders/py-side-drawing.svg \
+         renders/py-side-rear-drawing.svg \
+         renders/py-deck-drawing.svg \
+         renders/py-pane-drawing.svg
+
+.PHONY: renders svg py-model py-test py-render py-drawings py-all clean
 
 renders: $(RENDERS)
 
@@ -59,5 +78,23 @@ renders/top.png: shelf.scad
 renders/pane.png: shelf.scad
 	$(OPENSCAD) --render -o $@ -D 'part="pane"' --imgsize=$(IMGSIZE) --camera=652,-290.75,1252,202,259.25,2 --viewall --autocenter --projection=p shelf.scad
 
+# Python port: echo the cut list, run the pytest suite (guard firing +
+# B-Rep geometry checks + echo parity against this model), render the PNG
+# views (headless chromium), export the true-scale SVG shop drawings.
+# The render and drawing scripts regenerate their full file set per run.
+py-model:
+	cd python && $(PY) python model.py
+
+py-test:
+	cd python && $(PY) python -m pytest test_model.py -q
+
+py-render:
+	cd python && $(PY) python render.py
+
+py-drawings:
+	cd python && $(PY) python drawings.py
+
+py-all: py-model py-test py-render py-drawings
+
 clean:
-	rm -f $(RENDERS) $(SVGS)
+	rm -f $(RENDERS) $(SVGS) $(PYRENDERS) $(PYSVGS)

@@ -182,6 +182,29 @@ read straight through the carcass; the net and pane views always show
 it. Photorealistic rendering is out of scope (export STL and render in
 Blender or similar).
 
+### Python implementation
+
+The [`python/`](python/) directory holds a second implementation of the
+same model in [build123d](https://build123d.readthedocs.io) (Python on
+OpenCASCADE), ported one-for-one from `shelf.scad`: the same parameter
+block, derived-value chain and guard asserts; the same parts and cut-list
+echo; the verification suite as pytest running in-process B-Rep queries;
+PNG renders of the key views; and the true-scale SVG shop drawings built
+with build123d's native dimension annotations. A CAD-toolkit comparison
+found build123d the stronger stack for verification- and drawing-heavy
+work like this design — exact B-Rep queries replace STL-parsed checks,
+and native dimension lines replace hand-built drawing primitives — while
+OpenSCAD keeps the edge for small, drawing-free models. `shelf.scad`
+stays the reference implementation; an echo-parity test in the pytest
+suite keeps the two in lockstep. Run it with
+[uv](https://docs.astral.sh/uv/) (the render step needs a headless
+browser — `uv run --project python python -m playwright install
+chromium` once):
+
+```console
+$ make py-model py-test py-render py-drawings
+```
+
 ## Parameters
 
 The defaults in `shelf.scad`'s parameter block are the measured build
