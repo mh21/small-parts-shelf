@@ -36,7 +36,7 @@ PYSVGS = renders/py-side-drawing.svg \
          renders/py-deck-drawing.svg \
          renders/py-pane-drawing.svg
 
-.PHONY: renders svg py-model py-test py-render py-drawings py-all clean
+.PHONY: renders svg py-model py-test py-render py-drawings py-all py-view-export py-view py-view-watch clean
 
 renders: $(RENDERS)
 
@@ -86,7 +86,7 @@ py-model:
 	cd python && $(PY) python model.py
 
 py-test:
-	cd python && $(PY) python -m pytest test_model.py test_model_builder.py -q
+	cd python && $(PY) python -m pytest test_model.py test_model_builder.py test_export_viewer.py -q
 
 py-render:
 	cd python && $(PY) python render.py
@@ -94,7 +94,27 @@ py-render:
 py-drawings:
 	cd python && $(PY) python drawings.py
 
+# Live viewer: build/viewer/ holds one binary STL per named assembly
+# body plus manifest.json, version.json and a copy of viewer/viewer.html;
+# py-view serves it locally and opens the browser, py-view-watch
+# re-exports on every save under python/ — the open page reloads itself
+# via its version.json poll.
+PYVIEW_PORT ?= 8642
+
+py-view-export:
+	cd python && $(PY) python export_viewer.py
+
+py-view: py-view-export
+	@fuser -k $(PYVIEW_PORT)/tcp >/dev/null 2>&1 || true
+	@nohup python3 -m http.server $(PYVIEW_PORT) -d build/viewer >/dev/null 2>&1 &
+	@sleep 0.5
+	@xdg-open http://localhost:$(PYVIEW_PORT)/viewer.html
+
+py-view-watch:
+	while true; do inotifywait -q -e close_write -e moved_to python; $(MAKE) py-view-export; done
+
 py-all: py-model py-test py-render py-drawings
 
 clean:
 	rm -f $(RENDERS) $(SVGS) $(PYRENDERS) $(PYSVGS)
+	rm -rf build

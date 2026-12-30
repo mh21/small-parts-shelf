@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>small-parts-shelf</title>
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; font: 13px/1.5 sans-serif; }
+  #sidebar { width: 200px; padding: 12px; box-sizing: border-box;
+             background: #f6f4f0; border-right: 1px solid #ccc; }
+  h1 { font-size: 14px; margin: 0 0 10px; }
+  #parts { margin-bottom: 10px; }
+  label { display: block; padding: 1px 0; cursor: pointer; user-select: none; }
+  button { margin-bottom: 10px; }
+  #status { color: #777; }
+  canvas { flex: 1; display: block; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="sidebar">
+  <h1>small-parts-shelf</h1>
+  <div id="parts"></div>
+  <button id="fit">Fit view</button>
+  <div id="status">loading…</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+const partsDiv = document.getElementById('parts');
+const status = document.getElementById('status');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0f0f0);
+
+// The model is Z-up (the assembly frame: Z is the height).
+const camera = new THREE.PerspectiveCamera(45, 1, 1, 100000);
+camera.up.set(0, 0, 1);
+camera.position.set(900, -1300, 900);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(-800, -1200, 1600);
+scene.add(sun);
+
+let meshes = [];
+let firstFit = true;
+let version = 0; // the build this page is showing; any bump reloads it
+const visible = new Map(); // part name -> checkbox state, kept across reloads
+
+async function fetchJson(file) {
+  const r = await fetch(file, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`);
+  return r.json();
+}
+
+// Auto-reload: poll version.json; a new version rebuilds the meshes in
+// place — the camera and the checkbox states stay as they are. The
+// first poll does the initial build.
+let building = false;
+
+async function rebuild() {
+  if (building) return;
+  building = true;
+  try {
+    const manifest = await fetchJson('manifest.json');
+    for (const mesh of meshes) {
+      scene.remove(mesh);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+    meshes = [];
+    await Promise.all(manifest.parts.map(async part => {
+      const r = await fetch(part.file, { cache: 'reload' });
+      if (!r.ok) throw new Error(`${part.file}: HTTP ${r.status}`);
+      const mesh = new THREE.Mesh(
+        new STLLoader().parse(await r.arrayBuffer()),
+        new THREE.MeshStandardMaterial({ color: part.color, metalness: 0.1, roughness: 0.75 }),
+      );
+      mesh.name = part.name;
+      mesh.visible = visible.has(part.name) ? visible.get(part.name) : part.visible;
+      visible.set(part.name, mesh.visible);
+      scene.add(mesh);
+      meshes.push(mesh);
+    }));
+    buildSidebar();
+    if (firstFit) { fitView(); firstFit = false; }
+    status.textContent = `${manifest.parts.length} parts, version ${version}`;
+  } finally {
+    building = false;
+  }
+}
+
+async function poll() {
+  try {
+    const v = (await fetchJson('version.json')).version;
+    if (v !== version) {
+      version = v;
+      status.textContent = 'reloading…';
+      await rebuild();
+    }
+  } catch (e) {
+    status.textContent = `poll: ${e}`;
+  }
+}
+
+poll();
+setInterval(poll, 2000);
+
+function buildSidebar() {
+  partsDiv.replaceChildren();
+  for (const mesh of meshes) {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = mesh.visible;
+    box.onchange = () => {
+      mesh.visible = box.checked;
+      visible.set(mesh.name, box.checked);
+    };
+    const label = document.createElement('label');
+    label.append(box, ' ', mesh.name);
+    partsDiv.append(label);
+  }
+}
+
+function fitView() {
+  const box = new THREE.Box3();
+  for (const mesh of meshes) if (mesh.visible) box.expandByObject(mesh);
+  if (box.isEmpty()) return;
+  const center = box.getCenter(new THREE.Vector3());
+  const span = box.getSize(new THREE.Vector3()).length();
+  const dist = span * 1.2 / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  controls.target.copy(center);
+  camera.position.copy(center).addScaledVector(dir, dist);
+  controls.update();
+}
+document.getElementById('fit').onclick = fitView;
+
+function resize() {
+  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+</script>
+</body>
+</html>

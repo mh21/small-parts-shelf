@@ -1,5 +1,6 @@
 *.stl
 *.off
+build/
 python/.venv/
 python/__pycache__/
 python/.pytest_cache/
