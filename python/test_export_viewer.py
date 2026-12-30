@@ -77,6 +77,31 @@ def test_explode_offsets_follow_the_assembly_paths(built):
     assert min(magnitudes) == pytest.approx(max(magnitudes))
 
 
+def test_manifest_orders_the_sidebar(tmp_path, built):
+    """The manifest lists the parts in the sidebar's reading order —
+    carcass boards, hanger hardware, boxes by level — and the order
+    fields agree with the array positions."""
+    p, _, parts = built
+    manifest, _ = ev.export(parts, out_dir=tmp_path)
+    names = [part["name"] for part in manifest["parts"]]
+    assert names == [
+        "side-left", "side-right", "bottom", "top", "pane",
+        "plate-left", "plate-right",
+        *[f"box-{k}" for k in range(1, p.rows + 1)],
+    ]
+    assert [part["order"] for part in manifest["parts"]] == list(range(len(names)))
+    assert [part["group"] for part in manifest["parts"]] == (
+        ["Carcass"] * 5 + ["Hardware"] * 2 + ["Boxes"] * p.rows
+    )
+
+
+def test_unknown_part_has_no_silent_order():
+    """A part the key function doesn't know fails loudly instead of
+    landing in an arbitrary order."""
+    with pytest.raises(ValueError, match="no sidebar group"):
+        ev._sidebar_key("mystery-part")
+
+
 def _triangles(path: Path) -> int:
     """The triangle count from a binary STL header, size cross-checked."""
     data = path.read_bytes()

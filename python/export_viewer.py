@@ -3,13 +3,13 @@
 Writes build/viewer/ next to the repo root: one binary STL per named
 assembly body — the same bodies assembly_parts places, with the hanger
 plates split out of the side boards as their own parts so the viewer can
-toggle them separately — plus manifest.json (part names, files, colors
-from the model's own material assignments, default visibility, and each
-part's explode offset derived from the model's own assembled and
-exploded placements), version.json (the counter the viewer polls;
-bumped last, after every file it guards is in place), and a copy of
-viewer/viewer.html so the build directory serves as-is from any static
-file server.
+toggle them separately — plus manifest.json (parts in the sidebar's
+reading order with explicit group and order fields, colors from the
+model's own material assignments, default visibility, and each part's
+explode offset derived from the model's own assembled and exploded
+placements), version.json (the counter the viewer polls; bumped last,
+after every file it guards is in place), and a copy of viewer/viewer.html
+so the build directory serves as-is from any static file server.
 
 Usage: python export_viewer.py  (writes build/viewer/)
 """
@@ -25,6 +25,25 @@ import model as m
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "build" / "viewer"
 HTML = REPO / "viewer" / "viewer.html"
+
+# The sidebar's reading order: carcass boards (the two sides, the
+# structural decks, the pane), then the hanger hardware, then the boxes
+# by level. The manifest carries group + order per part; the viewer
+# renders the groups as headers.
+_GROUPS = ("Carcass", "Hardware", "Boxes")
+_CARCASS_RANK = {"side-left": 0, "side-right": 1, "bottom": 2, "top": 3, "pane": 4}
+
+
+def _sidebar_key(name: str) -> tuple[int, list]:
+    """(group rank, sort key) placing each part in its sidebar group in
+    a stable, natural order — box-10 sorts after box-2."""
+    if name in _CARCASS_RANK:
+        return 0, [_CARCASS_RANK[name]]
+    if name.startswith("plate-"):
+        return 1, [name]
+    if name.startswith("box-"):
+        return 2, [int(name.removeprefix("box-"))]
+    raise ValueError(f"no sidebar group for part {name!r} — extend _sidebar_key")
 
 
 def viewer_parts(p, d) -> list[tuple[str, object, object]]:
@@ -82,8 +101,9 @@ def export(parts, out_dir=OUT) -> tuple[dict, int]:
     """Write the STLs, the manifest and the version bump; returns the
     manifest dict and the new version."""
     (out_dir / "parts").mkdir(parents=True, exist_ok=True)
+    parts = sorted(parts, key=lambda t: _sidebar_key(t[0]))
     manifest = {"parts": []}
-    for name, asm, exp in parts:
+    for order, (name, asm, exp) in enumerate(parts):
         file = f"parts/{name}.stl"
         _atomic(out_dir / file, lambda t: export_stl(asm, t))
         manifest["parts"].append(
@@ -93,6 +113,8 @@ def export(parts, out_dir=OUT) -> tuple[dict, int]:
                 "color": _hex(asm.color),
                 "visible": True,
                 "explode_offset": _offset(asm, exp),
+                "group": _GROUPS[_sidebar_key(name)[0]],
+                "order": order,
             }
         )
     _atomic(

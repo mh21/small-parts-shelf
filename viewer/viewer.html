@@ -13,6 +13,9 @@
   h1 { font-size: 14px; margin: 0 0 10px; }
   #toggles { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #ddd; }
   #parts { margin-bottom: 10px; }
+  .group { margin-top: 8px; font-weight: 600; font-size: 11px;
+           text-transform: uppercase; letter-spacing: 0.05em; color: #999; }
+  .group:first-child { margin-top: 0; }
   label { display: block; padding: 1px 0; cursor: pointer; user-select: none; }
   button { margin-bottom: 10px; }
   #status { color: #777; }
@@ -121,9 +124,12 @@ async function rebuild() {
       mesh.visible = visible.has(part.name) ? visible.get(part.name) : part.visible;
       visible.set(part.name, mesh.visible);
       mesh.userData.explode_offset = part.explode_offset;
+      mesh.userData.group = part.group;
+      mesh.userData.order = part.order;
       scene.add(mesh);
       meshes.push(mesh);
     }));
+    meshes.sort((a, b) => a.userData.order - b.userData.order);
     buildSidebar();
     applyExplode(explodeAmount);
     if (firstFit) { fitView(); firstFit = false; }
@@ -151,7 +157,15 @@ setInterval(poll, 2000);
 
 function buildSidebar() {
   partsDiv.replaceChildren();
+  let group = null;
   for (const mesh of meshes) {
+    if (mesh.userData.group !== group) {
+      group = mesh.userData.group;
+      const head = document.createElement('div');
+      head.className = 'group';
+      head.textContent = group;
+      partsDiv.append(head);
+    }
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.checked = mesh.visible;
