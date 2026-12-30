@@ -86,7 +86,7 @@ py-model:
 	cd python && $(PY) python model.py
 
 py-test:
-	cd python && $(PY) python -m pytest test_model.py -q
+	cd python && $(PY) python -m pytest test_model.py test_model_builder.py -q
 
 py-render:
 	cd python && $(PY) python render.py
