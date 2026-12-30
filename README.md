@@ -205,15 +205,23 @@ chromium` once):
 $ make py-model py-test py-render py-drawings
 ```
 
-`make py-view` exports the assembled model as per-part meshes, serves
-them on a local port and opens a self-contained three.js viewer — orbit,
-cursor-targeted zoom, per-part visibility toggles, an eased
-exploded-view toggle, and a Drawings panel with the true-scale shop
-sheets (`make py-drawings` generates them) — that reloads itself
-whenever the export runs again;
-`make py-view-watch` re-exports on every save under `python/`, closing
-the edit-and-see loop. The viewer is built with Lit web components and
-three.js, both from CDN — no build step.
+`make py-serve` starts a construction server ([FastAPI](https://fastapi.tiangolo.com),
+a dev-only dependency) that builds the model in-process and serves it on demand: the part
+manifest, every part's construction steps in BUILD.md's bench order — raw slab, back
+notch, hanger rebate, one step per slit row, joinery, plate pilots — each state
+tessellated to a mesh on request, plus the SVG shop sheets. The viewer it opens adds a
+step browser: pick a part from the Construction dropdown, then scrub through its
+construction with the slider or the prev/next buttons — every routing and drilling
+pass changes the model in place, with the step's label as the readout. The page polls
+the server's version endpoint and reloads itself whenever the model is rebuilt;
+`make py-serve-watch` rebuilds the server's model on every save under `python/`, so
+parameter edits appear in the open tab within one poll cycle.
+
+`make py-view` serves the same viewer from static exports instead — per-part STLs,
+manifest and version counter written by `make py-view-export` — with everything but
+the step browser; it runs from any static file server. The viewer is built with Lit
+web components and three.js, both from CDN — no build step, and it picks its data
+source (the API or the static files) automatically at boot.
 
 ## Parameters
 
