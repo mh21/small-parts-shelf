@@ -1,0 +1,16 @@
+[project]
+name = "small-parts-shelf"
+version = "1.0.0"
+description = "Python + build123d port of the small-parts-shelf OpenSCAD model"
+requires-python = ">=3.12"
+dependencies = [
+    # pinned per the CAD-toolkit comparison: the kernel binding churns
+    # (OCP major bumps break builds), so the port pins exact versions
+    "build123d==0.15.0",
+    "tcv-screenshots==1.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
