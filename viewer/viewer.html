@@ -6,34 +6,24 @@
 <title>small-parts-shelf</title>
 <style>
   html, body { height: 100%; }
-  body { margin: 0; display: flex; font: 13px/1.5 sans-serif; }
-  #sidebar { width: 200px; padding: 12px; box-sizing: border-box;
-             flex-shrink: 0; background: #f6f4f0;
-             border-right: 1px solid #ccc; }
-  h1 { font-size: 14px; margin: 0 0 10px; }
-  #viewmode { display: flex; gap: 4px; margin-bottom: 10px; }
-  #viewmode button { flex: 1; margin-bottom: 0; }
-  #toggles { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #ddd; }
-  #parts { margin-bottom: 10px; }
-  .group { margin-top: 8px; font-weight: 600; font-size: 11px;
-           text-transform: uppercase; letter-spacing: 0.05em; color: #999; }
-  .group:first-child { margin-top: 0; }
-  label { display: block; padding: 1px 0; cursor: pointer; user-select: none; }
-  button { margin-bottom: 10px; }
-  #status { color: #777; }
-  button.active { background: #fff; font-weight: 600; }
-  canvas { flex: 1; min-width: 0;
-           background: linear-gradient(#fbfaf8, #d6dbe0); }
-  #dwg { flex: 1; display: none; flex-direction: column; min-width: 0;
-         padding: 12px 12px 0 12px; background: #fff; }
-  body.dwgs #dwg { display: flex; }
-  #dwg-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
-  #dwg-tabs button { margin-bottom: 0; }
-  #dwg-img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+  body { margin: 0; font: 13px/1.5 sans-serif; }
 </style>
+<!-- Lit's published ESM imports its sub-packages by bare and sub-path
+     specifiers (lit-element, lit-html, @lit/reactive-element), so the
+     import map pins all four: a single bare "lit" entry fails, because
+     lit/index.js itself imports "lit-element/lit-element.js" and
+     "lit-html/is-server.js". Import maps resolve those transitive
+     imports too, which is what makes CDN-served Lit work at all. -->
 <script type="importmap">
 {
   "imports": {
+    "lit": "https://unpkg.com/lit@3.3.3/index.js",
+    "lit-element": "https://unpkg.com/lit-element@4.2.2/lit-element.js",
+    "lit-element/": "https://unpkg.com/lit-element@4.2.2/",
+    "lit-html": "https://unpkg.com/lit-html@3.3.3/lit-html.js",
+    "lit-html/": "https://unpkg.com/lit-html@3.3.3/",
+    "@lit/reactive-element": "https://unpkg.com/@lit/reactive-element@2.1.2/reactive-element.js",
+    "@lit/reactive-element/": "https://unpkg.com/@lit/reactive-element@2.1.2/",
     "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
     "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
   }
@@ -41,74 +31,12 @@
 </script>
 </head>
 <body>
-<div id="sidebar">
-  <h1>small-parts-shelf</h1>
-  <div id="viewmode">
-    <button id="mode-3d" class="active">3D</button>
-    <button id="mode-dwgs" style="display: none">Drawings</button>
-  </div>
-  <div id="toggles">
-    <label><input type="checkbox" id="explode"> Exploded</label>
-  </div>
-  <div id="parts"></div>
-  <button id="fit">Fit view</button>
-  <div id="status">loading…</div>
-</div>
-<div id="dwg">
-  <div id="dwg-tabs"></div>
-  <img id="dwg-img" alt="shop drawing">
-</div>
+<shelf-viewer></shelf-viewer>
 <script type="module">
+import { LitElement, html, css } from 'lit';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-
-const partsDiv = document.getElementById('parts');
-const status = document.getElementById('status');
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-document.body.appendChild(renderer.domElement);
-
-const scene = new THREE.Scene();
-
-// The model is Z-up (the assembly frame: Z is the height).
-const camera = new THREE.PerspectiveCamera(45, 1, 1, 100000);
-camera.up.set(0, 0, 1);
-camera.position.set(900, -1300, 900);
-
-// Snappy damping: the 0.05 default glides too long for a bench-sized
-// model. OrbitControls is scale-invariant (rotation in radians per
-// pixel, multiplicative dolly), so the rotate/zoom speeds stay at 1.0
-// regardless of the model's physical size.
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.12;
-
-scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.0));
-const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-sun.position.set(-800, -1200, 1600);
-scene.add(sun);
-const fill = new THREE.DirectionalLight(0xffffff, 0.5);
-fill.position.set(900, 600, 400);
-scene.add(fill);
-
-// A subtle ground grid for scale: 50 mm cells, 1 mm below the model so
-// it never z-fights the bottom board's underside.
-const grid = new THREE.GridHelper(1200, 24, 0xb0b0b0, 0xd6d6d6);
-grid.rotation.x = Math.PI / 2;
-grid.position.z = -1;
-grid.material.transparent = true;
-grid.material.opacity = 0.4;
-scene.add(grid);
-
-let meshes = [];
-let firstFit = true;
-let version = 0; // the build this page is showing; any bump reloads it
-let explodeAmount = 0; // 0 assembled .. 1 exploded
-let explodeAnim = null; // {from, to, start} while easing between the two
-let drawings = []; // the shop sheets the exporter copied, per the manifest
-let drawing = null; // the selected sheet's name, kept across reloads
-const visible = new Map(); // part name -> checkbox state, kept across reloads
 
 async function fetchJson(file) {
   const r = await fetch(file, { cache: 'no-cache' });
@@ -116,184 +44,426 @@ async function fetchJson(file) {
   return r.json();
 }
 
-// Auto-reload: poll version.json; a new version rebuilds the meshes in
-// place — the camera and the checkbox states stay as they are. The
-// first poll does the initial build.
-let building = false;
+// The sidebar: a controlled component rendering the parts list, the
+// explode checkbox, the mode switch and the status line — all state
+// lives in <shelf-viewer>, changes travel up as events.
+class PartSidebar extends LitElement {
+  static properties = {
+    parts: { type: Array },
+    visibleParts: { type: Object },
+    exploded: { type: Boolean },
+    mode: { type: String },
+    hasDrawings: { type: Boolean },
+    status: { type: String },
+  };
 
-async function rebuild() {
-  if (building) return;
-  building = true;
-  try {
-    const manifest = await fetchJson('manifest.json');
-    for (const mesh of meshes) {
-      scene.remove(mesh);
+  static styles = css`
+    :host {
+      display: block;
+      width: 200px;
+      padding: 12px;
+      box-sizing: border-box;
+      flex-shrink: 0;
+      background: #f6f4f0;
+      border-right: 1px solid #ccc;
+    }
+    h1 { font-size: 14px; margin: 0 0 10px; }
+    #viewmode { display: flex; gap: 4px; margin-bottom: 10px; }
+    #viewmode button { flex: 1; margin-bottom: 0; }
+    #toggles { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #ddd; }
+    #parts { margin-bottom: 10px; }
+    .group { margin-top: 8px; font-weight: 600; font-size: 11px;
+             text-transform: uppercase; letter-spacing: 0.05em; color: #999; }
+    .group:first-child { margin-top: 0; }
+    label { display: block; padding: 1px 0; cursor: pointer; user-select: none; }
+    button { margin-bottom: 10px; }
+    #status { color: #777; }
+    button.active { background: #fff; font-weight: 600; }
+  `;
+
+  constructor() {
+    super();
+    this.parts = [];
+    this.visibleParts = new Map();
+    this.exploded = false;
+    this.mode = '3d';
+    this.hasDrawings = false;
+    this.status = '';
+  }
+
+  emit(name, detail) {
+    this.dispatchEvent(new CustomEvent(name, { detail }));
+  }
+
+  render() {
+    return html`
+      <h1>small-parts-shelf</h1>
+      <div id="viewmode">
+        <button class=${this.mode === '3d' ? 'active' : ''}
+                @click=${() => this.emit('mode-set', '3d')}>3D</button>
+        ${this.hasDrawings ? html`
+          <button class=${this.mode === 'drawings' ? 'active' : ''}
+                  @click=${() => this.emit('mode-set', 'drawings')}>Drawings</button>` : null}
+      </div>
+      <div id="toggles">
+        <label><input type="checkbox" .checked=${this.exploded}
+                      @change=${e => this.emit('explode-toggle', e.target.checked)}> Exploded</label>
+      </div>
+      <div id="parts">
+        ${this.parts.map((part, i) => html`
+          ${i === 0 || this.parts[i - 1].group !== part.group
+            ? html`<div class="group">${part.group}</div>` : null}
+          <label><input type="checkbox"
+                        .checked=${this.visibleParts.get(part.name) !== false}
+                        @change=${e => this.emit('part-toggle',
+                          { name: part.name, checked: e.target.checked })}>
+            ${part.name}</label>`)}
+      </div>
+      <button @click=${() => this.emit('fit')}>Fit view</button>
+      <div id="status">${this.status}</div>
+    `;
+  }
+}
+
+// The three.js scene. Lit wraps the DOM; the renderer, camera and
+// meshes stay imperative three.js objects — rebuilt synchronously from
+// the parts property (the STL buffers arrive with it), never reset by
+// the mode switch, so the camera survives everything but fit-view.
+class ViewerCanvas extends LitElement {
+  static properties = {
+    parts: { type: Array },
+    visibleParts: { type: Object },
+    exploded: { type: Boolean },
+    explodeProgress: { type: Number },
+    mode: { type: String },
+  };
+
+  static styles = css`
+    :host { display: block; }
+    #container { width: 100%; height: 100%;
+                 background: linear-gradient(#fbfaf8, #d6dbe0); }
+  `;
+
+  constructor() {
+    super();
+    this.parts = [];
+    this.visibleParts = new Map();
+    this.exploded = false;
+    this.explodeProgress = 0; // 0 assembled .. 1 exploded
+    this.mode = '3d';
+    this.meshes = new Map();
+    this.fitted = false;
+  }
+
+  firstUpdated() {
+    this.container = this.renderRoot.querySelector('#container');
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.container.appendChild(this.renderer.domElement);
+    this.scene = new THREE.Scene();
+
+    // The model is Z-up (the assembly frame: Z is the height).
+    this.camera = new THREE.PerspectiveCamera(45, 1, 1, 100000);
+    this.camera.up.set(0, 0, 1);
+    this.camera.position.set(900, -1300, 900);
+
+    // Snappy damping: the 0.05 default glides too long for a bench-sized
+    // model. OrbitControls is scale-invariant (rotation in radians per
+    // pixel, multiplicative dolly), so the rotate/zoom speeds stay at 1.0
+    // regardless of the model's physical size.
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.12;
+
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.0));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+    sun.position.set(-800, -1200, 1600);
+    this.scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.5);
+    fill.position.set(900, 600, 400);
+    this.scene.add(fill);
+
+    // A subtle ground grid for scale: 50 mm cells, 1 mm below the model so
+    // it never z-fights the bottom board's underside.
+    const grid = new THREE.GridHelper(1200, 24, 0xb0b0b0, 0xd6d6d6);
+    grid.rotation.x = Math.PI / 2;
+    grid.position.z = -1;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.4;
+    this.scene.add(grid);
+
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(this.container);
+    this.renderer.setAnimationLoop(() => {
+      this.stepExplode();
+      this.controls.update();
+      if (this.mode !== 'drawings') this.renderer.render(this.scene, this.camera);
+    });
+    if (this.parts.length) this.rebuildMeshes();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.renderer?.setAnimationLoop(null);
+    this.resizeObserver?.disconnect();
+  }
+
+  updated(changed) {
+    if (changed.has('parts')) this.rebuildMeshes();
+    if (changed.has('visibleParts')) this.applyVisibility();
+    if (changed.has('mode') && this.mode === '3d') this.resize();
+    if (changed.has('exploded')) {
+      this.explodeAnim = { from: this.explodeProgress, to: this.exploded ? 1 : 0,
+                           start: performance.now() };
+    }
+  }
+
+  rebuildMeshes() {
+    for (const mesh of this.meshes.values()) {
+      this.scene.remove(mesh);
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
-    meshes = [];
-    await Promise.all(manifest.parts.map(async part => {
-      const r = await fetch(part.file, { cache: 'reload' });
-      if (!r.ok) throw new Error(`${part.file}: HTTP ${r.status}`);
+    this.meshes = new Map();
+    for (const part of this.parts) {
       const mesh = new THREE.Mesh(
-        new STLLoader().parse(await r.arrayBuffer()),
+        new STLLoader().parse(part.stl),
         new THREE.MeshStandardMaterial({ color: part.color, metalness: 0.1, roughness: 0.75 }),
       );
       mesh.name = part.name;
-      mesh.visible = visible.has(part.name) ? visible.get(part.name) : part.visible;
-      visible.set(part.name, mesh.visible);
+      mesh.visible = this.visibleParts.get(part.name) !== false;
       mesh.userData.explode_offset = part.explode_offset;
-      mesh.userData.group = part.group;
-      mesh.userData.order = part.order;
-      scene.add(mesh);
-      meshes.push(mesh);
-    }));
-    meshes.sort((a, b) => a.userData.order - b.userData.order);
-    buildSidebar();
-    applyExplode(explodeAmount);
-    drawings = manifest.drawings || [];
-    buildDrawingTabs();
-    if (firstFit) { fitView(); firstFit = false; }
-    status.textContent = `${manifest.parts.length} parts, version ${version}`;
-  } finally {
-    building = false;
-  }
-}
-
-async function poll() {
-  try {
-    const v = (await fetchJson('version.json')).version;
-    if (v !== version) {
-      version = v;
-      status.textContent = 'reloading…';
-      await rebuild();
+      this.scene.add(mesh);
+      this.meshes.set(part.name, mesh);
     }
-  } catch (e) {
-    status.textContent = `poll: ${e}`;
+    this.applyExplode(this.explodeProgress);
+    if (!this.fitted && this.meshes.size) { this.fitView(); this.fitted = true; }
   }
-}
 
-poll();
-setInterval(poll, 2000);
-
-function buildSidebar() {
-  partsDiv.replaceChildren();
-  let group = null;
-  for (const mesh of meshes) {
-    if (mesh.userData.group !== group) {
-      group = mesh.userData.group;
-      const head = document.createElement('div');
-      head.className = 'group';
-      head.textContent = group;
-      partsDiv.append(head);
+  applyVisibility() {
+    for (const [name, mesh] of this.meshes) {
+      mesh.visible = this.visibleParts.get(name) !== false;
     }
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.checked = mesh.visible;
-    box.onchange = () => {
-      mesh.visible = box.checked;
-      visible.set(mesh.name, box.checked);
-    };
-    const label = document.createElement('label');
-    label.append(box, ' ', mesh.name);
-    partsDiv.append(label);
+  }
+
+  // Exploded view: each part slides along its own assembly/removal axis
+  // (the manifest's explode offset, from the model's two placements) with
+  // a short ease — the camera stays where the user left it.
+  applyExplode(t) {
+    for (const mesh of this.meshes.values()) {
+      const o = mesh.userData.explode_offset;
+      mesh.position.set(o[0] * t, o[1] * t, o[2] * t);
+    }
+  }
+
+  stepExplode() {
+    if (!this.explodeAnim) return;
+    const k = (performance.now() - this.explodeAnim.start) / 300;
+    if (k >= 1) {
+      this.explodeProgress = this.explodeAnim.to;
+      this.explodeAnim = null;
+    } else {
+      const ease = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+      this.explodeProgress = this.explodeAnim.from + (this.explodeAnim.to - this.explodeAnim.from) * ease;
+    }
+    this.applyExplode(this.explodeProgress);
+  }
+
+  fitView() {
+    const box = new THREE.Box3();
+    for (const mesh of this.meshes.values()) if (mesh.visible) box.expandByObject(mesh);
+    if (box.isEmpty()) return;
+    const center = box.getCenter(new THREE.Vector3());
+    const span = box.getSize(new THREE.Vector3()).length();
+    const dist = span * 1.2 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    this.controls.target.copy(center);
+    this.camera.position.copy(center).addScaledVector(dir, dist);
+    this.controls.update();
+  }
+
+  resize() {
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    if (!w || !h) return; // display: none behind the Drawings panel
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  render() {
+    return html`<div id="container"></div>`;
   }
 }
 
-// Exploded view: each part slides along its own assembly/removal axis
-// (the manifest's explode offset, from the model's two placements) with
-// a short ease — the camera stays where the user left it.
-function applyExplode(t) {
-  for (const mesh of meshes) {
-    const o = mesh.userData.explode_offset;
-    mesh.position.set(o[0] * t, o[1] * t, o[2] * t);
+// The shop-drawing sheets: one tab per sheet, the true-scale SVG scaled
+// to fit, cache-busted on every rebuild (v= the polled version counter).
+class DrawingsPanel extends LitElement {
+  static properties = {
+    drawings: { type: Array },
+    selected: { type: String },
+    version: { type: Number },
+  };
+
+  static styles = css`
+    :host {
+      display: flex;
+      flex-direction: column;
+      padding: 12px 12px 0 12px;
+      background: #fff;
+    }
+    button { margin-bottom: 10px; }
+    button.active { background: #fff; font-weight: 600; }
+    #tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+    #tabs button { margin-bottom: 0; }
+    img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+  `;
+
+  constructor() {
+    super();
+    this.drawings = [];
+    this.selected = '';
+    this.version = 0;
+  }
+
+  render() {
+    const current = this.drawings.find(d => d.name === this.selected);
+    return html`
+      <div id="tabs">
+        ${this.drawings.map(d => html`
+          <button class=${d.name === this.selected ? 'active' : ''}
+                  @click=${() => this.dispatchEvent(
+                    new CustomEvent('drawing-select', { detail: d.name }))}>${d.name}</button>`)}
+      </div>
+      ${current ? html`<img alt="shop drawing" src="${current.file}?v=${this.version}">` : null}
+    `;
   }
 }
 
-function setExplode(on) {
-  explodeAnim = { from: explodeAmount, to: on ? 1 : 0, start: performance.now() };
-}
+// The root: owns the state (parts, explode, drawing, mode), the
+// version.json polling and the layout. The STL buffers are fetched
+// here and travel inside the parts property; the canvas rebuilds
+// synchronously from them, so no in-flight build can be superseded.
+class ShelfViewer extends LitElement {
+  static properties = {
+    parts: { type: Array },
+    visibleParts: { type: Object },
+    drawings: { type: Array },
+    selectedDrawing: { type: String },
+    exploded: { type: Boolean },
+    mode: { type: String },
+    version: { type: Number },
+    status: { type: String },
+  };
 
-const explodeBox = document.getElementById('explode');
-explodeBox.onchange = () => setExplode(explodeBox.checked);
+  static styles = css`
+    :host { display: flex; height: 100%; }
+    viewer-canvas, drawings-panel { flex: 1; min-width: 0; }
+    viewer-canvas.hidden, drawings-panel.hidden { display: none; }
+  `;
 
-function stepExplode() {
-  if (!explodeAnim) return;
-  const k = Math.min(1, (performance.now() - explodeAnim.start) / 300);
-  const ease = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
-  explodeAmount = explodeAnim.from + (explodeAnim.to - explodeAnim.from) * ease;
-  applyExplode(explodeAmount);
-  if (k >= 1) explodeAnim = null;
-}
-
-// Drawings panel: the true-scale shop sheets (make py-drawings), one
-// tab per sheet; the img cache-busts on every rebuild so a
-// re-generated sheet shows without a manual refresh.
-const mode3d = document.getElementById('mode-3d');
-const modeDwgs = document.getElementById('mode-dwgs');
-
-function setMode(dwgs) {
-  // three.js owns the canvas's inline display (its constructor sets
-  // display: block, which beats any stylesheet rule) — so the mode
-  // switch toggles that inline style, not a CSS class.
-  document.body.classList.toggle('dwgs', dwgs);
-  renderer.domElement.style.display = dwgs ? 'none' : 'block';
-  mode3d.classList.toggle('active', !dwgs);
-  modeDwgs.classList.toggle('active', dwgs);
-  if (!dwgs) resize();
-}
-mode3d.onclick = () => setMode(false);
-modeDwgs.onclick = () => setMode(true);
-
-function buildDrawingTabs() {
-  const tabs = document.getElementById('dwg-tabs');
-  tabs.replaceChildren();
-  modeDwgs.style.display = drawings.length ? '' : 'none';
-  if (!drawings.length) {
-    setMode(false);
-    return;
+  constructor() {
+    super();
+    this.parts = [];
+    this.visibleParts = new Map(); // name -> checkbox state, survives reloads
+    this.drawings = [];
+    this.selectedDrawing = '';
+    this.exploded = false;
+    this.mode = '3d';
+    this.version = 0; // the build this page is showing; any bump reloads it
+    this.status = 'loading…';
+    this.polling = false;
   }
-  if (!drawings.some(d => d.name === drawing)) drawing = drawings[0].name;
-  for (const d of drawings) {
-    const b = document.createElement('button');
-    b.textContent = d.name;
-    if (d.name === drawing) b.classList.add('active');
-    b.onclick = () => { drawing = d.name; buildDrawingTabs(); };
-    tabs.append(b);
+
+  firstUpdated() {
+    this.poll();
+    this.timer = setInterval(() => this.poll(), 2000);
   }
-  const current = drawings.find(d => d.name === drawing);
-  document.getElementById('dwg-img').src = `${current.file}?v=${version}`;
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    clearInterval(this.timer);
+  }
+
+  // Auto-reload: poll version.json; a new version re-fetches the manifest
+  // and the STLs, and the new parts property flows down to the canvas,
+  // which rebuilds in place — the camera, the checkboxes, the explode
+  // amount and the selected drawing stay as they are. The first poll does
+  // the initial build.
+  async poll() {
+    if (this.polling) return;
+    this.polling = true;
+    try {
+      const v = (await fetchJson('version.json')).version;
+      if (v !== this.version) {
+        this.version = v;
+        this.status = 'reloading…';
+        const manifest = await fetchJson('manifest.json');
+        const parts = await Promise.all(manifest.parts.map(async part => {
+          const r = await fetch(part.file, { cache: 'reload' });
+          if (!r.ok) throw new Error(`${part.file}: HTTP ${r.status}`);
+          return { ...part, stl: await r.arrayBuffer() };
+        }));
+        const visible = new Map(this.visibleParts);
+        for (const part of parts) {
+          if (!visible.has(part.name)) visible.set(part.name, part.visible);
+        }
+        this.visibleParts = visible;
+        this.parts = parts;
+        this.drawings = manifest.drawings || [];
+        if (!this.drawings.length) this.mode = '3d';
+        if (!this.drawings.some(d => d.name === this.selectedDrawing)) {
+          this.selectedDrawing = this.drawings[0]?.name ?? '';
+        }
+        this.status = `${parts.length} parts, version ${this.version}`;
+      }
+    } catch (e) {
+      this.status = `poll: ${e}`;
+    } finally {
+      this.polling = false;
+    }
+  }
+
+  render() {
+    return html`
+      <part-sidebar
+        .parts=${this.parts}
+        .visibleParts=${this.visibleParts}
+        .exploded=${this.exploded}
+        .mode=${this.mode}
+        .hasDrawings=${this.drawings.length > 0}
+        .status=${this.status}
+        @part-toggle=${e => {
+          this.visibleParts = new Map(this.visibleParts).set(e.detail.name, e.detail.checked);
+        }}
+        @explode-toggle=${e => { this.exploded = e.detail; }}
+        @mode-set=${e => { this.mode = e.detail; }}
+        @fit=${() => this.fitView()}
+      ></part-sidebar>
+      <viewer-canvas
+        class=${this.mode === '3d' ? '' : 'hidden'}
+        .parts=${this.parts}
+        .visibleParts=${this.visibleParts}
+        .exploded=${this.exploded}
+        .mode=${this.mode}
+      ></viewer-canvas>
+      <drawings-panel
+        class=${this.mode === 'drawings' ? '' : 'hidden'}
+        .drawings=${this.drawings}
+        .selected=${this.selectedDrawing}
+        .version=${this.version}
+        @drawing-select=${e => { this.selectedDrawing = e.detail; }}
+      ></drawings-panel>
+    `;
+  }
+
+  fitView() {
+    this.renderRoot.querySelector('viewer-canvas').fitView();
+  }
 }
 
-function fitView() {
-  const box = new THREE.Box3();
-  for (const mesh of meshes) if (mesh.visible) box.expandByObject(mesh);
-  if (box.isEmpty()) return;
-  const center = box.getCenter(new THREE.Vector3());
-  const span = box.getSize(new THREE.Vector3()).length();
-  const dist = span * 1.2 / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-  const dir = camera.position.clone().sub(controls.target).normalize();
-  controls.target.copy(center);
-  camera.position.copy(center).addScaledVector(dir, dist);
-  controls.update();
-}
-document.getElementById('fit').onclick = fitView;
-
-function resize() {
-  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
-  renderer.setSize(w, h);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-}
-window.addEventListener('resize', resize);
-resize();
-
-renderer.setAnimationLoop(() => {
-  stepExplode();
-  controls.update();
-  if (!document.body.classList.contains('dwgs')) renderer.render(scene, camera);
-});
-
+customElements.define('part-sidebar', PartSidebar);
+customElements.define('viewer-canvas', ViewerCanvas);
+customElements.define('drawings-panel', DrawingsPanel);
+customElements.define('shelf-viewer', ShelfViewer);
 </script>
 </body>
 </html>

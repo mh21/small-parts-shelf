@@ -211,7 +211,8 @@ zoom, per-part visibility toggles, an eased exploded-view toggle, and a
 Drawings panel with the true-scale shop sheets (`make py-drawings`
 generates them) — that reloads itself whenever the export runs again;
 `make py-view-watch` re-exports on every save under `python/`, closing
-the edit-and-see loop.
+the edit-and-see loop. The viewer is built with Lit web components and
+three.js, both from CDN — no build step.
 
 ## Parameters
 
