@@ -1,0 +1,307 @@
+"""FastAPI construction server — serves the model on demand.
+
+Replaces the static STL-export pipeline for live viewing: no files are
+written; the server builds the model in-process and streams the
+tessellations. The viewer page (viewer/viewer.html, served at /) picks
+its data source at boot: /api/version here, or version.json on a static
+file server — the same page serves both pipelines.
+
+API surface:
+
+    GET  /api/version                     the reload counter
+    GET  /api/parts                       the manifest: parts in the
+                                          sidebar's reading order with
+                                          group, color, explode offset,
+                                          and the part's construction
+                                          steps (labels in build order)
+    GET  /api/parts/{name}/mesh           the final part as binary STL,
+                                          in its assembled position
+    GET  /api/parts/{name}/mesh?step=N    the construction state at step
+                                          N as binary STL, in the part's
+                                          own frame (0 = raw stock,
+                                          last = complete)
+    GET  /api/parts/{name}/steps          the step list: step + label
+    GET  /api/parts/{name}/explode-offset the explode vector (the model's
+                                          own assembled-to-exploded shift)
+    GET  /api/drawings/{sheet}            the SVG shop sheets
+    POST /api/reload                      rebuild from the source modules
+                                          (parameter edits under python/
+                                          take effect) and bump the version
+
+The step states are built eagerly per (re)load — the generators must be
+driven to completion in one go (see model_steps' contract) — while the
+STL tessellations happen lazily per request and cache in memory. The
+assembly's final meshes come from export_viewer.viewer_parts, so the
+API and the static pipeline serve identical geometry.
+
+POST /api/reload re-imports model, model_steps and export_viewer, then
+swaps in a fresh Store; a failed reload (a violated guard, a syntax
+error mid-edit) keeps the previous build serving and reports the error,
+so the edit-and-see loop never shows a broken page.
+
+Usage (make py-serve): uvicorn server:app --host 127.0.0.1 --port 8642
+"""
+
+import importlib
+import tempfile
+import threading
+from contextlib import asynccontextmanager
+
+import uvicorn
+from build123d import export_stl
+from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+import export_viewer as ev
+import model as m
+import model_steps as ms
+
+
+class Version(BaseModel):
+    version: int
+
+
+class VersionFile(BaseModel):
+    """The boot-probe shape: version.json exists on both pipelines; the
+    construction server's copy carries the api flag."""
+
+    version: int
+    api: bool = False
+
+
+class Step(BaseModel):
+    step: int
+    label: str
+
+
+class Part(BaseModel):
+    name: str
+    group: str
+    order: int
+    color: str
+    visible: bool
+    explode_offset: list[float]
+    file: str
+    step_model: str
+    steps: list[Step]
+
+
+class Drawing(BaseModel):
+    name: str
+    file: str
+
+
+class Manifest(BaseModel):
+    version: int
+    parts: list[Part]
+    drawings: list[Drawing]
+
+
+class ExplodeOffset(BaseModel):
+    name: str
+    explode_offset: list[float]
+
+
+def _tessellate(shape) -> bytes:
+    """The shape as binary STL bytes — export_stl writes files, so the
+    tessellation round-trips through a temp file and caches in memory."""
+    with tempfile.NamedTemporaryFile(suffix=".stl") as f:
+        export_stl(shape, f.name)
+        f.seek(0)
+        return f.read()
+
+
+class Store:
+    """One consistent build of the model: the checked parameters, the
+    placed assembly parts, the construction step states, and the
+    tessellation cache. Rebuilt whole on /api/reload; each request
+    holds the reference it started with, so a rebuild never serves a
+    mix of two builds."""
+
+    def __init__(self, version: int):
+        self.version = version
+        self.p, self.d = m.checked(m.Params())
+        self.parts = ev.viewer_parts(self.p, self.d)  # (name, assembled, exploded)
+        self._by_name = {name: (asm, exp) for name, asm, exp in self.parts}
+        # The step states per step model, built once (the generators
+        # must run to completion in one call — see model_steps).
+        used = {ms.step_model(name) for name, _, _ in self.parts}
+        self.steps = {key: list(ms.STEP_MODELS[key](self.p, self.d)) for key in sorted(used)}
+        self._meshes: dict[tuple[str, int | None], bytes] = {}
+        self._mesh_lock = threading.Lock()
+
+    def steps_of(self, name: str) -> list[dict]:
+        states = self.steps[ms.step_model(name)]
+        return [{"step": i, "label": label} for i, (label, _) in enumerate(states)]
+
+    def explode_offset(self, name: str) -> list[float]:
+        asm, exp = self._by_name[name]
+        return ev._offset(asm, exp)
+
+    def mesh(self, name: str, step: int | None = None) -> bytes:
+        """The part's STL: its assembled position (step None) or its
+        construction state at step (the part's own frame)."""
+        key = (name, step)
+        with self._mesh_lock:
+            cached = self._meshes.get(key)
+        if cached is not None:
+            return cached
+        if step is None:
+            shape = self._by_name[name][0]
+        else:
+            states = self.steps[ms.step_model(name)]
+            if not 0 <= step < len(states):
+                raise IndexError(step)
+            shape = states[step][1]
+        data = _tessellate(shape)
+        with self._mesh_lock:
+            return self._meshes.setdefault(key, data)
+
+    def manifest(self) -> dict:
+        parts = sorted(self.parts, key=lambda t: ev._sidebar_key(t[0]))
+        out = []
+        for order, (name, asm, _) in enumerate(parts):
+            out.append(
+                {
+                    "name": name,
+                    "group": ev._GROUPS[ev._sidebar_key(name)[0]],
+                    "order": order,
+                    "color": ev._hex(asm.color),
+                    "visible": True,
+                    "explode_offset": self.explode_offset(name),
+                    "file": f"/api/parts/{name}/mesh",
+                    "step_model": ms.step_model(name),
+                    "steps": self.steps_of(name),
+                }
+            )
+        return {"version": self.version, "parts": out, "drawings": self._drawings()}
+
+    def _drawings(self) -> list[dict]:
+        out = []
+        for name, filename in ev.DRAWINGS.items():
+            if (ev.REPO / "renders" / filename).exists():
+                out.append({"name": name, "file": f"/api/drawings/{name}"})
+        return out
+
+
+_store: Store | None = None
+_store_lock = threading.Lock()
+
+
+def get_store() -> Store:
+    """The current build; the first call builds it (version 1)."""
+    global _store
+    with _store_lock:
+        if _store is None:
+            _store = Store(version=1)
+        return _store
+
+
+def _reload_modules() -> None:
+    """Re-import the model modules so source edits take effect: model
+    first (the others import it), then its dependents."""
+    importlib.reload(m)
+    importlib.reload(ms)
+    importlib.reload(ev)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    get_store()  # build before the port accepts requests
+    yield
+
+
+app = FastAPI(title="small-parts-shelf", lifespan=lifespan)
+
+
+def _require_part(store: Store, name: str) -> None:
+    if name not in store._by_name:
+        raise HTTPException(status_code=404, detail=f"no part {name!r}")
+
+
+@app.get("/api/version", response_model=Version)
+def get_version() -> Version:
+    return Version(version=get_store().version)
+
+
+@app.get("/version.json", response_model=VersionFile, include_in_schema=False)
+def version_file() -> VersionFile:
+    """The boot probe: the viewer fetches version.json on either
+    pipeline; this copy marks itself as the construction server's."""
+    return VersionFile(version=get_store().version, api=True)
+
+
+@app.get("/api/parts", response_model=Manifest)
+def get_parts() -> Manifest:
+    return get_store().manifest()
+
+
+@app.get("/api/parts/{name}/steps", response_model=list[Step])
+def get_steps(name: str) -> list[Step]:
+    store = get_store()
+    _require_part(store, name)
+    return store.steps_of(name)
+
+
+@app.get("/api/parts/{name}/mesh")
+def get_mesh(name: str, step: int | None = None) -> Response:
+    store = get_store()
+    _require_part(store, name)
+    try:
+        data = store.mesh(name, step)
+    except IndexError:
+        n = len(store.steps[ms.step_model(name)])
+        raise HTTPException(
+            status_code=404,
+            detail=f"part {name!r} has no step {step} (0..{n - 1})",
+        ) from None
+    return Response(content=data, media_type="model/stl")
+
+
+@app.get("/api/parts/{name}/explode-offset", response_model=ExplodeOffset)
+def get_explode_offset(name: str) -> ExplodeOffset:
+    store = get_store()
+    _require_part(store, name)
+    return ExplodeOffset(name=name, explode_offset=store.explode_offset(name))
+
+
+@app.get("/api/drawings/{sheet}")
+def get_drawing(sheet: str) -> FileResponse:
+    filename = ev.DRAWINGS.get(sheet)
+    if filename is None:
+        raise HTTPException(status_code=404, detail=f"no drawing sheet {sheet!r}")
+    path = ev.REPO / "renders" / filename
+    if not path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"sheet {sheet!r} not generated yet — run make py-drawings",
+        )
+    return FileResponse(path, media_type="image/svg+xml")
+
+
+@app.post("/api/reload", response_model=Version)
+def reload_model() -> Version:
+    global _store
+    old = get_store()
+    try:
+        _reload_modules()
+        new = Store(version=old.version + 1)
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"reload failed, previous build keeps serving: {e}",
+        ) from e
+    with _store_lock:
+        _store = new
+    return Version(version=new.version)
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/viewer.html", include_in_schema=False)
+def viewer_html() -> FileResponse:
+    return FileResponse(ev.HTML)
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=8642)

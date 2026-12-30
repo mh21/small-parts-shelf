@@ -13,4 +13,10 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8",
+    # the construction server (make py-serve): the API stack is dev-only
+    # tooling, like pytest — the model itself needs nothing beyond the
+    # pinned dependencies above
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "pydantic>=2.10",
 ]
