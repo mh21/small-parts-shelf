@@ -45,8 +45,8 @@ async function fetchJson(file) {
 }
 
 // The sidebar: a controlled component rendering the parts list, the
-// explode checkbox, the mode switch and the status line — all state
-// lives in <shelf-viewer>, changes travel up as events.
+// explode checkbox, the step browser, the mode switch and the status
+// line — all state lives in <shelf-viewer>, changes travel up as events.
 class PartSidebar extends LitElement {
   static properties = {
     parts: { type: Array },
@@ -54,6 +54,10 @@ class PartSidebar extends LitElement {
     exploded: { type: Boolean },
     mode: { type: String },
     hasDrawings: { type: Boolean },
+    hasSteps: { type: Boolean },
+    steps: { type: Array },
+    selectedPart: { type: String },
+    selectedStep: { type: Number },
     status: { type: String },
   };
 
@@ -71,6 +75,16 @@ class PartSidebar extends LitElement {
     #viewmode { display: flex; gap: 4px; margin-bottom: 10px; }
     #viewmode button { flex: 1; margin-bottom: 0; }
     #toggles { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #ddd; }
+    #stepper { margin-bottom: 10px; }
+    #stepper label { margin-bottom: 6px; }
+    #stepper select {
+      width: 100%; box-sizing: border-box; margin-top: 2px;
+      font: inherit; padding: 2px;
+    }
+    #stepctl { display: flex; gap: 4px; align-items: center; }
+    #stepctl button { margin-bottom: 0; padding: 2px 8px; }
+    #stepctl input[type=range] { flex: 1; min-width: 0; }
+    #steplabel { color: #555; font-size: 12px; margin-top: 3px; }
     #parts { margin-bottom: 10px; }
     .group { margin-top: 8px; font-weight: 600; font-size: 11px;
              text-transform: uppercase; letter-spacing: 0.05em; color: #999; }
@@ -88,6 +102,10 @@ class PartSidebar extends LitElement {
     this.exploded = false;
     this.mode = '3d';
     this.hasDrawings = false;
+    this.hasSteps = false;
+    this.steps = null;
+    this.selectedPart = '';
+    this.selectedStep = 0;
     this.status = '';
   }
 
@@ -109,6 +127,32 @@ class PartSidebar extends LitElement {
         <label><input type="checkbox" .checked=${this.exploded}
                       @change=${e => this.emit('explode-toggle', e.target.checked)}> Exploded</label>
       </div>
+      ${this.hasSteps ? html`
+        <div id="stepper">
+          <label>Construction
+            <select @change=${e => this.emit('select-part', e.target.value)}>
+              <option value="" ?selected=${this.selectedPart === ''}>full assembly</option>
+              ${this.parts.map(p => html`
+                <option value=${p.name} ?selected=${p.name === this.selectedPart}>
+                  ${p.name}</option>`)}
+            </select>
+          </label>
+          ${this.steps ? html`
+            <div id="stepctl">
+              <button @click=${() =>
+                this.emit('step-set', Math.max(0, this.selectedStep - 1))}>&#8249;</button>
+              <input type="range" min="0" max=${this.steps.length - 1}
+                     .value=${String(this.selectedStep)}
+                     @input=${e => this.emit('step-set', +e.target.value)}>
+              <button @click=${() =>
+                this.emit('step-set', Math.min(this.steps.length - 1, this.selectedStep + 1))}>
+                &#8250;</button>
+            </div>
+            <div id="steplabel">
+              ${this.selectedStep + 1}/${this.steps.length} —
+              ${this.steps[this.selectedStep]?.label}
+            </div>` : null}
+        </div>` : null}
       <div id="parts">
         ${this.parts.map((part, i) => html`
           ${i === 0 || this.parts[i - 1].group !== part.group
@@ -129,6 +173,9 @@ class PartSidebar extends LitElement {
 // meshes stay imperative three.js objects — rebuilt synchronously from
 // the parts property (the STL buffers arrive with it), never reset by
 // the mode switch, so the camera survives everything but fit-view.
+// While a part is selected for step browsing, the solo mesh (the
+// part's construction state, in its own frame) replaces the assembly
+// on screen; the part meshes stay in the scene, hidden.
 class ViewerCanvas extends LitElement {
   static properties = {
     parts: { type: Array },
@@ -136,6 +183,7 @@ class ViewerCanvas extends LitElement {
     exploded: { type: Boolean },
     explodeProgress: { type: Number },
     mode: { type: String },
+    solo: { type: Object },
   };
 
   static styles = css`
@@ -151,7 +199,9 @@ class ViewerCanvas extends LitElement {
     this.exploded = false;
     this.explodeProgress = 0; // 0 assembled .. 1 exploded
     this.mode = '3d';
+    this.solo = null;
     this.meshes = new Map();
+    this.soloMesh = null;
     this.fitted = false;
   }
 
@@ -212,6 +262,7 @@ class ViewerCanvas extends LitElement {
 
   updated(changed) {
     if (changed.has('parts')) this.rebuildMeshes();
+    if (changed.has('solo')) this.rebuildSolo();
     if (changed.has('visibleParts')) this.applyVisibility();
     if (changed.has('mode') && this.mode === '3d') this.resize();
     if (changed.has('exploded')) {
@@ -233,19 +284,43 @@ class ViewerCanvas extends LitElement {
         new THREE.MeshStandardMaterial({ color: part.color, metalness: 0.1, roughness: 0.75 }),
       );
       mesh.name = part.name;
-      mesh.visible = this.visibleParts.get(part.name) !== false;
       mesh.userData.explode_offset = part.explode_offset;
       this.scene.add(mesh);
       this.meshes.set(part.name, mesh);
     }
+    this.applyVisibility();
     this.applyExplode(this.explodeProgress);
     if (!this.fitted && this.meshes.size) { this.fitView(); this.fitted = true; }
   }
 
-  applyVisibility() {
-    for (const [name, mesh] of this.meshes) {
-      mesh.visible = this.visibleParts.get(name) !== false;
+  // The selected part's construction state, shown alone in its own
+  // frame; stepping swaps the geometry in place (the camera stays).
+  rebuildSolo() {
+    if (this.soloMesh) {
+      this.scene.remove(this.soloMesh);
+      this.soloMesh.geometry.dispose();
+      this.soloMesh.material.dispose();
+      this.soloMesh = null;
     }
+    if (this.solo && this.solo.stl) {
+      const mesh = new THREE.Mesh(
+        new STLLoader().parse(this.solo.stl),
+        new THREE.MeshStandardMaterial(
+          { color: this.solo.color, metalness: 0.1, roughness: 0.75 }),
+      );
+      mesh.name = `solo-${this.solo.name}`;
+      this.scene.add(mesh);
+      this.soloMesh = mesh;
+    }
+    this.applyVisibility();
+  }
+
+  applyVisibility() {
+    const soloOn = !!this.soloMesh;
+    for (const [name, mesh] of this.meshes) {
+      mesh.visible = !soloOn && this.visibleParts.get(name) !== false;
+    }
+    if (this.soloMesh) this.soloMesh.visible = true;
   }
 
   // Exploded view: each part slides along its own assembly/removal axis
@@ -274,6 +349,7 @@ class ViewerCanvas extends LitElement {
   fitView() {
     const box = new THREE.Box3();
     for (const mesh of this.meshes.values()) if (mesh.visible) box.expandByObject(mesh);
+    if (this.soloMesh) box.expandByObject(this.soloMesh);
     if (box.isEmpty()) return;
     const center = box.getCenter(new THREE.Vector3());
     const span = box.getSize(new THREE.Vector3()).length();
@@ -341,10 +417,17 @@ class DrawingsPanel extends LitElement {
   }
 }
 
-// The root: owns the state (parts, explode, drawing, mode), the
-// version.json polling and the layout. The STL buffers are fetched
-// here and travel inside the parts property; the canvas rebuilds
-// synchronously from them, so no in-flight build can be superseded.
+// The root: owns the state (parts, explode, drawing, mode, the step
+// browsing selection), the version polling and the layout. The STL
+// buffers are fetched here and travel inside the parts property; the
+// canvas rebuilds synchronously from them, so no in-flight build can
+// be superseded.
+//
+// The page serves both pipelines: the construction server (make
+// py-serve — /api/version, /api/parts, per-part mesh and step URLs)
+// or the static exports (make py-view-export — version.json,
+// manifest.json, parts/*.stl). The boot probe tells them apart; the
+// step browser appears only when the manifest carries step data.
 class ShelfViewer extends LitElement {
   static properties = {
     parts: { type: Array },
@@ -354,6 +437,9 @@ class ShelfViewer extends LitElement {
     exploded: { type: Boolean },
     mode: { type: String },
     version: { type: Number },
+    selectedPart: { type: String },
+    selectedStep: { type: Number },
+    solo: { type: Object },
     status: { type: String },
   };
 
@@ -372,11 +458,33 @@ class ShelfViewer extends LitElement {
     this.exploded = false;
     this.mode = '3d';
     this.version = 0; // the build this page is showing; any bump reloads it
+    this.selectedPart = ''; // '' = the full assembly; a name = step browsing
+    this.selectedStep = 0;
+    this.solo = null; // {name, step, color, stl} — the part's current state
     this.status = 'loading…';
     this.polling = false;
+    this.soloRequest = 0; // supersedes stale step-mesh fetches
   }
 
-  firstUpdated() {
+  async firstUpdated() {
+    // Boot probe: version.json exists on both pipelines — the
+    // construction server's copy carries the api flag, the static
+    // export's doesn't. A refused connection means the server is still
+    // starting; retry briefly before deciding, so the probe never 404s
+    // (a failed fetch would log a console error on the other pipeline).
+    for (let i = 0; ; i++) {
+      try {
+        const r = await fetch('version.json', { cache: 'no-cache' });
+        if (r.ok) {
+          this.api = !!(await r.json()).api;
+          break;
+        }
+      } catch (e) { /* connection refused: server still starting */ }
+      if (i > 40) { this.api = false; break; } // ~10 s: let the poll show the error
+      await new Promise(res => setTimeout(res, 250));
+    }
+    this.versionUrl = this.api ? 'api/version' : 'version.json';
+    this.manifestUrl = this.api ? 'api/parts' : 'manifest.json';
     this.poll();
     this.timer = setInterval(() => this.poll(), 2000);
   }
@@ -386,20 +494,21 @@ class ShelfViewer extends LitElement {
     clearInterval(this.timer);
   }
 
-  // Auto-reload: poll version.json; a new version re-fetches the manifest
-  // and the STLs, and the new parts property flows down to the canvas,
-  // which rebuilds in place — the camera, the checkboxes, the explode
-  // amount and the selected drawing stay as they are. The first poll does
-  // the initial build.
+  // Auto-reload: poll the version; a new version re-fetches the
+  // manifest and the STLs, and the new parts property flows down to
+  // the canvas, which rebuilds in place — the camera, the checkboxes,
+  // the explode amount, the selected drawing, the selected part and
+  // its step all stay as they are. The first poll does the initial
+  // build.
   async poll() {
     if (this.polling) return;
     this.polling = true;
     try {
-      const v = (await fetchJson('version.json')).version;
+      const v = (await fetchJson(this.versionUrl)).version;
       if (v !== this.version) {
         this.version = v;
         this.status = 'reloading…';
-        const manifest = await fetchJson('manifest.json');
+        const manifest = await fetchJson(this.manifestUrl);
         const parts = await Promise.all(manifest.parts.map(async part => {
           const r = await fetch(part.file, { cache: 'reload' });
           if (!r.ok) throw new Error(`${part.file}: HTTP ${r.status}`);
@@ -416,6 +525,16 @@ class ShelfViewer extends LitElement {
         if (!this.drawings.some(d => d.name === this.selectedDrawing)) {
           this.selectedDrawing = this.drawings[0]?.name ?? '';
         }
+        // keep the step browsing valid: a vanished part returns to the
+        // assembly, a kept part re-fetches its current step
+        const kept = parts.find(p => p.name === this.selectedPart);
+        if (this.selectedPart && !kept) {
+          this.selectedPart = '';
+          this.solo = null;
+        } else if (kept) {
+          this.selectedStep = Math.min(this.selectedStep, kept.steps.length - 1);
+          await this.fetchSolo();
+        }
         this.status = `${parts.length} parts, version ${this.version}`;
       }
     } catch (e) {
@@ -425,7 +544,34 @@ class ShelfViewer extends LitElement {
     }
   }
 
+  // Step browsing: selecting a part shows its construction states
+  // alone, in the part's own frame — the mesh at the current step,
+  // fetched from the same URL the assembly uses plus the step
+  // parameter, version-scoped so a rebuild invalidates it.
+  async selectPart(name) {
+    this.selectedPart = name;
+    if (!name) { this.solo = null; return; } // back to the full assembly
+    const part = this.parts.find(p => p.name === name);
+    this.selectedStep = part.steps.length - 1; // start at the finished part
+    await this.fetchSolo();
+    this.renderRoot.querySelector('viewer-canvas').fitView();
+  }
+
+  async fetchSolo() {
+    const part = this.parts.find(p => p.name === this.selectedPart);
+    if (!part || !part.steps) { this.solo = null; return; }
+    const req = ++this.soloRequest;
+    const r = await fetch(`${part.file}?v=${this.version}&step=${this.selectedStep}`);
+    if (!r.ok) { this.status = `step mesh: HTTP ${r.status}`; return; }
+    const stl = await r.arrayBuffer();
+    if (req !== this.soloRequest) return; // a newer step superseded this fetch
+    this.solo = {
+      name: part.name, step: this.selectedStep, color: part.color, stl,
+    };
+  }
+
   render() {
+    const selected = this.parts.find(p => p.name === this.selectedPart);
     return html`
       <part-sidebar
         .parts=${this.parts}
@@ -433,12 +579,18 @@ class ShelfViewer extends LitElement {
         .exploded=${this.exploded}
         .mode=${this.mode}
         .hasDrawings=${this.drawings.length > 0}
+        .hasSteps=${this.parts.length > 0 && !!this.parts[0].steps}
+        .steps=${selected ? selected.steps : null}
+        .selectedPart=${this.selectedPart}
+        .selectedStep=${this.selectedStep}
         .status=${this.status}
         @part-toggle=${e => {
           this.visibleParts = new Map(this.visibleParts).set(e.detail.name, e.detail.checked);
         }}
         @explode-toggle=${e => { this.exploded = e.detail; }}
         @mode-set=${e => { this.mode = e.detail; }}
+        @select-part=${e => this.selectPart(e.detail)}
+        @step-set=${e => { this.selectedStep = e.detail; this.fetchSolo(); }}
         @fit=${() => this.fitView()}
       ></part-sidebar>
       <viewer-canvas
@@ -447,6 +599,7 @@ class ShelfViewer extends LitElement {
         .visibleParts=${this.visibleParts}
         .exploded=${this.exploded}
         .mode=${this.mode}
+        .solo=${this.solo}
       ></viewer-canvas>
       <drawings-panel
         class=${this.mode === 'drawings' ? '' : 'hidden'}
