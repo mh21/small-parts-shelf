@@ -11,6 +11,8 @@
              flex-shrink: 0; background: #f6f4f0;
              border-right: 1px solid #ccc; }
   h1 { font-size: 14px; margin: 0 0 10px; }
+  #viewmode { display: flex; gap: 4px; margin-bottom: 10px; }
+  #viewmode button { flex: 1; margin-bottom: 0; }
   #toggles { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #ddd; }
   #parts { margin-bottom: 10px; }
   .group { margin-top: 8px; font-weight: 600; font-size: 11px;
@@ -19,8 +21,15 @@
   label { display: block; padding: 1px 0; cursor: pointer; user-select: none; }
   button { margin-bottom: 10px; }
   #status { color: #777; }
-  canvas { flex: 1; display: block; min-width: 0;
+  button.active { background: #fff; font-weight: 600; }
+  canvas { flex: 1; min-width: 0;
            background: linear-gradient(#fbfaf8, #d6dbe0); }
+  #dwg { flex: 1; display: none; flex-direction: column; min-width: 0;
+         padding: 12px 12px 0 12px; background: #fff; }
+  body.dwgs #dwg { display: flex; }
+  #dwg-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+  #dwg-tabs button { margin-bottom: 0; }
+  #dwg-img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 </style>
 <script type="importmap">
 {
@@ -34,12 +43,20 @@
 <body>
 <div id="sidebar">
   <h1>small-parts-shelf</h1>
+  <div id="viewmode">
+    <button id="mode-3d" class="active">3D</button>
+    <button id="mode-dwgs" style="display: none">Drawings</button>
+  </div>
   <div id="toggles">
     <label><input type="checkbox" id="explode"> Exploded</label>
   </div>
   <div id="parts"></div>
   <button id="fit">Fit view</button>
   <div id="status">loading…</div>
+</div>
+<div id="dwg">
+  <div id="dwg-tabs"></div>
+  <img id="dwg-img" alt="shop drawing">
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -89,6 +106,8 @@ let firstFit = true;
 let version = 0; // the build this page is showing; any bump reloads it
 let explodeAmount = 0; // 0 assembled .. 1 exploded
 let explodeAnim = null; // {from, to, start} while easing between the two
+let drawings = []; // the shop sheets the exporter copied, per the manifest
+let drawing = null; // the selected sheet's name, kept across reloads
 const visible = new Map(); // part name -> checkbox state, kept across reloads
 
 async function fetchJson(file) {
@@ -132,6 +151,8 @@ async function rebuild() {
     meshes.sort((a, b) => a.userData.order - b.userData.order);
     buildSidebar();
     applyExplode(explodeAmount);
+    drawings = manifest.drawings || [];
+    buildDrawingTabs();
     if (firstFit) { fitView(); firstFit = false; }
     status.textContent = `${manifest.parts.length} parts, version ${version}`;
   } finally {
@@ -205,6 +226,45 @@ function stepExplode() {
   if (k >= 1) explodeAnim = null;
 }
 
+// Drawings panel: the true-scale shop sheets (make py-drawings), one
+// tab per sheet; the img cache-busts on every rebuild so a
+// re-generated sheet shows without a manual refresh.
+const mode3d = document.getElementById('mode-3d');
+const modeDwgs = document.getElementById('mode-dwgs');
+
+function setMode(dwgs) {
+  // three.js owns the canvas's inline display (its constructor sets
+  // display: block, which beats any stylesheet rule) — so the mode
+  // switch toggles that inline style, not a CSS class.
+  document.body.classList.toggle('dwgs', dwgs);
+  renderer.domElement.style.display = dwgs ? 'none' : 'block';
+  mode3d.classList.toggle('active', !dwgs);
+  modeDwgs.classList.toggle('active', dwgs);
+  if (!dwgs) resize();
+}
+mode3d.onclick = () => setMode(false);
+modeDwgs.onclick = () => setMode(true);
+
+function buildDrawingTabs() {
+  const tabs = document.getElementById('dwg-tabs');
+  tabs.replaceChildren();
+  modeDwgs.style.display = drawings.length ? '' : 'none';
+  if (!drawings.length) {
+    setMode(false);
+    return;
+  }
+  if (!drawings.some(d => d.name === drawing)) drawing = drawings[0].name;
+  for (const d of drawings) {
+    const b = document.createElement('button');
+    b.textContent = d.name;
+    if (d.name === drawing) b.classList.add('active');
+    b.onclick = () => { drawing = d.name; buildDrawingTabs(); };
+    tabs.append(b);
+  }
+  const current = drawings.find(d => d.name === drawing);
+  document.getElementById('dwg-img').src = `${current.file}?v=${version}`;
+}
+
 function fitView() {
   const box = new THREE.Box3();
   for (const mesh of meshes) if (mesh.visible) box.expandByObject(mesh);
@@ -231,7 +291,7 @@ resize();
 renderer.setAnimationLoop(() => {
   stepExplode();
   controls.update();
-  renderer.render(scene, camera);
+  if (!document.body.classList.contains('dwgs')) renderer.render(scene, camera);
 });
 
 </script>

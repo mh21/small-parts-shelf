@@ -207,9 +207,11 @@ $ make py-model py-test py-render py-drawings
 
 `make py-view` exports the assembled model as per-part meshes, serves
 them on a local port and opens a self-contained three.js viewer — orbit,
-zoom, per-part visibility toggles, an eased exploded-view toggle — that
-reloads itself whenever the export runs again; `make py-view-watch`
-re-exports on every save under `python/`, closing the edit-and-see loop.
+zoom, per-part visibility toggles, an eased exploded-view toggle, and a
+Drawings panel with the true-scale shop sheets (`make py-drawings`
+generates them) — that reloads itself whenever the export runs again;
+`make py-view-watch` re-exports on every save under `python/`, closing
+the edit-and-see loop.
 
 ## Parameters
 

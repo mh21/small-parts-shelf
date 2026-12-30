@@ -7,9 +7,11 @@ toggle them separately — plus manifest.json (parts in the sidebar's
 reading order with explicit group and order fields, colors from the
 model's own material assignments, default visibility, and each part's
 explode offset derived from the model's own assembled and exploded
-placements), version.json (the counter the viewer polls; bumped last,
-after every file it guards is in place), and a copy of viewer/viewer.html
-so the build directory serves as-is from any static file server.
+placements; plus the shop drawings make py-drawings has generated, so
+the viewer's Drawings panel finds them), version.json (the counter the
+viewer polls; bumped last, after every file it guards is in place), and
+a copy of viewer/viewer.html so the build directory serves as-is from
+any static file server.
 
 Usage: python export_viewer.py  (writes build/viewer/)
 """
@@ -32,6 +34,16 @@ HTML = REPO / "viewer" / "viewer.html"
 # renders the groups as headers.
 _GROUPS = ("Carcass", "Hardware", "Boxes")
 _CARCASS_RANK = {"side-left": 0, "side-right": 1, "bottom": 2, "top": 3, "pane": 4}
+
+# The shop-drawing sheets (make py-drawings writes renders/py-*.svg),
+# keyed by the name the viewer's Drawings panel shows. Only sheets whose
+# file exists are copied — run make py-drawings to (re)generate them.
+DRAWINGS = {
+    "side": "py-side-drawing.svg",
+    "side-rear": "py-side-rear-drawing.svg",
+    "deck": "py-deck-drawing.svg",
+    "pane": "py-pane-drawing.svg",
+}
 
 
 def _sidebar_key(name: str) -> tuple[int, list]:
@@ -97,12 +109,28 @@ def _bump_version(out_dir: Path) -> int:
     return version
 
 
+def _export_drawings(out_dir: Path, renders_dir: Path = REPO / "renders") -> list[dict]:
+    """Copy the generated shop drawings into the build; returns the
+    manifest's drawing entries. Sheets that haven't been generated are
+    skipped rather than failed — make py-drawings creates them."""
+    drawings = []
+    for name, filename in DRAWINGS.items():
+        src = renders_dir / filename
+        if not src.exists():
+            continue
+        file = f"drawings/{name}.svg"
+        (out_dir / file).parent.mkdir(parents=True, exist_ok=True)
+        _atomic(out_dir / file, lambda t: shutil.copy(src, t))
+        drawings.append({"name": name, "file": file})
+    return drawings
+
+
 def export(parts, out_dir=OUT) -> tuple[dict, int]:
     """Write the STLs, the manifest and the version bump; returns the
     manifest dict and the new version."""
     (out_dir / "parts").mkdir(parents=True, exist_ok=True)
     parts = sorted(parts, key=lambda t: _sidebar_key(t[0]))
-    manifest = {"parts": []}
+    manifest = {"parts": [], "drawings": _export_drawings(out_dir)}
     for order, (name, asm, exp) in enumerate(parts):
         file = f"parts/{name}.stl"
         _atomic(out_dir / file, lambda t: export_stl(asm, t))

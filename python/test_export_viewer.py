@@ -123,6 +123,31 @@ def test_export_writes_the_tree(tmp_path, built):
         assert len(part["explode_offset"]) == 3
     assert (tmp_path / "viewer.html").read_bytes() == ev.HTML.read_bytes()
     assert json.loads((tmp_path / "version.json").read_text()) == {"version": 1}
+    for d in manifest["drawings"]:
+        assert (tmp_path / d["file"]).exists()
     # a second export bumps the counter the viewer polls
     _, version2 = ev.export(parts, out_dir=tmp_path)
     assert version2 == 2
+
+
+def test_export_copies_present_drawings(tmp_path):
+    """Only generated sheets are copied, each under its own name; the
+    manifest lists exactly what landed."""
+    src = tmp_path / "renders"
+    src.mkdir()
+    (src / "py-side-drawing.svg").write_text("<svg/>")
+    (src / "py-deck-drawing.svg").write_text("<svg/>")
+    entries = ev._export_drawings(tmp_path, renders_dir=src)
+    assert [e["name"] for e in entries] == ["side", "deck"]
+    assert (tmp_path / "drawings" / "side.svg").read_text() == "<svg/>"
+    assert not (tmp_path / "drawings" / "pane.svg").exists()
+
+
+def test_drawing_table_names_real_sheets():
+    """The table's filenames must match what make py-drawings writes —
+    a typo silently drops a sheet from the viewer."""
+    renders = ev.REPO / "renders"
+    if not any((renders / f).exists() for f in ev.DRAWINGS.values()):
+        pytest.skip("shop drawings not generated (run make py-drawings)")
+    for f in ev.DRAWINGS.values():
+        assert (renders / f).exists(), f"{f} missing from renders/"
