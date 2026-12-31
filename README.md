@@ -215,6 +215,8 @@ opens to and its Reset view returns to), rendered headlessly via
 [tcv_screenshots](https://pypi.org/project/tcv-screenshots/) —
 deterministic across runs with the software GL.
 
+CI (GitHub Actions) runs the suite on every push and pull request.
+
 ## Parameters
 
 The defaults in `shelf/model.py`'s parameter block are the measured

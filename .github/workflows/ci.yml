@@ -1,0 +1,26 @@
+# The suite on every push and PR. fonts-liberation: the drawings' pins
+# compare committed SVGs whose text is baked as glyph outlines from the
+# font fc-match resolves "Arial" to — Liberation Sans here, and only
+# with the package installed on the runner. chromium (the build uv.lock
+# pins through playwright): the assembly.png byte pin renders through
+# tcv_screenshots' headless browser.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - name: Install the drawings' font
+        run: sudo apt-get update && sudo apt-get install -y fonts-liberation
+      # the interpreter the committed artifacts (SVGs, assembly.png)
+      # were generated with
+      - run: uv sync --python 3.13
+      - name: Install the render's browser
+        run: uv run --quiet python -m playwright install --with-deps chromium
+      - run: make test
