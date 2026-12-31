@@ -16,7 +16,7 @@ and iteration over (label, shape), with the part's material color on
 the final shape. Eager materialization and immutability are API
 choices, not safety requirements: every part constructor returns a
 plain value, never a generator, so consumers store and share finished
-states directly. The meta-test in tests/test_model_steps.py holds every
+states directly. The meta-test in tests/test_steps.py holds every
 constructor to that API.
 
 Authoring rule — rebind, never -=. Each yield snapshots the local
@@ -530,31 +530,6 @@ def _side_compound(p: Params, f: dict) -> Compound:
     if p.wall_mount:
         children.append(f["plate"])
     return Compound(children=children)
-
-
-def side_board(p: Params, d: Derived) -> Compound:
-    """The finished side board with its plate installed: _side_compound
-    over a fresh drive of the side and plate sequences."""
-    return _side_compound(p, _finals(p, d))
-
-
-def _deck_flip(p: Params, d: Derived) -> Location:
-    """The flip that turns the deck final into the top board: the same
-    piece rotated about its depth axis (the piece is symmetric end for
-    end, so the flipped point set is the top-orientation board exactly)."""
-    return Pos(d.inner_w, 0, p.wood) * Rot(0, 180, 0)
-
-
-def deck_board(p: Params, d: Derived, is_top: bool = False) -> Shape:
-    """The finished deck board: the deck sequence's final in the bottom
-    orientation, or the same piece flipped into the top orientation
-    (turned over in use)."""
-    final = deck_board_steps(p, d).final
-    if not is_top:
-        return final
-    flipped = final.located(_deck_flip(p, d))
-    flipped.color = final.color  # located copies drop the attribute
-    return flipped
 
 
 def assembly_parts(p: Params, d: Derived, finals: dict | None = None) -> list[tuple[str, Shape]]:

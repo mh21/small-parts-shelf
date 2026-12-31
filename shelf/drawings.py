@@ -174,12 +174,6 @@ class Sheet:
         exporter.write(path)
 
 
-def _unit():
-    from build123d import Unit
-
-    return Unit.MM
-
-
 DRAFT = Drafting(font_size=10, arrow_length=4, line_width=0.35,
                  display_units=False, decimal_precision=0)
 
@@ -277,7 +271,7 @@ def side_rear_drawing(p, d):
 def deck_drawing(p, d):
     """The deck board's inner face (bottom = top, one drawing serves
     both): X across the width, Y the depth (back edge at 0)."""
-    board = ms.deck_board(p, d, is_top=False)
+    board = ms.deck_board_steps(p, d).final
     sh = Sheet(board, (0, 0, 1), (0, 1, 0))
     dowel_y = [f * d.depth for f in p.dowel_yf]
     screw_y = [f * d.depth for f in p.screw_yf]
