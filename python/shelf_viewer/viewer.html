@@ -44,17 +44,18 @@ async function fetchJson(file) {
   return r.json();
 }
 
-// The sidebar: a controlled component rendering the view selector —
-// Assembly | Exploded | Part, the primary navigation — plus the
-// orthogonal 3D | Drawings mode switch and, per view, the instance
-// checkboxes or the part-type list with the step browser; all state
-// lives in <shelf-viewer>, changes travel up as events.
+// The sidebar: a controlled component rendering the one navigation
+// control — the view selector Assembly | Exploded | Part | Drawings as
+// a 2×2 button grid — plus the section the selected view owns below
+// it: the grouped instance checkboxes (Assembly, Exploded) or the
+// part-type list with the step browser (Part); the Drawings view
+// carries no 3D controls, its sheet tabs live in the main panel. All
+// state lives in <shelf-viewer>, changes travel up as events.
 class PartSidebar extends LitElement {
   static properties = {
     parts: { type: Array },
     visibleParts: { type: Object },
     view: { type: String },
-    mode: { type: String },
     hasDrawings: { type: Boolean },
     types: { type: Array },
     selectedType: { type: String },
@@ -74,13 +75,11 @@ class PartSidebar extends LitElement {
       border-right: 1px solid #ccc;
     }
     h1 { font-size: 14px; margin: 0 0 10px; }
-    #viewsel { display: flex; gap: 4px; margin-bottom: 6px; }
-    #modesel { display: flex; gap: 4px; margin-bottom: 10px;
-               padding-bottom: 8px; border-bottom: 1px solid #ddd; }
-    #viewsel button, #modesel button {
-      flex: 1; margin-bottom: 0; font: inherit; font-size: 12px;
-      padding: 3px 0; box-sizing: border-box;
-    }
+    #viewsel { display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+               margin-bottom: 10px; padding-bottom: 8px;
+               border-bottom: 1px solid #ddd; }
+    #viewsel button { margin-bottom: 0; font: inherit; font-size: 12px;
+                      padding: 3px 0; box-sizing: border-box; }
     #types, #parts, #stepper { margin-bottom: 10px; }
     .group { margin-top: 8px; font-weight: 600; font-size: 11px;
              text-transform: uppercase; letter-spacing: 0.05em; color: #999; }
@@ -101,7 +100,6 @@ class PartSidebar extends LitElement {
     this.parts = [];
     this.visibleParts = new Map();
     this.view = 'assembly';
-    this.mode = '3d';
     this.hasDrawings = false;
     this.types = [];
     this.selectedType = '';
@@ -124,13 +122,9 @@ class PartSidebar extends LitElement {
                 @click=${() => this.emit('view-set', 'exploded')}>Exploded</button>
         <button class=${this.view === 'part' ? 'active' : ''}
                 @click=${() => this.emit('view-set', 'part')}>Part</button>
-      </div>
-      <div id="modesel">
-        <button class=${this.mode === '3d' ? 'active' : ''}
-                @click=${() => this.emit('mode-set', '3d')}>3D</button>
         ${this.hasDrawings ? html`
-          <button class=${this.mode === 'drawings' ? 'active' : ''}
-                  @click=${() => this.emit('mode-set', 'drawings')}>Drawings</button>` : null}
+          <button class=${this.view === 'drawings' ? 'active' : ''}
+                  @click=${() => this.emit('view-set', 'drawings')}>Drawings</button>` : null}
       </div>
       ${this.view === 'part' ? html`
         <div id="types">
@@ -160,7 +154,7 @@ class PartSidebar extends LitElement {
               ${this.stepIndex + 1}/${this.steps.length} —
               ${this.steps[this.stepIndex]?.label}
             </div>
-          </div>` : null}` : html`
+          </div>` : null}` : this.view === 'drawings' ? null : html`
         <div id="parts">
           ${this.parts.map((part, i) => html`
             ${i === 0 || this.parts[i - 1].group !== part.group
@@ -171,7 +165,8 @@ class PartSidebar extends LitElement {
                             { name: part.name, checked: e.target.checked })}>
               ${part.name}</label>`)}
         </div>`}
-      <button @click=${() => this.emit('fit')}>Fit view</button>
+      ${this.view === 'drawings' ? null : html`
+        <button @click=${() => this.emit('fit')}>Fit view</button>`}
       <div id="status">${this.status}</div>
     `;
   }
@@ -180,7 +175,7 @@ class PartSidebar extends LitElement {
 // The three.js scene. Lit wraps the DOM; the renderer, camera and
 // meshes stay imperative three.js objects — rebuilt synchronously from
 // the parts property (the STL buffers arrive with it), never reset by
-// the mode switch, so the camera survives everything but fit-view.
+// the Drawings view, so the camera survives everything but fit-view.
 // While the Part view is active, the solo mesh (the selected part
 // type's construction state, in its own frame) replaces the assembly
 // on screen; the part meshes stay in the scene, hidden.
@@ -190,7 +185,6 @@ class ViewerCanvas extends LitElement {
     visibleParts: { type: Object },
     exploded: { type: Boolean },
     explodeProgress: { type: Number },
-    mode: { type: String },
     solo: { type: Object },
   };
 
@@ -206,7 +200,6 @@ class ViewerCanvas extends LitElement {
     this.visibleParts = new Map();
     this.exploded = false;
     this.explodeProgress = 0; // 0 assembled .. 1 exploded
-    this.mode = '3d';
     this.solo = null;
     this.meshes = new Map();
     this.soloMesh = null;
@@ -274,7 +267,10 @@ class ViewerCanvas extends LitElement {
     this.renderer.setAnimationLoop(() => {
       this.stepExplode();
       this.controls.update();
-      if (this.mode !== 'drawings') this.renderer.render(this.scene, this.camera);
+      // Skip the GL work while the Drawings panel owns the screen: the
+      // root hides this host with a class, and the ResizeObserver
+      // re-sizes the renderer when the canvas comes back.
+      if (!this.classList.contains('hidden')) this.renderer.render(this.scene, this.camera);
     });
     if (this.parts.length) this.rebuildMeshes();
   }
@@ -289,7 +285,6 @@ class ViewerCanvas extends LitElement {
     if (changed.has('parts')) this.rebuildMeshes();
     if (changed.has('solo')) this.rebuildSolo();
     if (changed.has('visibleParts')) this.applyVisibility();
-    if (changed.has('mode') && this.mode === '3d') this.resize();
     if (changed.has('exploded')) {
       this.explodeAnim = { from: this.explodeProgress, to: this.exploded ? 1 : 0,
                            start: performance.now() };
@@ -388,7 +383,7 @@ class ViewerCanvas extends LitElement {
 
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
-    if (!w || !h) return; // display: none behind the Drawings panel
+    if (!w || !h) return; // display: none behind the Drawings view
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -443,11 +438,12 @@ class DrawingsPanel extends LitElement {
   }
 }
 
-// The root: owns the state (the view, the selected part type and its
-// construction step, the checkboxes, the drawing and the mode), the
-// version polling and the layout. The STL buffers are fetched here and
-// travel inside the parts property; the canvas rebuilds synchronously
-// from them, so no in-flight build can be superseded.
+// The root: owns the state (the view — one of assembly, exploded,
+// part or drawings — the selected part type and its construction step,
+// the checkboxes and the selected drawing), the version polling and
+// the layout. The STL buffers are fetched here and travel inside the
+// parts property; the canvas rebuilds synchronously from them, so no
+// in-flight build can be superseded.
 //
 // The page serves both pipelines: the construction server (make
 // py-serve — /api/version, /api/parts, per-part mesh and step URLs,
@@ -465,7 +461,6 @@ class ShelfViewer extends LitElement {
     drawings: { type: Array },
     selectedDrawing: { type: String },
     view: { type: String },
-    mode: { type: String },
     version: { type: Number },
     selectedType: { type: String },
     stepIndex: { type: Number },
@@ -486,12 +481,12 @@ class ShelfViewer extends LitElement {
     this.types = [];
     this.drawings = [];
     this.selectedDrawing = '';
-    this.view = 'assembly'; // 'assembly' | 'exploded' | 'part'
-    this.mode = '3d';
+    this.view = 'assembly'; // 'assembly' | 'exploded' | 'part' | 'drawings'
     this.version = 0; // the build this page is showing; any bump reloads it
     this.selectedType = ''; // the Part view's type key, '' until the manifest
     this.stepIndex = 0; // the selected type's construction step
     this.solo = null; // {type, step, version, color, stl} — the type's mesh
+    this.last3dView = 'assembly'; // what a Drawings detour returns to
     this.status = 'loading…';
     this.polling = false;
     this.soloRequest = 0; // supersedes stale part-type mesh fetches
@@ -552,7 +547,7 @@ class ShelfViewer extends LitElement {
         this.parts = parts;
         this.types = manifest.types || [];
         this.drawings = manifest.drawings || [];
-        if (!this.drawings.length) this.mode = '3d';
+        if (!this.drawings.length && this.view === 'drawings') this.view = 'assembly';
         if (!this.drawings.some(d => d.name === this.selectedDrawing)) {
           this.selectedDrawing = this.drawings[0]?.name ?? '';
         }
@@ -581,19 +576,27 @@ class ShelfViewer extends LitElement {
     return rep?.steps || null;
   }
 
-  // The three views. Assembly <-> Exploded keeps the camera: the
-  // explode ease IS the transition. Entering the Part view (or leaving
-  // it back to the whole construction) frames what it shows.
+  // The four views. Assembly <-> Exploded keeps the camera: the
+  // explode ease IS the transition. Crossing the Part boundary between
+  // 3D views frames what it shows — entering the Part view fits the
+  // part, leaving it back to the whole construction re-frames the
+  // assembly. Drawings is a pure panel swap that touches nothing, so
+  // returning to a 3D view restores what that view last showed; the
+  // fit fires only when the Part boundary is actually crossed, and a
+  // Part -> Drawings -> Part round trip keeps the part view's camera.
   async setView(view) {
-    const wasPart = this.view === 'part';
+    const prev3d = this.view === 'drawings' ? this.last3dView : this.view;
     this.view = view;
+    if (view !== 'drawings') this.last3dView = view;
     if (view === 'part' &&
         (!this.solo || this.solo.type !== this.selectedType ||
          this.solo.step !== this.stepIndex ||
          this.solo.version !== this.version)) {
       await this.fetchSolo();
     }
-    if (view === 'part' || wasPart) await this.frameAfterUpdate();
+    if (view !== 'drawings' && (view === 'part') !== (prev3d === 'part')) {
+      await this.frameAfterUpdate();
+    }
   }
 
   // The Part view: the selected type's construction state, shown alone
@@ -640,7 +643,6 @@ class ShelfViewer extends LitElement {
         .parts=${this.parts}
         .visibleParts=${this.visibleParts}
         .view=${this.view}
-        .mode=${this.mode}
         .hasDrawings=${this.drawings.length > 0}
         .types=${this.types}
         .selectedType=${this.selectedType}
@@ -653,19 +655,17 @@ class ShelfViewer extends LitElement {
         @view-set=${e => this.setView(e.detail)}
         @type-set=${e => this.selectType(e.detail)}
         @step-set=${e => { this.stepIndex = e.detail; this.fetchSolo(); }}
-        @mode-set=${e => { this.mode = e.detail; }}
         @fit=${() => this.fitView()}
       ></part-sidebar>
       <viewer-canvas
-        class=${this.mode === '3d' ? '' : 'hidden'}
+        class=${this.view === 'drawings' ? 'hidden' : ''}
         .parts=${this.parts}
         .visibleParts=${this.visibleParts}
         .exploded=${this.view === 'exploded'}
-        .mode=${this.mode}
         .solo=${this.view === 'part' ? this.solo : null}
       ></viewer-canvas>
       <drawings-panel
-        class=${this.mode === 'drawings' ? '' : 'hidden'}
+        class=${this.view === 'drawings' ? '' : 'hidden'}
         .drawings=${this.drawings}
         .selected=${this.selectedDrawing}
         .version=${this.version}

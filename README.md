@@ -213,14 +213,15 @@ a dev-only dependency) that builds the model in-process and serves it on demand:
 manifest (each instance tagged with its construction type), every construction's steps in
 BUILD.md's bench order — raw slab, back notch, hanger rebate, one step per slit row,
 joinery, plate pilots — each state tessellated to a mesh on request, plus the SVG shop
-sheets. The viewer it opens navigates three views from its sidebar: **Assembly** (the
+sheets. The viewer it opens navigates four views from its sidebar: **Assembly** (the
 whole construction with per-instance show/hide checkboxes), **Exploded** (the same
 construction animating apart along its assembly paths — the ~300 ms explode ease is the
-view transition), and **Part** — one entry per part type (side board, deck board, back
+view transition), **Part** — one entry per part type (side board, deck board, back
 pane, hanger plate, box), shown alone at the origin in its local frame with a step
 browser: scrub the construction with the slider or the prev/next buttons, every routing
-and drilling pass changing the model in place, with the step's label as the readout. The
-page polls
+and drilling pass changing the model in place, with the step's label as the readout —
+and **Drawings** (the SVG shop sheets fill the main panel; the sidebar carries the
+selector and the status line alone). The page polls
 the server's version endpoint every two seconds, and that poll is the file watcher:
 the endpoint stamps the imported model sources (`model.py`, `model_steps.py`) with a
 content hash, and a save that changes them rebuilds the model inside the poll — the
@@ -229,9 +230,10 @@ A broken save (a syntax error mid-edit) keeps the previous build serving until t
 sources parse again. `POST /api/reload` remains the manual force-rebuild.
 
 `make py-view` serves the same viewer from static exports instead — per-part STLs, one
-local-frame STL per part type, manifest and version counter written by
-`make py-view-export` — with the Part view showing each type's finished part and the
-step browser waiting for the construction server; it runs from any static file server.
+local-frame STL per part type, the SVG shop sheets, manifest and version counter
+written by `make py-view-export` — with the Part view showing each type's finished
+part and the step browser waiting for the construction server; it runs from any static
+file server.
 The viewer is built with Lit
 web components and three.js, both from CDN — no build step, and it picks its data
 source (the API or the static files) automatically at boot.
