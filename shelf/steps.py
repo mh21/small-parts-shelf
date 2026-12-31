@@ -1,29 +1,13 @@
-"""The construction model: every part authored as an algebraic step
-generator behind the @part_steps gateway.
+"""The construction: every part authored as an algebraic step generator
+behind the @part_steps gateway.
 
-model.py holds the mode-neutral contract — the parameter block, the
-derived-value chain, the sanity guards, the cut-list echo — and this
-module is the ONE construction: each part is a generator function that
-builds its shape with values and operators — board = board - cut — and
-yields one (label, shape) state per construction step, in the order
-BUILD.md walks the part at the bench. The finished part is the last
-yield; the viewer's step browser scrubs the states.
-
-The gateway is API sugar: @part_steps materializes each generator with
-one list() — the only drive — and returns an immutable StepSequence:
-.labels, .shapes, .final (the last yield — the finished part), len(),
-and iteration over (label, shape), with the part's material color on
-the final shape. Eager materialization and immutability are API
-choices, not safety requirements: every part constructor returns a
-plain value, never a generator, so consumers store and share finished
-states directly. The meta-test in tests/test_steps.py holds every
-constructor to that API.
-
-Authoring rule — rebind, never -=. Each yield snapshots the local
-variable, and -= mutates the shape in place, so every earlier yield
-holds the same object and sees the change: the snapshots alias.
-`board = board - cut` rebinds — the operator returns a fresh shape and
-the snapshots keep theirs.
+The gateway, the authoring rules (rebind, never -=), and the geometry
+conventions live in woodkit.steps; this module is the shelf's one
+construction. Each part is a generator function that builds its shape
+with values and operators — board = board - cut — and yields one
+(label, shape) state per construction step, in the order BUILD.md
+walks the part at the bench. The finished part is the last yield; the
+viewer's step browser scrubs the states.
 
 The cut solids (slit_cuts, notch_cut, rebate_cut, joinery_cuts,
 plate_pilot_cuts) and the plate's 2D profiles are named module-level
@@ -60,23 +44,14 @@ Frame conventions (each part in its own frame, as in shelf.scad):
     assembly     the carcass frame: X across the width (the sides' inner
                  faces at 0 and inner_w), Y depth with the back at 0,
                  Z height.
-
-Boolean cuts overshoot the cut faces by ~1 mm (as in the .scad) so no
-coincident faces linger; the overshoots stay inside voids. Cylinders
-that place a hole on an axis use align=(CENTER, CENTER, MIN) — plain
-MIN align would shift the axis off its position by the radius.
 """
 
-import functools
-
 from build123d import (
-    Align,
     Box,
     Circle,
     Color,
     Compound,
     Cone,
-    Cylinder,
     Location,
     Plane,
     Pos,
@@ -88,81 +63,7 @@ from build123d import (
 )
 
 from shelf.model import Derived, Params
-
-MM = Align.MIN  # corner anchoring, matching OpenSCAD's cube()
-CCM = (Align.CENTER, Align.CENTER, Align.MIN)  # axis cylinders: base on the plane, axis on the point
-
-
-# --- the gateway: one drive, an immutable result ---
-
-
-class StepSequence:
-    """One part's construction, fully materialized: the bench-step labels,
-    the shape at each step, and the finished part. The public type of a
-    part constructor — never a generator. Immutable: the state is
-    read-only."""
-
-    __slots__ = ("_labels", "_shapes")
-
-    def __init__(self, steps):
-        if not steps:
-            raise ValueError("a part needs at least one step")
-        self._labels = tuple(label for label, _ in steps)
-        self._shapes = tuple(shape for _, shape in steps)
-
-    @property
-    def labels(self) -> tuple:
-        """The bench-step labels, in build order."""
-        return self._labels
-
-    @property
-    def shapes(self) -> tuple:
-        """The construction states, one per label."""
-        return self._shapes
-
-    @property
-    def final(self) -> Shape:
-        """The finished part: the last yield."""
-        return self._shapes[-1]
-
-    def __len__(self) -> int:
-        return len(self._labels)
-
-    def __iter__(self):
-        """Iterate the (label, shape) states."""
-        return iter(zip(self._labels, self._shapes))
-
-    def __repr__(self) -> str:
-        return f"StepSequence({len(self._labels)} steps, final={type(self._shapes[-1]).__name__})"
-
-
-def part_steps(color: Color | None = None):
-    """Decorate a part's step generator with the API gateway.
-
-    The wrapped constructor materializes its generator with one list()
-    and returns the states as an immutable StepSequence, with the part's
-    material color on the final shape. Eager materialization and
-    immutability are API choices, not safety requirements: every part
-    constructor returns a plain value, so consumers store and share
-    finished states without driving generator protocol machinery.
-    """
-
-    def decorate(generator):
-        @functools.wraps(generator)
-        def build(p: Params, d: Derived) -> StepSequence:
-            seq = StepSequence(list(generator(p, d)))
-            if color is not None:
-                seq.final.color = color
-            return seq
-
-        return build
-
-    return decorate
-
-
-def _axis_cylinder(radius: float, height: float):
-    """A cylinder along +Z with its base at the origin and its axis on it."""
-    return Cylinder(radius, height, align=CCM)
+from woodkit.steps import MM, CCM, axis_cylinder, part_steps
 
 
 # --- the named cut solids and 2D profiles (shared with the tests) ---
@@ -200,14 +101,14 @@ def joinery_cuts(p: Params, d: Derived) -> list[Shape]:
     if p.show_dowels:
         cuts += [
             Pos(-1, yf * d.depth, zy) * Rot(0, 90, 0)
-            * _axis_cylinder(p.dowel_d / 2, p.dowel_depth_side + 1)
+            * axis_cylinder(p.dowel_d / 2, p.dowel_depth_side + 1)
             for zy in (p.wood / 2, d.side_h - p.wood / 2)
             for yf in p.dowel_yf
         ]
     if p.show_screws:
         cuts += [
             Pos(-1, yf * d.depth, zy) * Rot(0, 90, 0)
-            * _axis_cylinder(p.screw_d / 2, p.wood + 2)
+            * axis_cylinder(p.screw_d / 2, p.wood + 2)
             for zy in (p.wood / 2, d.side_h - p.wood / 2)
             for yf in p.screw_yf
         ]
@@ -219,7 +120,7 @@ def plate_pilot_cuts(p: Params, d: Derived) -> list[Shape]:
     into the band."""
     return [
         Pos(p.wood / 2, -1, d.plate_bottom + p.plate_len / 2 + dz) * Rot(-90, 0, 0)
-        * _axis_cylinder(
+        * axis_cylinder(
             p.plate_screw_pilot_d / 2,
             p.plate_emboss + p.plate_pilot_depth + 1,
         )
@@ -353,14 +254,14 @@ def deck_board_steps(p: Params, d: Derived):
         if p.show_dowels:
             board = board - [
                 Pos(x, yf * d.depth, p.wood / 2) * Rot(0, rot, 0)
-                * _axis_cylinder(p.dowel_d / 2, p.dowel_depth_deck + 1)
+                * axis_cylinder(p.dowel_d / 2, p.dowel_depth_deck + 1)
                 for x, rot in ((-1, 90), (d.inner_w + 1, -90))
                 for yf in p.dowel_yf
             ]
         if p.show_screws:
             board = board - [
                 Pos(x, yf * d.depth, p.wood / 2) * Rot(0, rot, 0)
-                * _axis_cylinder(p.screw_pilot_d / 2, p.screw_pilot_depth + 1)
+                * axis_cylinder(p.screw_pilot_d / 2, p.screw_pilot_depth + 1)
                 for x, rot in ((-1, 90), (d.inner_w + 1, -90))
                 for yf in p.screw_yf
             ]
@@ -425,7 +326,7 @@ def hanger_plate_steps(p: Params, d: Derived):
         plate = plate - (
             Pos(p.wood / 2, p.plate_emboss - p.plate_t - 1, z)
             * Rot(-90, 0, 0)
-            * _axis_cylinder(p.plate_screw_d / 2, p.plate_t + 2)
+            * axis_cylinder(p.plate_screw_d / 2, p.plate_t + 2)
         )
     yield ("screw bores punched", plate)
 

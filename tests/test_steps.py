@@ -14,6 +14,7 @@ from build123d import Box
 
 from shelf import model as m
 from shelf import steps as ms
+from woodkit import testing as wk
 
 
 def steps_of(part_name, **overrides):
@@ -154,49 +155,13 @@ def test_each_slit_step_removes_its_band():
 # --- the gateway: the meta-test ---
 
 
-def _part_constructors(module):
-    """The module's part constructors per the naming convention: every
-    public *_steps callable except the part_steps gateway factory,
-    cross-checked against the STEP_MODELS registry so a constructor
-    cannot exist outside it (and vice versa)."""
-    constructors = {
-        name: obj
-        for name, obj in vars(module).items()
-        if not name.startswith("_")
-        and name.endswith("_steps")
-        and name != "part_steps"
-        and callable(obj)
-    }
-    registered = set(module.STEP_MODELS.values())
-    for name, fn in constructors.items():
-        assert fn in registered, f"{name} is not registered in STEP_MODELS"
-    for key, fn in module.STEP_MODELS.items():
-        assert fn in constructors.values(), (
-            f"STEP_MODELS[{key!r}] is not a public *_steps constructor"
-        )
-    return constructors
-
-
-def _scan_part_constructors(module, p, d):
-    """The meta-test's scan: drive every part constructor and require the
-    immutable StepSequence — the public type is never a generator, so
-    consumers always get a materialized value."""
-    for name, build in _part_constructors(module).items():
-        result = build(p, d)
-        assert isinstance(result, ms.StepSequence), (
-            f"{name} returned {type(result).__name__} — an undecorated "
-            "generator escapes the gateway"
-        )
-        assert not isinstance(result, types.GeneratorType), name
-
-
 def test_every_part_constructor_returns_a_step_sequence():
     """The meta-test: every part constructor goes through the @part_steps
     gateway, so its public type is an immutable StepSequence — never a
     generator. API uniformity, mechanically enforced: an undecorated
     generator is rejected by the scan, not by convention."""
     p, d = m.checked(m.Params())
-    _scan_part_constructors(ms, p, d)
+    wk.scan_part_constructors(ms, p, d)
     seq = ms.box_steps(p, d)
     assert len(seq) == len(seq.labels) == len(seq.shapes)
 
@@ -239,4 +204,4 @@ def test_the_scan_flags_an_undecorated_generator(rogue_part_constructor):
     p, d = m.checked(m.Params())
     assert isinstance(ms.STEP_MODELS["rogue"](p, d), types.GeneratorType)
     with pytest.raises(AssertionError):
-        _scan_part_constructors(ms, p, d)
+        wk.scan_part_constructors(ms, p, d)

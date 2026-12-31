@@ -15,7 +15,7 @@ The hue buckets (SteelBlue box faces, BurlyWood pane) answer WHICH
 face the camera shows; the pure-white count answers whether the
 lighting rig blows out.
 
-The home direction is imported from shelf.render — test_render.py pins
+The home direction is imported from woodkit.render — test_render.py pins
 that constant equal to the page's HOME_POSITION, so the harness cannot
 drift from the page it drives.
 """
@@ -28,7 +28,7 @@ import urllib.request
 
 from PIL import Image
 
-from shelf.render import HOME
+from woodkit.render import HOME
 
 HOME_N = math.sqrt(sum(x * x for x in HOME))
 HOME_DIR = [x / HOME_N for x in HOME]

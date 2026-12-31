@@ -15,22 +15,13 @@ committed sheets regenerate consistently.
 """
 
 import re
-import xml.etree.ElementTree as ET
-from collections import Counter
 
 import pytest
 
 from shelf import drawings
 from shelf import model as m
+from woodkit import testing as wk
 from viewer import server
-
-
-def _element_set(path) -> Counter:
-    """The multiset of (tag, sorted attributes) pairs of every element."""
-    root = ET.parse(path).getroot()
-    return Counter(
-        (el.tag, tuple(sorted(el.attrib.items()))) for el in root.iter()
-    )
 
 
 @pytest.mark.parametrize("name", sorted(drawings.SHEETS))
@@ -40,7 +31,7 @@ def test_regenerating_reproduces_the_committed_sheet(name, tmp_path):
     p, d = m.checked(m.Params())
     fresh = tmp_path / f"{name}.svg"
     drawings.SHEETS[name](p, d).write(fresh)
-    fresh_set, committed_set = _element_set(fresh), _element_set(committed)
+    fresh_set, committed_set = wk.element_set(fresh), wk.element_set(committed)
     assert fresh_set == committed_set, (
         f"{name}: regeneration differs from the committed sheet — "
         "run make drawings and commit the result (or find the drift)"
@@ -133,8 +124,8 @@ def test_the_parity_check_fires_on_a_drifted_label(monkeypatch):
     and the parity check rejects the sheet — the cross-check is not
     vacuous."""
     p, d = m.checked(m.Params())
-    original = drawings._fmt
-    monkeypatch.setattr(drawings, "_fmt", lambda v: original(v + 100))
+    original = drawings.fmt
+    monkeypatch.setattr(drawings, "fmt", lambda v: original(v + 100))
     labels = drawings.SHEETS["pane"](p, d).labels
     with pytest.raises(AssertionError, match="the drawing and the cut list disagree"):
         _assert_labels_carry_the_echo("pane", labels, p, d)

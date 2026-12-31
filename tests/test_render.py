@@ -1,8 +1,9 @@
 """The README picture: its camera pinned, its bytes pinned.
 
-shelf/render.py places assembly.png's camera at the pose
-viewer/viewer.html boots and Resets to. The pose is spelled twice — the
-page's HOME_POSITION and the render's HOME — because the page cannot
+woodkit.render's HOME is the pose viewer/viewer.html boots and Resets
+to; shelf/render.py places assembly.png's camera through it. The pose
+is spelled twice — the page's HOME_POSITION and the kit's HOME —
+because the page cannot
 import Python and the render cannot execute JavaScript; the coupling
 test is the mechanical link between them: parse the page's constant,
 import the render's, require them equal. A pose round that edits one
@@ -24,6 +25,7 @@ import pytest
 from playwright import sync_api
 
 from shelf import render
+from woodkit.render import HOME
 
 
 def _viewer_home() -> tuple[float, ...]:
@@ -35,10 +37,10 @@ def _viewer_home() -> tuple[float, ...]:
 
 
 def test_the_boot_pose_is_one_constant():
-    """The render's HOME and the viewer's HOME_POSITION are the same
+    """The kit's HOME and the viewer's HOME_POSITION are the same
     numbers: the README picture, the served boot, and Reset all show
     the same face."""
-    assert render.HOME == _viewer_home()
+    assert HOME == _viewer_home()
 
 
 # --- the assembly.png byte pin ---

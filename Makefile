@@ -45,8 +45,8 @@ render:
 # watcher: a save that changes shelf/model.py or shelf/steps.py
 # rebuilds inside the poll — the open tab updates within one cycle.
 # POST /api/reload is the manual force-rebuild; edits to the server
-# itself need a restart (the reload path re-imports the model modules,
-# not the server).
+# itself or the woodkit machinery need a restart (the reload path
+# re-imports the model modules, not the server or the kit).
 serve:
 	@fuser -k $(PORT)/tcp >/dev/null 2>&1 || true
 	@nohup $(PY) python -m uvicorn viewer.server:app \
