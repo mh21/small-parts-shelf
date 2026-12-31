@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-import export_viewer as ev
 import model as m
+from shelf_viewer import export_viewer as ev
 
 
 @pytest.fixture(scope="module")

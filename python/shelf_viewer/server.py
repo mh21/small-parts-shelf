@@ -2,9 +2,9 @@
 
 Replaces the static STL-export pipeline for live viewing: no files are
 written; the server builds the model in-process and streams the
-tessellations. The viewer page (viewer/viewer.html, served at /) picks
-its data source at boot: /api/version here, or version.json on a static
-file server — the same page serves both pipelines.
+tessellations. The viewer page (shelf_viewer/viewer.html, served at /)
+picks its data source at boot: /api/version here, or version.json on a
+static file server — the same page serves both pipelines.
 
 API surface:
 
@@ -39,7 +39,7 @@ swaps in a fresh Store; a failed reload (a violated guard, a syntax
 error mid-edit) keeps the previous build serving and reports the error,
 so the edit-and-see loop never shows a broken page.
 
-Usage (make py-serve): uvicorn server:app --host 127.0.0.1 --port 8642
+Usage (make py-serve): uvicorn shelf_viewer.server:app --host 127.0.0.1 --port 8642
 """
 
 import importlib
@@ -53,9 +53,9 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-import export_viewer as ev
 import model as m
 import model_steps as ms
+from shelf_viewer import export_viewer as ev
 
 
 class Version(BaseModel):

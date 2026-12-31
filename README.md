@@ -189,7 +189,11 @@ OpenCASCADE), ported one-for-one from `shelf.scad`: the same parameter
 block, derived-value chain and guard asserts; the same parts and cut-list
 echo; the verification suite as pytest running in-process B-Rep queries;
 PNG renders of the key views; and the true-scale SVG shop drawings built
-with build123d's native dimension annotations. A CAD-toolkit comparison
+with build123d's native dimension annotations. The model modules sit at
+the top of `python/`, the test suite in `python/tests/`, and the serving
+pieces — the construction server, the static exporter and the viewer
+page they serve — in [`python/shelf_viewer/`](python/shelf_viewer/). A
+CAD-toolkit comparison
 found build123d the stronger stack for verification- and drawing-heavy
 work like this design — exact B-Rep queries replace STL-parsed checks,
 and native dimension lines replace hand-built drawing primitives — while

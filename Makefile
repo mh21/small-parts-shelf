@@ -95,14 +95,14 @@ py-drawings:
 	cd python && $(PY) python drawings.py
 
 # Live viewer: build/viewer/ holds one binary STL per named assembly
-# body plus manifest.json, version.json and a copy of viewer/viewer.html;
-# py-view serves it locally and opens the browser, py-view-watch
-# re-exports on every save under python/ — the open page reloads itself
-# via its version.json poll.
+# body plus manifest.json, version.json and a copy of the viewer page
+# (python/shelf_viewer/viewer.html); py-view serves it locally and
+# opens the browser, py-view-watch re-exports on every save under
+# python/ — the open page reloads itself via its version.json poll.
 PYVIEW_PORT ?= 8642
 
 py-view-export:
-	cd python && $(PY) python export_viewer.py
+	cd python && $(PY) python -m shelf_viewer.export_viewer
 
 py-view: py-view-export
 	@fuser -k $(PYVIEW_PORT)/tcp >/dev/null 2>&1 || true
@@ -111,7 +111,8 @@ py-view: py-view-export
 	@xdg-open http://localhost:$(PYVIEW_PORT)/viewer.html
 
 py-view-watch:
-	while true; do inotifywait -q -e close_write -e moved_to python; $(MAKE) py-view-export; done
+	while true; do inotifywait -q -e close_write -e moved_to python python/shelf_viewer; \
+		$(MAKE) py-view-export; done
 
 # Construction server: serves the model on demand — the manifest, the
 # per-part step meshes and the SVG sheets straight from a FastAPI app
@@ -124,7 +125,7 @@ py-view-watch:
 # started last holds it.
 py-serve:
 	@fuser -k $(PYVIEW_PORT)/tcp >/dev/null 2>&1 || true
-	@cd python && nohup $(PY) python -m uvicorn server:app \
+	@cd python && nohup $(PY) python -m uvicorn shelf_viewer.server:app \
 		--host 127.0.0.1 --port $(PYVIEW_PORT) >/dev/null 2>&1 &
 	@sleep 2
 	@xdg-open http://localhost:$(PYVIEW_PORT)/

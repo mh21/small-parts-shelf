@@ -17,9 +17,9 @@ import urllib.request
 import pytest
 import uvicorn
 
-import export_viewer as ev
 import model as m
-import server
+from shelf_viewer import export_viewer as ev
+from shelf_viewer import server
 
 
 @pytest.fixture(scope="module")

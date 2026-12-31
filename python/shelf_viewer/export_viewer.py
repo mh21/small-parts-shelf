@@ -10,10 +10,10 @@ explode offset derived from the model's own assembled and exploded
 placements; plus the shop drawings make py-drawings has generated, so
 the viewer's Drawings panel finds them), version.json (the counter the
 viewer polls; bumped last, after every file it guards is in place), and
-a copy of viewer/viewer.html so the build directory serves as-is from
-any static file server.
+a copy of the viewer page (shelf_viewer/viewer.html) so the build
+directory serves as-is from any static file server.
 
-Usage: python export_viewer.py  (writes build/viewer/)
+Usage: python -m shelf_viewer.export_viewer  (writes build/viewer/)
 """
 
 import json
@@ -24,9 +24,9 @@ from build123d import Color, export_stl
 
 import model as m
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]  # python/shelf_viewer/ -> repo root
 OUT = REPO / "build" / "viewer"
-HTML = REPO / "viewer" / "viewer.html"
+HTML = Path(__file__).resolve().parent / "viewer.html"  # the page ships in the package
 
 # The sidebar's reading order: carcass boards (the two sides, the
 # structural decks, the pane), then the hanger hardware, then the boxes
