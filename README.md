@@ -208,20 +208,21 @@ before assembly.
 
 ## Working on the model
 
-The five targets:
+The targets:
 
 | Target          | What it does                                                     |
 | --------------- | ---------------------------------------------------------------- |
 | `make echo`     | prints the cut list, routing pass table and wall-screw positions |
 | `make test`     | runs the pytest suite (nothing beyond the pinned dependencies)   |
+| `make e2e`      | runs the viewer suite in headless chromium (the browser below)   |
 | `make drawings` | regenerates the four SVG sheets into `drawings/`                 |
 | `make render`   | regenerates `assembly.png` at the viewer's boot pose             |
 | `make serve`    | serves the model and opens the viewer                            |
 
 Run them with [uv](https://docs.astral.sh/uv/), which resolves the pinned
-environment (`pyproject.toml` + `uv.lock`) on first use. The render step
-needs a headless browser — `uv run python -m playwright install chromium`
-once.
+environment (`pyproject.toml` + `uv.lock`) on first use. The render and
+e2e steps need a headless browser — `uv run python -m playwright install
+chromium` once.
 
 `make render` writes the picture at the top of this page: the assembled
 shelf at the viewer's boot pose (the same camera placement `make serve`
@@ -229,7 +230,7 @@ opens to and its Reset view returns to), rendered headlessly via
 [tcv_screenshots](https://pypi.org/project/tcv-screenshots/) —
 deterministic across runs with the software GL.
 
-CI (GitHub Actions) runs the suite on every push and pull request.
+CI (GitHub Actions) runs both suites on every push and pull request.
 
 ## Parameters
 

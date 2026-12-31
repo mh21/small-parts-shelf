@@ -4,7 +4,7 @@
 PY = uv run --quiet
 PORT ?= 8642
 
-.PHONY: echo test drawings render serve
+.PHONY: echo test e2e drawings render serve
 
 # The cut list, routing pass table and wall-screw positions — the
 # numbers the model recomputes from its parameters; trust this, not
@@ -17,6 +17,17 @@ echo:
 # nothing beyond the pinned dependencies (no OpenSCAD, no browser).
 test:
 	$(PY) python -m pytest -q
+
+# The viewer's end-to-end suite (tests/e2e/): boots the construction
+# server in-process and drives the served page in headless chromium —
+# the four views, the step browser, reload preservation, the lighting
+# rig, the boot pose, narrow-viewport readability. Needs the same
+# browser the render step needs (`uv run python -m playwright install
+# chromium` once). pyproject.toml's addopts keeps this directory out
+# of `make test`, which stays browser-free; the -o here clears that
+# ignore for the explicit run.
+e2e:
+	$(PY) python -m pytest -q -o addopts= -ra tests/e2e
 
 # The four true-scale shop drawings into drawings/ (committed
 # artifacts; the suite pins them by element set).

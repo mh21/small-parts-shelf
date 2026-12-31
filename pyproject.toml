@@ -25,6 +25,10 @@ dev = [
 
 # The repo is the project: shelf/ and viewer/ are packages at the root,
 # tests/ sits beside them, and the suite imports them through pythonpath.
+# tests/e2e/ is the browser suite (make e2e): a default run stays
+# browser-free, so it is ignored here — make e2e clears addopts and
+# points pytest at the directory instead.
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+addopts = "--ignore=tests/e2e"
