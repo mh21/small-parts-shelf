@@ -11,22 +11,24 @@
 // rim into the slit mouth at the front, flatten, push home; reverse to
 // remove. A pane_t pane closes the rear, stops the boxes and
 // stiffens the carcass: its wide section rides the continuous rear
-// void — the groove below the shared stop line, the rebate above —
-// stepping narrow just below the plates, and slides in from behind
-// through the groove mouths at the rear edge once the top board is on.
+// void — one groove running edge to edge, deepened to the full stock
+// width by the rebate above its start line — stepping narrow just
+// below the plates, and slides in from behind through the groove
+// mouths at the rear edge once the top board is on.
 //
 // One straight router bit cuts all the routing: the back notches are
-// single rail-offset passes removing exactly notch_width (the side
-// boards' pass stops at notch_stop, every other pass runs edge to edge);
-// each slit is two stacked passes against a guide rail (the bit diameter
-// is smaller than the slit height); the hanger-plate rebate is two rail
-// passes across the full stock width — the bit plus a shaving pass —
-// plunged to one depth with the pane groove, starting at the notch's
-// own stop block and running open off the top edge. One stop-block
-// line serves both passes, and the bit's rounded runout at the notch's
-// end lands inside the rebate's cut, so no scallop forms. The pane
-// is sawn, not routed — its cutting sequence is in the echoed routing
-// table.
+// single rail-offset passes removing exactly notch_width, edge to edge
+// top to bottom; each slit is two stacked passes against a guide rail
+// (the bit diameter is smaller than the slit height); the hanger-plate
+// rebate is two rail passes across the full stock width — the bit plus
+// a shaving pass — plunged to one depth with the pane groove, starting
+// at a stop block and running open off the top edge. That stop block
+// is the design's only one: below its line the pane's wide section
+// needs its groove walls intact, and above it the rebate already
+// removes the groove's strip, so running the groove full height
+// changes nothing — the final solid is identical, proven by the
+// Python suite's symmetric-difference test. The pane is sawn, not
+// routed — its cutting sequence is in the echoed routing table.
 //
 // Top-level `part` selector picks the render target (override with
 // -D 'part="..."'). The default "all" unfolds the carcass into its
@@ -80,7 +82,7 @@ step       = 8;               // caliper: the base section's width reduction per
 rows       = 8;                // shelf levels; the tower scales vertically
 notch_depth = 9;              // back-notch depth into the board thickness; sized at 9 to match the plate's centered line — one offset number on the back view; the pane's nailing land is this wide
 slit_depth  = 9;              // groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
-merge_margin = 2;              // the shared stop line's bounds clear the neighboring slit lines by this
+merge_margin = 2;              // the rebate's start line clears the neighboring slit lines by this
 rebate_clear = 2;              // the rebate starts this far below the plate's bottom edge
 
 /* Material and tooling */
@@ -176,8 +178,7 @@ plate_bottom = plate_center - plate_len / 2;  // the plate's lower edge
 keyhole_z   = plate_bottom + keyhole_off;     // keyhole center height (the keyhole sits off-center)
 pad_mid = keyhole_z + (keyhole_drop - keyhole_d / 2) / 2;  // the crown's footprint centers on the keyhole's span
 pad_half = (keyhole_total - 2) / 2 + 4;  // the crown's half-height: the keyhole square plus the corner offset
-notch_stop  = plate_bottom - rebate_clear;  // the shared stop-block line: below the plate, in the top web
-rebate_bottom = notch_stop;  // one stop-block setting serves both passes
+rebate_bottom = plate_bottom - rebate_clear;  // the rebate's stop-block line (the design's only stop block): below the plate, in the top web
 pane_bottom = wood - notch_depth + 1;    // pane bottom edge: 1 mm above the bottom board's land
 pane_top    = side_h - wood + notch_depth - 1.5;  // pane top edge: 1.5 mm below the top board's land
 pane_step   = plate_bottom - pane_plate_clear;  // pane step: clears the plate's bottom edge, riding the continuous land up to it
@@ -233,9 +234,11 @@ assert(plate_w / 2 - (plate_screw_spacing / 2 - (plate_len - plate_w) / 2)
         " use a shorter plate"));
 assert(plate_emboss >= notch_width,
     str("the rebate (", plate_emboss, " deep) must swallow the groove's",
-        " full width (", notch_width, ") — the pane's wide section rides",
-        " both voids and the bit's runout never surfaces; use a flatter",
-        " plate or narrow the groove"));
+        " full width (", notch_width, ") — the groove runs edge to edge",
+        " and the rebate, cut from its stop line at the same depth",
+        " setting, already removes the groove's strip above it, keeping",
+        " the final solid identical; use a flatter plate or narrow the",
+        " groove"));
 assert(plate_emboss > plate_t,
     str("the emboss (", plate_emboss, ") must exceed the base thickness (",
         plate_t, ") — the crown is their difference"));
@@ -293,16 +296,16 @@ assert(plate_screw_spacing / 2 - plate_screw_d / 2 - screw_web_margin
 assert(plate_bottom >= rebate_bottom,
     str("the plate's bottom edge (", plate_bottom,
         ") must sit at or above the rebate's start (", rebate_bottom,
-        ") so the whole plate rides the rebate — restore the stop-line",
-        " derivation (notch_stop = plate_bottom - rebate_clear)"));
-assert(notch_stop >= cheek_1 + (rows - 2) * pitch + slit_h + merge_margin,
-    str("the shared stop line (", notch_stop,
+        ") so the whole plate rides the rebate — restore the start-line",
+        " derivation (rebate_bottom = plate_bottom - rebate_clear)"));
+assert(rebate_bottom >= cheek_1 + (rows - 2) * pitch + slit_h + merge_margin,
+    str("the rebate's start (", rebate_bottom,
         ") must clear the second-top slit's ceiling (",
         cheek_1 + (rows - 2) * pitch + slit_h, ") plus ", merge_margin,
-        " so every lower slit merges into the notch — use a shorter",
+        " so the stop-block line sits in solid web — use a shorter",
         " plate"));
-assert(notch_stop + merge_margin <= cheek_1 + (rows - 1) * pitch,
-    str("the shared stop line (", notch_stop,
+assert(rebate_bottom + merge_margin <= cheek_1 + (rows - 1) * pitch,
+    str("the rebate's start (", rebate_bottom,
         ") must sit below the top slit's cheek (",
         cheek_1 + (rows - 1) * pitch, ") minus ", merge_margin,
         " so the top slit merges into the rebate — use a shorter",
@@ -329,8 +332,9 @@ echo(str("slit: ", slit_h, " tall x ", slit_depth, " deep, ", pitch,
     ", lateral play ", min(base_side_clear, slit_depth - lid_overlap),
     " (base ", base_side_clear, ", rims ", slit_depth - lid_overlap, ")"));
 echo(str("back notch: ", notch_depth, " deep x ", notch_width,
-    " wide; side boards stopped at Z = ", notch_stop,
-    " (the rebate starts at the same stop-block line; the land runs continuous)"));
+    " wide; side boards edge to edge, full height (the rebate starts at Z = ",
+    rebate_bottom,
+    " and swallows the groove's strip above; the land runs continuous)"));
 echo(str("side boards: 2 x ", side_h, " x ", depth, " x ", wood));
 echo(str("deck boards: 2 x ", inner_w, " x ", depth, " x ", wood));
 echo(str("back pane: ", inner_w + 2 * (notch_depth - pane_side_clear),
@@ -341,11 +345,11 @@ echo(str("back pane: ", inner_w + 2 * (notch_depth - pane_side_clear),
     slit_depth - (notch_depth - pane_side_clear)));
 echo(str("routing, side board (x2): back notch — 1 rail-offset pass removing exactly ",
     notch_width, " wide by ", notch_depth,
-    " deep, against a stop block at notch_stop; slits — ",
+    " deep, edge to edge (full height); slits — ",
     2 * rows, " passes (2 per row, offset ~", slit_h - bit_d, "), each ",
     slit_depth, " deep, rail-guided, full depth; hanger-plate rebate — 2 rail passes (the bit plus a ",
     wood - bit_d, " shaving) across the full ", wood, " width, ",
-    plate_emboss, " plunge, from the same stop block to the top edge"));
+    plate_emboss, " plunge, from its stop block at Z = ", rebate_bottom, " to the top edge"));
 echo(str("routing, bottom + top boards (identical pieces): back notch — 1 rail-offset pass each, removing exactly ",
     notch_width, " wide by ", notch_depth, ", edge to edge"));
 echo("routing, pane: circular saw — rip to the wide lower width, crosscut to overall height (the precision edges); jigsaw — the two step corners, just outside the line (clearance only, no routing)");
@@ -476,19 +480,19 @@ module side_board() {
         cube([wood, depth, side_h]);
 
         // Back notch: notch_depth deep, notch_width wide, cut into the
-        // inner face at the back edge (open at the back), stopped at the
-        // shared line where the rebate takes over — the rear band above
-        // the stop keeps its full thickness and carries the plate in its
-        // routed rebate. One rail-offset pass against the same stop block
-        // the rebate uses: the void ends square at the stop line, and the
-        // rebate's cut removes the strip where the bit's rounded runout
-        // would have formed, so no scallop exists. The pane's wide
-        // section rides the land through the junction without a step.
+        // inner face at the back edge (open at the back), running edge
+        // to edge the full board height — one rail-offset pass with no
+        // stop block. The rebate, routed from its stop line at the same
+        // depth setting and at least the groove's width (asserted),
+        // already removes the groove's strip above that line, so the
+        // full-height cut changes nothing: identical final solid. The
+        // pane's wide section rides the land through the junction
+        // without a step.
         translate([-1, 0, 0])
             rotate([90, 0, 90])
                 linear_extrude(height = notch_depth + 1)
                     translate([-1, -1])
-                        square([notch_width + 1, notch_stop + 1]);
+                        square([notch_width + 1, side_h + 2]);
 
         // Slits: one per row, slit_h tall and slit_depth deep, running the
         // full depth from the front edge into the back notch. Row k's
@@ -518,9 +522,8 @@ module side_board() {
         // fastening-screw pilots, into the full-thickness rear band.
         if (wall_mount) {
             // The rebate: the band's rear face routed plate_emboss deep
-            // across the full stock width, from the shared stop-block
-            // line (where the notch's pass ends) to the top edge — open
-            // there, so no second stop block. The
+            // across the full stock width, from its stop block (the
+            // design's only one) to the top edge — open there. The
             // plate sits recessed with its crown's back face flush with
             // the wood's back plane, so rim, pane and plate crowns bear
             // on the wall together; its position is set at install (mark
@@ -599,8 +602,9 @@ module deck_board(is_top) {
 }
 
 /* Back pane: a rect pane_t slab with the two upper step corners cut
-   off. The rear void runs continuous — the groove below the shared
-   stop line, the rebate above — so the wide lower section rides one
+   off. The rear void runs continuous — the groove runs edge to edge,
+   the rebate deepening it to the full stock width above its start
+   line — so the wide lower section rides one
    land from the bottom edge right up to the step (its edges reaching
    the groove floors minus pane_side_clear), stepping narrow just below
    the hanger plates: the step clears the plate's bottom edge by
@@ -764,7 +768,7 @@ module side_drawing() {
     fg = draw_w_feature / 2 + draw_gap;
     frame([[0, 0], [depth, 0], [depth, side_h], [0, side_h]]);
     seg([notch_width, og], [notch_width, side_h - og]);
-    seg([og, notch_stop], [notch_width - fg, notch_stop]);
+    seg([og, rebate_bottom], [notch_width - fg, rebate_bottom]);
     for (k = [1:rows]) {
         zc = cheek_1 + (k - 1) * pitch;
         seg([notch_width + fg, zc], [depth - og, zc]);
@@ -787,7 +791,7 @@ module side_drawing() {
         dim([0, 0], [depth, 0], -30, str(depth));
         dim([0, 0], [0, side_h], 28, str(side_h));
         dim([0, 0], [0, cheek_1], 52, str(cheek_1));
-        dim([0, 0], [0, notch_stop], 76, str(notch_stop));
+        dim([0, 0], [0, rebate_bottom], 76, str(rebate_bottom));
         dim([depth, cheek_1 + slit_h / 2],
             [depth, cheek_1 + slit_h / 2 + pitch], -30, str(pitch));
         dim([depth, cheek_1], [depth, cheek_1 + slit_h], -54, str(slit_h));
@@ -823,9 +827,9 @@ module side_rear_drawing() {
     fg = draw_w_feature / 2 + draw_gap;
     psmid = plate_bottom + plate_len / 2;
     frame([[0, 0], [wood, 0], [wood, side_h], [0, side_h]]);
-    seg([notch_depth, og], [notch_depth, notch_stop]);
-    seg([notch_depth + fg, notch_stop], [wood - og, notch_stop]);
-    dashed([og, notch_stop], [notch_depth - fg, notch_stop]);
+    seg([notch_depth, og], [notch_depth, rebate_bottom]);
+    seg([notch_depth + fg, rebate_bottom], [wood - og, rebate_bottom]);
+    dashed([og, rebate_bottom], [notch_depth - fg, rebate_bottom]);
     for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2]) {
         ring([plate_x, psmid + dz], plate_screw_d);
         ring([plate_x, psmid + dz], csk_d, dim_line_w);
@@ -848,7 +852,7 @@ module side_rear_drawing() {
         dim([0, 0], [notch_depth, 0], -54, str(notch_depth));
         dim([0, 0], [0, side_h], 28, str(side_h));
         dim([0, 0], [0, keyhole_z], 52, str(keyhole_z));
-        dim([0, 0], [0, notch_stop], 76, str(notch_stop));
+        dim([0, 0], [0, rebate_bottom], 76, str(rebate_bottom));
         dim([wood, psmid - plate_screw_spacing / 2],
             [wood, psmid + plate_screw_spacing / 2], -30,
             str(plate_screw_spacing));

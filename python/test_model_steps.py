@@ -3,7 +3,7 @@ monotone construction, and the identity of each final state with
 model.py's parts.
 
 The step generators cut in BUILD.md's bench order (the rebate before
-the slits — one stop-block setting), while model.py cuts in code order.
+the slits), while model.py cuts in code order.
 Subtraction commutes, so the final solids agree on volume, center of
 mass and bounding box; the builder twin's face/edge-count parity is a
 topology claim that cut order can break, so identity here is

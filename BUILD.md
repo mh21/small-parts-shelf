@@ -60,15 +60,16 @@ use. Work from `side-drawing.svg` (the routed inner face) and
 1. **Rip and crosscut** to the echoed depth and height.
 2. **Back notch** — one rail-offset pass along the back edge of the
    inner face: set the rail so the bit removes exactly the echoed
-   notch width from the edge, plunge to the echoed depth, and stop at
-   the shared stop-block line (the same line the rebate starts from).
-   The stopped end stays square because the rebate pass removes the
-   bit's runout.
+   notch width from the edge, plunge to the echoed depth, and run
+   edge to edge, top to bottom — no stop block.
 3. **Hanger-plate rebate** — two rail passes across the full stock
-   width from that same stop block to the top edge (open there, no
-   second stop): the bit's own width first, then a shaving pass for
-   the remainder. The plunge depth shares its router setting with the
-   pane groove's width.
+   width from its stop block to the top edge (open there): the bit's
+   own width first, then a shaving pass for the remainder. The stop
+   block is the design's only one, and its start line is real: below
+   it the pane's wide section needs its groove walls intact, and above
+   it the rebate already removes the groove's strip, so the full-height
+   notch cut changes nothing. The plunge depth shares its router
+   setting with the pane groove's width.
 4. **Slits** — two stacked passes per row against the rail, full depth
    from the front edge into the back notch: the lower pass's floor is
    the bearing cheek, the upper pass offset by the echoed two-pass

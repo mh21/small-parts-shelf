@@ -18,8 +18,8 @@ a stray Box fused into a suspended board mid-construction). The server
 consumes every generator immediately.
 
 The step order follows BUILD.md, which routes the hanger rebate before
-the slits (one stop-block setting serves the notch and the rebate),
-while model.py and model_builder.py cut in code order. Subtraction
+the slits (the rebate's stop block is the design's only one), while
+model.py and model_builder.py cut in code order. Subtraction
 commutes, so the final states are identical to model.py's parts —
 test_model_steps.py proves it per part on volume, center of mass and
 bounding box. The B-Rep topology can differ with cut order, so the
@@ -65,17 +65,18 @@ def side_board_steps(p: Params, d: Derived):
         Box(p.wood, d.depth, d.side_h, align=(MM, MM, MM))
         yield ("raw slab", board.part)
 
-        # Back notch: rail-offset pass along the back edge, stopped at
-        # the shared stop-block line.
+        # Back notch: rail-offset pass along the back edge, edge to edge
+        # the full board height — no stop block.
         with BuildSketch(Plane.XZ.offset(1)):
             with Locations((-1, -1)):
-                Rectangle(p.notch_depth + 1, d.notch_stop + 1, align=(MM, MM))
+                Rectangle(p.notch_depth + 1, d.side_h + 2, align=(MM, MM))
         extrude(amount=-(d.notch_width + 1), mode=Mode.SUBTRACT)
         yield ("back notch routed", board.part)
 
         if p.wall_mount:
             # Hanger-plate rebate: rail passes across the full stock
-            # width, from the same stop line to the top edge (open there).
+            # width, from its stop block (the design's only one) to the
+            # top edge (open there).
             with BuildSketch(Plane.XZ.offset(1)):
                 with Locations((-1, d.rebate_bottom)):
                     Rectangle(p.wood + 2, d.side_h - d.rebate_bottom + 1, align=(MM, MM))

@@ -77,12 +77,12 @@ def side_board(p: Params, d: Derived, with_plate: bool | None = None) -> Compoun
         Box(p.wood, d.depth, d.side_h, align=(MM, MM, MM))
 
         # Back notch: notch_depth deep, notch_width wide, cut into the
-        # inner face at the back edge, stopped at the shared line where
-        # the rebate takes over. Profile in the thickness-height plane,
-        # extruded forward over the notch's width.
+        # inner face at the back edge, running edge to edge the full
+        # board height — no stop block. Profile in the thickness-height
+        # plane, extruded forward over the notch's width.
         with BuildSketch(Plane.XZ.offset(1)) as s:
             with Locations((-1, -1)):
-                Rectangle(p.notch_depth + 1, d.notch_stop + 1, align=(MM, MM))
+                Rectangle(p.notch_depth + 1, d.side_h + 2, align=(MM, MM))
         extrude(amount=-(d.notch_width + 1), mode=Mode.SUBTRACT)
 
         # Slits: one per row, running the full depth from the front edge
@@ -117,8 +117,8 @@ def side_board(p: Params, d: Derived, with_plate: bool | None = None) -> Compoun
 
         if p.wall_mount:
             # The rebate: the band's rear face routed plate_emboss deep
-            # across the full stock width, from the shared stop-block
-            # line to the top edge (open there).
+            # across the full stock width, from its stop block (the
+            # design's only one) to the top edge (open there).
             with BuildSketch(Plane.XZ.offset(1)) as s:
                 with Locations((-1, d.rebate_bottom)):
                     Rectangle(p.wood + 2, d.side_h - d.rebate_bottom + 1, align=(MM, MM))

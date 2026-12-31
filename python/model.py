@@ -7,9 +7,10 @@ opening sits between the two section widths, each slit houses the wide lid
 section (its shoulder rides the slit's bottom cheek, the rim overlapping the
 groove), the narrow base hangs between the sides, and nothing sits below or
 between boxes. A pane_t pane closes the rear, stops the boxes and stiffens
-the carcass: its wide section rides the continuous rear void — the groove
-below the shared stop line, the rebate above — stepping narrow just below
-the plates, and enters from behind through the groove mouths.
+the carcass: its wide section rides the continuous rear void — one groove
+running edge to edge, deepened to the full stock width by the rebate above
+its start line — stepping narrow just below the plates, and enters from
+behind through the groove mouths.
 
 The OpenSCAD original (shelf.scad in the repo root) is the reference
 implementation; this port mirrors its parameter block (same names, same
@@ -85,7 +86,7 @@ class Params:
     rows: int = 8  # shelf levels; the tower scales vertically
     notch_depth: float = 9  # back-notch depth into the board thickness; sized at 9 to match the plate's centered line — one offset number on the back view; the pane's nailing land is this wide
     slit_depth: float = 9  # groove depth into the board thickness; equals notch_depth by default — one plunge setting for every groove
-    merge_margin: float = 2  # the shared stop line's bounds clear the neighboring slit lines by this
+    merge_margin: float = 2  # the rebate's start line clears the neighboring slit lines by this
     rebate_clear: float = 2  # the rebate starts this far below the plate's bottom edge
 
     # Material and tooling
@@ -178,8 +179,7 @@ class Derived:
     keyhole_z: float  # keyhole center height (the keyhole sits off-center)
     pad_mid: float  # the crown's footprint centers on the keyhole's span
     pad_half: float  # the crown's half-height: the keyhole square plus the corner offset
-    notch_stop: float  # the shared stop-block line: below the plate, in the top web
-    rebate_bottom: float  # one stop-block setting serves both passes
+    rebate_bottom: float  # the rebate's stop-block line (the design's only stop block): below the plate, in the top web
     pane_bottom: float  # pane bottom edge: 1 mm above the bottom board's land
     pane_top: float  # pane top edge: 1.5 mm below the top board's land
     pane_step: float  # pane step: clears the plate's bottom edge, riding the continuous land up to it
@@ -232,13 +232,6 @@ def derive(p: Params) -> Derived:
         + p.keyhole_off
         + (p.keyhole_total - p.keyhole_d / 2 - p.keyhole_d / 2) / 2,
         pad_half=(p.keyhole_total - 2) / 2 + 4,
-        notch_stop=p.wood
-        + (p.box.z - p.lid_h)
-        + p.vert_clear
-        + (p.rows - 1) * (p.box.z + p.vert_clear)
-        + (p.lid_h + p.slit_top_clear) / 2
-        - p.plate_len / 2
-        - p.rebate_clear,
         rebate_bottom=p.wood
         + (p.box.z - p.lid_h)
         + p.vert_clear
@@ -349,9 +342,10 @@ def check(p: Params, d: Derived) -> None:
     )
     assert p.plate_emboss >= d.notch_width, (
         f"the rebate ({p.plate_emboss} deep) must swallow the groove's full"
-        f" width ({d.notch_width}) — the pane's wide section rides both"
-        " voids and the bit's runout never surfaces; use a flatter plate or"
-        " narrow the groove"
+        f" width ({d.notch_width}) — the groove runs edge to edge and the"
+        " rebate, cut from its stop line at the same depth setting,"
+        " already removes the groove's strip above it, keeping the final"
+        " solid identical; use a flatter plate or narrow the groove"
     )
     assert p.plate_emboss > p.plate_t, (
         f"the emboss ({p.plate_emboss}) must exceed the base thickness"
@@ -428,20 +422,20 @@ def check(p: Params, d: Derived) -> None:
     assert d.plate_bottom >= d.rebate_bottom, (
         f"the plate's bottom edge ({d.plate_bottom}) must sit at or above"
         f" the rebate's start ({d.rebate_bottom}) so the whole plate rides"
-        " the rebate — restore the stop-line derivation (notch_stop ="
+        " the rebate — restore the start-line derivation (rebate_bottom ="
         " plate_bottom - rebate_clear)"
     )
-    assert d.notch_stop >= (
+    assert d.rebate_bottom >= (
         d.cheek_1 + (p.rows - 2) * d.pitch + d.slit_h + p.merge_margin
     ), (
-        f"the shared stop line ({d.notch_stop}) must clear the second-top"
+        f"the rebate's start ({d.rebate_bottom}) must clear the second-top"
         " slit's ceiling ("
         f"{d.cheek_1 + (p.rows - 2) * d.pitch + d.slit_h}) plus"
-        f" {p.merge_margin} so every lower slit merges into the notch — use"
+        f" {p.merge_margin} so the stop-block line sits in solid web — use"
         " a shorter plate"
     )
-    assert d.notch_stop + p.merge_margin <= d.cheek_1 + (p.rows - 1) * d.pitch, (
-        f"the shared stop line ({d.notch_stop}) must sit below the top"
+    assert d.rebate_bottom + p.merge_margin <= d.cheek_1 + (p.rows - 1) * d.pitch, (
+        f"the rebate's start ({d.rebate_bottom}) must sit below the top"
         f" slit's cheek ({d.cheek_1 + (p.rows - 1) * d.pitch}) minus"
         f" {p.merge_margin} so the top slit merges into the rebate — use a"
         " shorter plate"
@@ -477,9 +471,10 @@ def slit_cuts(p: Params, d: Derived) -> list[Shape]:
 
 
 def notch_cut(p: Params, d: Derived) -> Shape:
-    """The stopped back-notch cut solid (also used by the tests)."""
+    """The full-height back-notch cut solid (also used by the tests):
+    edge to edge, no stop block."""
     return Pos(-1, -1, -1) * Box(
-        p.notch_depth + 1, d.notch_width + 1, d.notch_stop + 1, align=(MM, MM, MM)
+        p.notch_depth + 1, d.notch_width + 1, d.side_h + 2, align=(MM, MM, MM)
     )
 
 
@@ -501,8 +496,11 @@ def side_board(p: Params, d: Derived, with_plate: bool | None = None) -> Compoun
     board = Box(p.wood, d.depth, d.side_h, align=(MM, MM, MM))
 
     # Back notch: notch_depth deep, notch_width wide, cut into the inner
-    # face at the back edge, stopped at the shared line where the rebate
-    # takes over.
+    # face at the back edge, running edge to edge the full board height —
+    # one rail-offset pass with no stop block. The rebate, routed from
+    # its stop line at the same depth setting and at least the groove's
+    # width (asserted), already removes the groove's strip above that
+    # line, so the full-height cut changes nothing: identical final solid.
     board -= notch_cut(p, d)
 
     # Slits: one per row, running the full depth from the front edge into
@@ -532,8 +530,8 @@ def side_board(p: Params, d: Derived, with_plate: bool | None = None) -> Compoun
     plate = None
     if p.wall_mount:
         # The rebate: the band's rear face routed plate_emboss deep across
-        # the full stock width, from the shared stop-block line to the top
-        # edge (open there).
+        # the full stock width, from its stop block (the design's only
+        # one) to the top edge (open there).
         board -= rebate_cut(p, d)
 
         # Pilot holes for the plate's fastening screws, drilled through the
@@ -928,8 +926,9 @@ def echo(p: Params, d: Derived) -> list[str]:
         f" (base {_g(p.base_side_clear)}, rims"
         f" {_g(p.slit_depth - d.lid_overlap)})",
         f"back notch: {_g(p.notch_depth)} deep x {_g(d.notch_width)} wide;"
-        f" side boards stopped at Z = {_g(d.notch_stop)} (the rebate starts"
-        " at the same stop-block line; the land runs continuous)",
+        " side boards edge to edge, full height (the rebate starts at Z ="
+        f" {_g(d.rebate_bottom)} and swallows the groove's strip above;"
+        " the land runs continuous)",
         f"side boards: 2 x {_g(d.side_h)} x {_g(d.depth)} x {_g(p.wood)}",
         f"deck boards: 2 x {_g(d.inner_w)} x {_g(d.depth)} x {_g(p.wood)}",
         f"back pane: {_g(d.inner_w + 2 * (p.notch_depth - p.pane_side_clear))}"
@@ -940,12 +939,13 @@ def echo(p: Params, d: Derived) -> list[str]:
         f" {_g(p.slit_depth - (p.notch_depth - p.pane_side_clear))}",
         f"routing, side board (x2): back notch — 1 rail-offset pass removing"
         f" exactly {_g(d.notch_width)} wide by {_g(p.notch_depth)} deep,"
-        " against a stop block at notch_stop; slits —"
+        " edge to edge (full height); slits —"
         f" {_g(2 * p.rows)} passes (2 per row, offset ~{_g(d.slit_h - p.bit_d)}),"
         f" each {_g(p.slit_depth)} deep, rail-guided, full depth; hanger-plate"
         f" rebate — 2 rail passes (the bit plus a {_g(p.wood - p.bit_d)}"
         f" shaving) across the full {_g(p.wood)} width, {_g(p.plate_emboss)}"
-        " plunge, from the same stop block to the top edge",
+        f" plunge, from its stop block at Z = {_g(d.rebate_bottom)} to"
+        " the top edge",
         "routing, bottom + top boards (identical pieces): back notch — 1"
         " rail-offset pass each, removing exactly"
         f" {_g(d.notch_width)} wide by {_g(p.notch_depth)}, edge to edge",

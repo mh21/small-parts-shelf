@@ -19,9 +19,9 @@ that step:
 - Boxes enter by **tilt**: hook the lid rim into the slit mouth at the
   front, flatten, push home; reverse to remove.
 - A stepped HDF pane closes the rear — its wide section seated in the
-  **continuous rear void** (the groove below the shared stop line, the
-  rebate above) — stopping each box at the end of its travel and keeping
-  the carcass square. The pane fills its grooves exactly: its back face
+  **continuous rear void** (one groove running edge to edge, deepened to
+  the full stock width by the rebate above its start line) — stopping
+  each box at the end of its travel and keeping the carcass square. The pane fills its grooves exactly: its back face
   sits flush with the boards' back plane. The hanger plates need no pane
   cutout: the pane steps narrow just below them, its narrow upper
   section clears the plates' inner edges laterally, and the plates sit
@@ -44,7 +44,7 @@ and a routing pass table in the echo.
 
 | Part                   | Cuts                                                                             |
 | ---------------------- | -------------------------------------------------------------------------------- |
-| Side boards × 2        | stopped back notch, one slit per row, hanger-plate rebate, joinery + pilot holes |
+| Side boards × 2        | full-height back notch, one slit per row, hanger-plate rebate, joinery + pilot holes |
 | Bottom + top board × 2 | back notch, end dowel holes and screw pilots                                     |
 | Back pane × 1          | sawn to the stepped outline                                                      |
 
@@ -59,18 +59,17 @@ identical.
   enough to seat the pane flush (`pane_t` plus `notch_width_clear`, zero
   by default — the pane's back face lands on the boards' back plane;
   bump the clear if the HDF binds on entry), along the back edge of the
-  inner face, stopped at the **shared stop-block line** where the
-  hanger-plate rebate takes over: `notch_stop` sits in the top web —
-  the model asserts it clears the second-top slit's ceiling and stays
-  below the top slit's cheek, so every lower slit merges into the
-  notch and the top slit merges into the rebate. One rail-offset pass
-  against the same stop block the rebate uses — offset the guide so the bit removes exactly `notch_width` from
-  the edge, the bit partially overhanging the edge when the notch is
-  narrower than the bit. The stopped end stays square because the
-  rebate's cut removes the strip where the bit's rounded runout would
-  form: no scallop exists, and the groove's land runs continuous from
-  the bottom edge to the top, so the pane's wide section seats in one
-  void spanning right up to its step.
+  inner face, running **edge to edge the full board height** — one
+  rail-offset pass with no stop block: offset the guide so the bit
+  removes exactly `notch_width` from the edge, the bit partially
+  overhanging the edge when the notch is narrower than the bit. Above
+  the rebate's start line this changes nothing: the hanger-plate
+  rebate, cut from its stop block at the same depth setting and at
+  least the groove's width, already removes that strip — the final
+  solid is identical to a stopped notch, a property the Python suite
+  proves by symmetric difference. The groove's land runs continuous
+  from the bottom edge to the top, so the pane's wide section seats in
+  one void spanning right up to its step.
 - **Slits** — one per row, housing the lid section: `box.z − lower_h +
 slit_top_clear` tall and `slit_depth` deep, running the full depth from
   the front edge until they merge into the back notch — no stopped cuts,
@@ -98,16 +97,16 @@ pitch`, where the first cheek sits the hanging base plus the
   (the softwood rule: a pilot at roughly two-thirds of the shank).
   Glue and screws carry the joints; the dowels are optional.
 - **Hanger-plate rebate** — the rear band's face routed `plate_emboss`
-  deep across the full stock width, from the shared stop-block line
-  (where the notch's pass ends) to the top edge (open there — no second
-  stop block): the plate sits recessed with its crown's back face flush
-  with the wood's back plane, positioned at install from the echoed
-  keyhole center and screwed into the floor's solid backing. Two
-  foolproof rail passes cut it — the bit's own width plus a shaving
-  pass for the rest — and the plunge depth shares its router setting
-  with the pane groove's width. The rebate swallows the notch's stopped
-  end: the bit's rounded runout lands inside its cut, so no scallop
-  forms and the land runs continuous for the pane.
+  deep across the full stock width, from its stop block (the design's
+  only one) to the top edge (open there): the plate sits recessed with
+  its crown's back face flush with the wood's back plane, positioned at
+  install from the echoed keyhole center and screwed into the floor's
+  solid backing. Two foolproof rail passes cut it — the bit's own width
+  plus a shaving pass for the rest — and the plunge depth shares its
+  router setting with the pane groove's width. The rebate swallows the
+  groove's strip above its start line — at least the groove's width, at
+  the same depth setting — so the full-height notch is identical to a
+  stopped one and the land runs continuous for the pane.
 - **Wall-mount documentation** (toggle `wall_mount`) — the keyhole hanger
   plate; see [Wall-mounting](#wall-mounting).
 
@@ -235,7 +234,7 @@ documented choices.
 | `lower_h`                              | Height of the narrower lower box section                                                                                                                                             | _measure_ |
 | `step`                                 | How much narrower the lower section is, per side                                                                                                                                     | _measure_ |
 | `rows`                                 | Layout: shelf levels                                                                                                                                                                 | choose    |
-| `merge_margin`                         | The shared stop line's bounds clear the neighboring slit lines by this                                                                                                               | choose    |
+| `merge_margin`                         | The rebate's start line clears the neighboring slit lines by this                                                                                                               | choose    |
 | `rebate_clear`                         | The rebate starts this far below the plate's bottom edge                                                                                                                             | choose    |
 | `screw_web_margin`                     | The plate screws' rims clear the top slit's cheek and ceiling by this                                                                                                                | choose    |
 | `wood`                                 | Side/bottom/top stock thickness                                                                                                                                                      | _measure_ |
@@ -281,10 +280,11 @@ The default 8-row tower is taller than its footprint — anchor it. The
 (_Schrankaufhänger mit Schlüssellochung_, picture-frame style; example:
 QUARKZMAN B0F5BCSFS5) on each side board's rear edge:
 
-- The side boards' back notch stops at the shared stop-block line — the
-  same block starts the hanger-plate rebate, so the groove's land runs
-  continuous and the bit's rounded runout at the notch's end lands
-  inside the rebate's cut, never forming a surface. The plate sits
+- The side boards' back notch runs edge to edge; the hanger-plate
+  rebate starts at the design's only stop block and — cut at the same
+  depth setting and at least the groove's width — already removes the
+  groove's strip above its line, so the final solid is identical to a
+  stopped notch and the land runs continuous. The plate sits
   recessed in that rebate — full stock width, as deep as the plate is
   thick, running to the top edge (open there) — so the crown's back face
   is flush with the wood's back plane, and the floor keeps most of the

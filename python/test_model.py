@@ -26,7 +26,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from build123d import Align, Compound, Cylinder, GeomType, Pos, Rot, Vector
+from build123d import Align, Box, Compound, Cylinder, GeomType, Pos, Rot, Vector
 
 import model as m
 
@@ -148,7 +148,7 @@ def test_top_merge_predicate_fires():
     p = m.Params(plate_len=20)
     d = m.derive(p)
     assert (
-        d.notch_stop + p.merge_margin > d.cheek_1 + (p.rows - 1) * d.pitch
+        d.rebate_bottom + p.merge_margin > d.cheek_1 + (p.rows - 1) * d.pitch
     ), "the top-merge predicate can never fire — it guards nothing"
 
 
@@ -158,11 +158,14 @@ def test_top_merge_predicate_fires():
 def side_board_analytic_volume(p, d):
     return (
         p.wood * d.depth * d.side_h
-        - d.notch_width * p.notch_depth * d.notch_stop
+        # the groove's exclusive span: its full-height cut minus the
+        # rebate's swallow above the start line (the rebate cuts at
+        # least the groove's width through the full stock thickness)
+        - d.notch_width * p.notch_depth * d.rebate_bottom
         - p.plate_emboss * p.wood * (d.side_h - d.rebate_bottom)
         - p.rows * d.slit_h * p.slit_depth * d.depth
-        # each lower slit's cut overlaps the notch cut (same depth, the
-        # notch's width); the top slit overlaps the rebate instead
+        # each lower slit's cut overlaps the groove (same depth, the
+        # groove's width); the top slit overlaps the rebate instead
         + (p.rows - 1) * d.slit_h * p.slit_depth * d.notch_width
         + d.slit_h * p.slit_depth * p.plate_emboss
         - 4 * math.pi * (p.dowel_d / 2) ** 2 * p.dowel_depth_side
@@ -391,8 +394,9 @@ def test_boxes_stop_on_the_pane():
 
 def test_pane_fits_the_continuous_rear_void():
     """The assembled pane interferes with no board: its wide section rides
-    the continuous rear void (groove below the stop line, rebate above),
-    its narrow upper section passes between the sides' inner faces."""
+    the continuous rear void (the full-height groove, deepened by the
+    rebate above its start line), its narrow upper section passes
+    between the sides' inner faces."""
     p, d, parts = assembled_parts()
     pane = solid(parts["pane"])
     for other in ("side-left", "side-right", "bottom", "top"):
@@ -522,6 +526,62 @@ def test_merge_check_fires_when_disconnected():
     top_slit = m.slit_cuts(p, d)[-1]
     raised = m.rebate_cut(p, d).moved(Pos(0, 0, 100))
     assert volume(top_slit & raised) < TOL
+
+
+# --- the full-height notch: identity with the stopped construction ---
+
+
+def stopped_notch_cut(p, d):
+    """The pre-simplification notch cut: the same groove, stopped at the
+    rebate's start line (where the pane steps at the default clearances)
+    instead of running edge to edge."""
+    return Pos(-1, -1, -1) * Box(
+        p.notch_depth + 1,
+        d.notch_width + 1,
+        d.rebate_bottom + 1,
+        align=(Align.MIN, Align.MIN, Align.MIN),
+    )
+
+
+def test_full_height_notch_matches_the_stopped_construction(monkeypatch):
+    """The identity the full-height notch rests on: the pane groove runs
+    edge to edge, yet the pre-simplification construction — the notch
+    stopped at the rebate's start line — produced the same solid, because
+    the plate rebate, cut from the same line at the same depth setting
+    and at least the groove's width, had already removed every cubic
+    millimetre the groove's extension cuts (the asserted
+    plate_emboss >= notch_width). The stopped construction is rebuilt
+    test-locally and symmetric-differenced against the shipped part:
+    both directions empty. The companion firing test certifies the
+    patch mechanism can produce a difference when the rebate is
+    missing, so this pass is not vacuous."""
+    p, d = m.checked(m.Params())
+    new = m.side_board(p, d, with_plate=False).children[0]
+    monkeypatch.setattr(m, "notch_cut", lambda p, d: stopped_notch_cut(p, d))
+    old = m.side_board(p, d, with_plate=False).children[0]
+    assert volume(new - old) < 1e-6, (
+        "the stopped construction kept wood the full-height groove cuts"
+    )
+    assert volume(old - new) < 1e-6, (
+        "the full-height groove cuts wood the stopped construction kept"
+    )
+
+
+def test_notch_identity_check_fires_without_the_rebate(monkeypatch):
+    """Firing proof: drop the rebate (wall_mount off) and the identity
+    breaks — the full-height groove cuts wood the stopped construction
+    kept, so the symmetric difference goes solid. The identity lives in
+    the rebate's subsumption, exactly what plate_emboss >= notch_width
+    guards."""
+    p = m.with_overrides(m.Params(), wall_mount=False)
+    d = m.derive(p)
+    new = m.side_board(p, d, with_plate=False).children[0]
+    monkeypatch.setattr(m, "notch_cut", lambda p, d: stopped_notch_cut(p, d))
+    old = m.side_board(p, d, with_plate=False).children[0]
+    # the groove removes strictly more wood: the stopped board keeps E
+    # minus the top slit's band, so the difference runs old -> new
+    assert old.volume > new.volume, "the stopped construction must keep wood here"
+    assert volume(old - new) > 1.0
 
 
 # --- dowels: blind depths ---
