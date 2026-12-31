@@ -57,7 +57,7 @@ def solid(part):
 
 
 def checked_at(**overrides):
-    """derive + check at an override — raises AssertionError like the .scad."""
+    """derive + check at an override — raises AssertionError on a violated guard."""
     p = m.with_overrides(m.Params(), **overrides)
     d = m.derive(p)
     m.check(p, d)

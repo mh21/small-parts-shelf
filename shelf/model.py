@@ -149,6 +149,7 @@ def derive(p: Params) -> Derived:
     slit_h = p.lid_h + p.slit_top_clear
     pitch = p.box.z + p.vert_clear
     keyhole_drop = p.keyhole_total - p.keyhole_d / 2
+    inner_w = p.box.x - 2 * p.step + 2 * p.base_side_clear
     cheek_1 = p.wood + lower_h + p.vert_clear
     # the plate straddles the top slit, centered on it
     top_slit_center = cheek_1 + (p.rows - 1) * pitch + slit_h / 2
@@ -159,8 +160,8 @@ def derive(p: Params) -> Derived:
         base_w=p.box.x - 2 * p.step,
         lower_h=lower_h,
         keyhole_drop=keyhole_drop,
-        inner_w=p.box.x - 2 * p.step + 2 * p.base_side_clear,
-        lid_overlap=(p.box.x - (p.box.x - 2 * p.step + 2 * p.base_side_clear)) / 2,
+        inner_w=inner_w,
+        lid_overlap=(p.box.x - inner_w) / 2,
         slit_h=slit_h,
         notch_width=p.pane_t + p.notch_width_clear,
         pitch=pitch,
