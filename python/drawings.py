@@ -45,6 +45,7 @@ from build123d import (
 )
 
 import model as m
+import model_steps as ms
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "renders"
@@ -188,7 +189,7 @@ DRAFT = Drafting(font_size=10, arrow_length=4, line_width=0.35,
 def side_drawing(p, d):
     """The side board's inner (routed) face as a face map: X across the
     board depth (back edge at 0), Z up."""
-    board = m.side_board(p, d, with_plate=False).children[0]
+    board = ms.side_board_steps(p, d).final
     sh = Sheet(board, (-1, 0, 0), (0, 0, 1), mirror=True)
     depth, height = d.depth, d.side_h
     dowel_y = [f * d.depth for f in p.dowel_yf]
@@ -237,7 +238,7 @@ def side_drawing(p, d):
 def side_rear_drawing(p, d):
     """The side board's rear band (rebate, plate, keyhole): X across the
     stock thickness (inner face at 0), Z up."""
-    board = m.side_board(p, d)  # with the plate installed
+    board = ms.side_board(p, d)  # with the plate installed
     sh = Sheet(board, (0, -1, 0), (0, 0, 1))
     psmid = d.plate_bottom + p.plate_len / 2
     dz = p.plate_screw_spacing / 2
@@ -283,7 +284,7 @@ def side_rear_drawing(p, d):
 def deck_drawing(p, d):
     """The deck board's inner face (bottom = top, one drawing serves
     both): X across the width, Y the depth (back edge at 0)."""
-    board = m.deck_board(p, d, is_top=False)
+    board = ms.deck_board(p, d, is_top=False)
     sh = Sheet(board, (0, 0, 1), (0, 1, 0))
     dowel_y = [f * d.depth for f in p.dowel_yf]
     screw_y = [f * d.depth for f in p.screw_yf]
@@ -314,7 +315,7 @@ def deck_drawing(p, d):
 def pane_drawing(p, d):
     """The back pane's front face: X the width, Y up from the bottom
     edge."""
-    pane = m.back_pane(p, d)
+    pane = ms.back_pane_steps(p, d).final
     sh = Sheet(pane, (0, 0, 1), (0, 1, 0))
     lower_w = d.inner_w + 2 * (p.notch_depth - p.pane_side_clear)
     total_h = d.pane_top - d.pane_bottom

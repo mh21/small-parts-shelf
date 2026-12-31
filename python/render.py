@@ -22,6 +22,7 @@ import tcv_screenshots as tcv
 from build123d import Compound
 
 import model as m
+import model_steps as ms
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "renders"
@@ -31,17 +32,17 @@ OUT = REPO / "renders"
 # the camera at -Y, "rear" at +Y. The side board's rear band (rebate,
 # plate) faces -Y, so the back sheet uses FRONT — the camera at -Y.
 VIEWS = [
-    ("py-all", lambda p, d: m.net_view(p, d), tcv.Camera.TOP),
-    ("py-side", lambda p, d: m.side_board(p, d), tcv.Camera.ISO),
-    ("py-side-inner", lambda p, d: m.side_board(p, d), tcv.Camera.LEFT),
-    ("py-side-back", lambda p, d: m.side_board(p, d), tcv.Camera.FRONT),
-    ("py-bottom", lambda p, d: m.deck_board(p, d, is_top=False), tcv.Camera.ISO),
-    ("py-top", lambda p, d: m.deck_board(p, d, is_top=True), tcv.Camera.ISO),
-    ("py-pane", lambda p, d: m.back_pane(p, d), tcv.Camera.ISO),
-    ("py-assembly", lambda p, d: m.assembly_view(p, d), tcv.Camera.ISO),
+    ("py-all", lambda p, d: ms.net_view(p, d), tcv.Camera.TOP),
+    ("py-side", lambda p, d: ms.side_board(p, d), tcv.Camera.ISO),
+    ("py-side-inner", lambda p, d: ms.side_board(p, d), tcv.Camera.LEFT),
+    ("py-side-back", lambda p, d: ms.side_board(p, d), tcv.Camera.FRONT),
+    ("py-bottom", lambda p, d: ms.deck_board(p, d), tcv.Camera.ISO),
+    ("py-top", lambda p, d: ms.deck_board(p, d, is_top=True), tcv.Camera.ISO),
+    ("py-pane", lambda p, d: ms.back_pane_steps(p, d).final, tcv.Camera.ISO),
+    ("py-assembly", lambda p, d: ms.assembly_view(p, d), tcv.Camera.ISO),
     (
         "py-assembly-exploded",
-        lambda p, d: m.assembly_view(m.with_overrides(p, exploded=True), d),
+        lambda p, d: ms.assembly_view(m.with_overrides(p, exploded=True), d),
         tcv.Camera.ISO,
     ),
 ]

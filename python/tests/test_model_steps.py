@@ -1,44 +1,30 @@
-"""The step-yielding construction model: each part's step labels, the
-monotone construction, and the identity of each final state with
-model.py's parts.
+"""The step-yielding construction model: the gateway's contract, each
+part's step labels, the monotone construction, and the meta-test that
+keeps every part constructor behind the gateway.
 
-The step generators cut in BUILD.md's bench order (the rebate before
-the slits), while model.py cuts in code order.
-Subtraction commutes, so the final solids agree on volume, center of
-mass and bounding box; the builder twin's face/edge-count parity is a
-topology claim that cut order can break, so identity here is
-metric-level only.
+One construction exists (model_steps.py behind @part_steps), so the old
+final-vs-algebraic identity tests are gone: test_model.py's volume-exact
+checks pin the finals against closed-form analytic values, and the echo
+and drawing-label parity tests anchor the model against shelf.scad.
 """
 
+import types
+
 import pytest
+from build123d import Box, BuildPart
 
 import model as m
 import model_steps as ms
 
 
 def steps_of(part_name, **overrides):
-    """The (label, shape) states of part_name at the given overrides."""
+    """The StepSequence of part_name at the given overrides."""
     p = m.Params()
     if overrides:
         p = m.with_overrides(p, **overrides)
     d = m.derive(p)
     m.check(p, d)
-    return list(ms.STEP_MODELS[ms.step_model(part_name)](p, d))
-
-
-def assert_metric_identity(a, b, what):
-    assert a.volume == pytest.approx(b.volume, abs=1e-4), f"{what}: volume"
-    for axis in "XYZ":
-        assert getattr(a.center(), axis) == pytest.approx(
-            getattr(b.center(), axis), abs=1e-6
-        ), f"{what}: center of mass {axis}"
-        ba, bb = a.bounding_box(), b.bounding_box()
-        assert getattr(ba.min, axis) == pytest.approx(
-            getattr(bb.min, axis), abs=1e-4
-        ), f"{what}: bbox min {axis}"
-        assert getattr(ba.max, axis) == pytest.approx(
-            getattr(bb.max, axis), abs=1e-4
-        ), f"{what}: bbox max {axis}"
+    return ms.STEP_MODELS[ms.step_model(part_name)](p, d)
 
 
 # --- labels: the steps read like the bench order BUILD.md walks ---
@@ -46,7 +32,7 @@ def assert_metric_identity(a, b, what):
 
 def test_side_board_labels_follow_the_build_guide():
     p, d = m.checked(m.Params())
-    labels = [label for label, _ in steps_of("side-left")]
+    labels = list(steps_of("side-left").labels)
     assert labels == [
         "raw slab",
         "back notch routed",
@@ -70,13 +56,13 @@ def test_side_board_labels_follow_the_build_guide():
     ids=["freestanding", "bare-joinery", "bare"],
 )
 def test_side_board_toggles_drop_their_steps(overrides, dropped):
-    labels = [label for label, _ in steps_of("side-left", **overrides)]
+    labels = list(steps_of("side-left", **overrides).labels)
     assert all(label not in labels for label in dropped)
     assert "raw slab" in labels and "back notch routed" in labels
 
 
 def test_deck_labels_follow_the_build_guide():
-    assert [label for label, _ in steps_of("bottom")] == [
+    assert list(steps_of("bottom").labels) == [
         "raw slab",
         "back notch routed",
         "end faces drilled",
@@ -84,24 +70,19 @@ def test_deck_labels_follow_the_build_guide():
 
 
 def test_deck_bare_omits_the_end_faces():
-    labels = [
-        label
-        for label, _ in steps_of(
-            "bottom", show_dowels=False, show_screws=False
-        )
-    ]
+    labels = list(steps_of("bottom", show_dowels=False, show_screws=False).labels)
     assert labels == ["raw slab", "back notch routed"]
 
 
 def test_pane_labels_follow_the_build_guide():
-    assert [label for label, _ in steps_of("pane")] == [
+    assert list(steps_of("pane").labels) == [
         "sheet cut to size",
         "step corners cut",
     ]
 
 
 def test_plate_labels_read_like_the_stamping():
-    assert [label for label, _ in steps_of("plate-left")] == [
+    assert list(steps_of("plate-left").labels) == [
         "base stamped",
         "crown embossed",
         "screw bores punched",
@@ -110,7 +91,7 @@ def test_plate_labels_read_like_the_stamping():
 
 
 def test_box_labels_read_like_the_molding():
-    assert [label for label, _ in steps_of("box-1")] == [
+    assert list(steps_of("box-1").labels) == [
         "lower section formed",
         "lid section formed",
     ]
@@ -128,7 +109,7 @@ def test_unknown_part_has_no_step_model():
         ms.step_model("mystery-part")
 
 
-# --- construction: every step changes the part, routed parts only lose
+# --- construction: every step changes the part, routed parts only lose ---
 
 
 @pytest.mark.parametrize(
@@ -137,26 +118,26 @@ def test_unknown_part_has_no_step_model():
     ids=["side", "deck", "pane"],
 )
 def test_routed_parts_lose_material_monotonically(part_name):
-    volumes = [s.volume for _, s in steps_of(part_name)]
+    volumes = [s.volume for s in steps_of(part_name).shapes]
     assert all(a > b for a, b in zip(volumes, volumes[1:])), volumes
 
 
 def test_assembled_parts_gain_material_monotonically():
     """The plate and box build up: each step adds or stamps, so the
     volume moves every step (the bores and dishes dip it)."""
-    volumes = [s.volume for _, s in steps_of("plate-left")]
+    volumes = [s.volume for s in steps_of("plate-left").shapes]
     assert all(a != b for a, b in zip(volumes, volumes[1:])), volumes
-    volumes = [s.volume for _, s in steps_of("box-1")]
+    volumes = [s.volume for s in steps_of("box-1").shapes]
     assert all(a < b for a, b in zip(volumes, volumes[1:])), volumes
 
 
 def test_step_zero_is_the_raw_stock():
     p, d = m.checked(m.Params())
-    first = steps_of("side-left")[0][1]
+    first = steps_of("side-left").shapes[0]
     assert first.volume == pytest.approx(p.wood * d.depth * d.side_h, abs=1e-4)
-    first = steps_of("bottom")[0][1]
+    first = steps_of("bottom").shapes[0]
     assert first.volume == pytest.approx(d.inner_w * d.depth * p.wood, abs=1e-4)
-    first = steps_of("pane")[0][1]
+    first = steps_of("pane").shapes[0]
     lower_w = d.inner_w + 2 * (p.notch_depth - p.pane_side_clear)
     assert first.volume == pytest.approx(
         lower_w * (d.pane_top - d.pane_bottom) * p.pane_t, abs=1e-4
@@ -171,34 +152,93 @@ def test_each_slit_step_removes_its_band():
     assert all(a > b for a, b in zip(slit_volumes, slit_volumes[1:]))
 
 
-# --- identity: the last step is model.py's part ---
+# --- the gateway: the meta-test ---
 
 
-@pytest.mark.parametrize(
-    "part_name,build",
-    [
-        ("side-left", lambda p, d: m.side_board(p, d).children[0]),
-        ("bottom", lambda p, d: m.deck_board(p, d, is_top=False)),
-        ("pane", lambda p, d: m.back_pane(p, d)),
-        ("plate-left", lambda p, d: m.hanger_plate(p, d)),
-        ("box-1", lambda p, d: m.box_placeholder(p, d)),
-    ],
-    ids=["side", "deck", "pane", "plate", "box"],
-)
-def test_final_step_is_model_pys_part(part_name, build):
-    """BUILD.md's routing order and model.py's code order cut the same
-    part: the last yielded state matches the algebraic part on volume,
-    center of mass and bounding box."""
+def _part_constructors(module):
+    """The module's part constructors per the naming convention: every
+    public *_steps callable except the part_steps gateway factory,
+    cross-checked against the STEP_MODELS registry so a constructor
+    cannot exist outside it (and vice versa)."""
+    constructors = {
+        name: obj
+        for name, obj in vars(module).items()
+        if not name.startswith("_")
+        and name.endswith("_steps")
+        and name != "part_steps"
+        and callable(obj)
+    }
+    registered = set(module.STEP_MODELS.values())
+    for name, fn in constructors.items():
+        assert fn in registered, f"{name} is not registered in STEP_MODELS"
+    for key, fn in module.STEP_MODELS.items():
+        assert fn in constructors.values(), (
+            f"STEP_MODELS[{key!r}] is not a public *_steps constructor"
+        )
+    return constructors
+
+
+def _scan_part_constructors(module, p, d):
+    """The meta-test's scan: drive every part constructor and require the
+    immutable StepSequence — the public type is never a generator, so no
+    consumer can hold a suspended build context."""
+    for name, build in _part_constructors(module).items():
+        result = build(p, d)
+        assert isinstance(result, ms.StepSequence), (
+            f"{name} returned {type(result).__name__} — an undecorated "
+            "generator escapes the gateway"
+        )
+        assert not isinstance(result, types.GeneratorType), name
+
+
+def test_every_part_constructor_returns_a_step_sequence():
+    """The meta-test: every part constructor goes through the @part_steps
+    gateway, so its public type is an immutable StepSequence — never a
+    generator. An undecorated generator is mechanically rejected, not
+    documented."""
     p, d = m.checked(m.Params())
-    final = steps_of(part_name)[-1][1]
-    assert_metric_identity(final, build(p, d), part_name)
+    _scan_part_constructors(ms, p, d)
+    seq = ms.box_steps(p, d)
+    assert len(seq) == len(seq.labels) == len(seq.shapes)
 
 
-def test_side_board_final_matches_the_builder_twin():
-    import model_builder as mb
-
+def test_step_sequence_is_immutable():
+    """The StepSequence exposes read-only state: attribute assignment
+    raises, and iteration walks (label, shape) pairs ending at .final."""
     p, d = m.checked(m.Params())
-    final = steps_of("side-left")[-1][1]
-    assert_metric_identity(
-        final, mb.side_board(p, d, with_plate=False).children[0], "side vs builder twin"
-    )
+    seq = ms.box_steps(p, d)
+    with pytest.raises(AttributeError):
+        seq.labels = ()
+    with pytest.raises(AttributeError):
+        seq.final = None
+    pairs = list(seq)
+    assert [label for label, _ in pairs] == list(seq.labels)
+    assert [shape for _, shape in pairs] == list(seq.shapes)
+    assert seq.final is seq.shapes[-1]
+
+
+@pytest.fixture
+def rogue_part_constructor(monkeypatch):
+    """An undecorated step generator planted in the module's public API
+    and its registry — exactly the authoring mistake the gateway exists
+    to make impossible: a real bench-narrative generator (builder
+    context, yields) that escapes @part_steps and hands consumers a bare
+    generator."""
+    def rogue_steps(p, d):
+        with BuildPart() as rogue:
+            Box(1, 1, 1)
+            yield ("raw slab", rogue.part)
+
+    monkeypatch.setattr(ms, "rogue_steps", rogue_steps, raising=False)
+    monkeypatch.setitem(ms.STEP_MODELS, "rogue", rogue_steps)
+
+
+def test_the_scan_flags_an_undecorated_generator(rogue_part_constructor):
+    """Firing proof for the meta-test: the planted rogue is registered,
+    so only its return type betrays it — a plain call yields a
+    GeneratorType (the suspended-context hazard), and the scan must
+    reject it, not pass it."""
+    p, d = m.checked(m.Params())
+    assert isinstance(ms.STEP_MODELS["rogue"](p, d), types.GeneratorType)
+    with pytest.raises(AssertionError):
+        _scan_part_constructors(ms, p, d)

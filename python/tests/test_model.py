@@ -17,7 +17,9 @@ Two layers, mirroring the OpenSCAD verification culture:
   test at a perturbed geometry, proving the check can fail.
 
 The echo parity test runs the OpenSCAD original and compares its echo
-against this model's — skipped when openscad is not on PATH.
+against this model's — with one construction left, it and the
+drawing-label parity are THE anchors keeping the Python model and
+shelf.scad in lockstep. Both are skipped when openscad is not on PATH.
 """
 
 import math
@@ -29,6 +31,7 @@ import pytest
 from build123d import Align, Box, Compound, Cylinder, GeomType, Pos, Rot, Vector
 
 import model as m
+import model_steps as ms
 
 REPO = Path(__file__).resolve().parents[2]  # python/tests/ -> repo root
 TOL = 1e-6  # kernel fuzz: rotations leave ~1e-13 deltas; 1e-6 is generous
@@ -176,7 +179,7 @@ def side_board_analytic_volume(p, d):
 
 def test_side_board_volume_exact():
     p, d = m.checked(m.Params())
-    board = m.side_board(p, d).children[0]
+    board = ms.side_board_steps(p, d).final
     assert abs(board.volume - side_board_analytic_volume(p, d)) < 1e-4
 
 
@@ -198,7 +201,7 @@ def keyhole_open_analytic_area(p, d):
 
 def test_plate_volume_exact():
     p, d = m.checked(m.Params())
-    plate = m.side_board(p, d).children[1]
+    plate = ms.hanger_plate_steps(p, d).final
     sep = d.keyhole_drop - p.keyhole_slot_w / 2
     stadium = (p.plate_len - p.plate_w) * p.plate_w + math.pi * (p.plate_w / 2) ** 2
     channel = sep * p.keyhole_d + math.pi * (p.keyhole_d / 2) ** 2
@@ -230,7 +233,7 @@ def test_plate_volume_exact():
 
 def test_deck_board_volume_exact():
     p, d = m.checked(m.Params())
-    deck = m.deck_board(p, d, is_top=False)
+    deck = ms.deck_board_steps(p, d).final
     expected = (
         d.inner_w * d.depth * p.wood
         - d.notch_width * p.notch_depth * d.inner_w
@@ -242,7 +245,7 @@ def test_deck_board_volume_exact():
 
 def test_pane_volume_exact():
     p, d = m.checked(m.Params())
-    pane = m.back_pane(p, d)
+    pane = ms.back_pane_steps(p, d).final
     lower_w = d.inner_w + 2 * (p.notch_depth - p.pane_side_clear)
     total_h = d.pane_top - d.pane_bottom
     step_y = d.pane_step - d.pane_bottom
@@ -255,7 +258,7 @@ def test_pane_volume_exact():
 
 def test_box_placeholder_volume_exact():
     p, d = m.checked(m.Params())
-    box = m.box_placeholder(p, d)
+    box = ms.box_steps(p, d).final
     expected = (p.box.x - 2 * p.step) * p.box.y * d.lower_h + p.box.x * p.box.y * (
         p.box.z - d.lower_h
     )
@@ -277,7 +280,7 @@ def test_all_slit_cheeks_are_planar_faces():
     """Every slit's bearing cheek is a real planar face at its exact
     height — the query that replaced the STL vertex parse."""
     p, d = m.checked(m.Params())
-    board = m.side_board(p, d, with_plate=False).children[0]
+    board = ms.side_board_steps(p, d).final
     floors = {round(f.center().Z, 6) for f in up_faces(board)}
     for k in range(p.rows):
         assert round(d.cheek_1 + k * d.pitch, 6) in floors
@@ -285,7 +288,7 @@ def test_all_slit_cheeks_are_planar_faces():
 
 def test_all_slit_ceilings_are_planar_faces():
     p, d = m.checked(m.Params())
-    board = m.side_board(p, d, with_plate=False).children[0]
+    board = ms.side_board_steps(p, d).final
     ceilings = {round(f.center().Z, 6) for f in down_faces(board)}
     for k in range(p.rows):
         assert round(d.cheek_1 + k * d.pitch + d.slit_h, 6) in ceilings
@@ -294,7 +297,7 @@ def test_all_slit_ceilings_are_planar_faces():
 def test_slit_floor_depth():
     """Each cheek face spans exactly slit_depth into the thickness."""
     p, d = m.checked(m.Params())
-    board = m.side_board(p, d, with_plate=False).children[0]
+    board = ms.side_board_steps(p, d).final
     cheek_z = round(d.cheek_1, 6)
     cheeks = [f for f in up_faces(board) if round(f.center().Z, 6) == cheek_z]
     assert cheeks, "the first slit's cheek face is missing"
@@ -308,7 +311,7 @@ def test_normal_at_returns_a_vector():
     never compares equal to a tuple — an == (0, 0, 1) check silently never
     fires. Every normal check in this suite goes through normal()."""
     p, d = m.checked(m.Params())
-    board = m.side_board(p, d, with_plate=False).children[0]
+    board = ms.side_board_steps(p, d).final
     face = up_faces(board)[0]
     assert face.normal_at() != (0, 0, 1)  # the tuple comparison is always False
     assert face.normal_at() == Vector(0, 0, 1)
@@ -320,7 +323,7 @@ def test_normal_at_returns_a_vector():
 
 def assembled_parts():
     p, d = m.checked(m.Params())
-    return p, d, dict(m.assembly_parts(p, d))
+    return p, d, dict(ms.assembly_parts(p, d))
 
 
 def test_boxes_clear_the_carcase():
@@ -366,7 +369,7 @@ def test_box_seating_check_fires_when_mis_seated():
     """Firing proof for the engagement check: a box seated 1 mm too deep
     dips its shoulder into the cheek and the check must catch it."""
     p, d = m.checked(m.Params())
-    parts = dict(m.assembly_parts(p, d))
+    parts = dict(ms.assembly_parts(p, d))
     board = solid(parts["side-left"])
     box = solid(parts["box-1"])
     assert volume(box & board) < 1e-6  # seated correctly: no interference
@@ -430,7 +433,7 @@ def test_pane_fit_check_fires_when_shifted():
     """Firing proof: a pane shifted 1 mm sideways collides with a side
     board's groove floor and the fit check must catch it."""
     p, d = m.checked(m.Params())
-    parts = dict(m.assembly_parts(p, d))
+    parts = dict(ms.assembly_parts(p, d))
     pane = solid(parts["pane"])
     for other in ("side-left", "side-right"):
         assert volume(pane & solid(parts[other])) < 1e-6
@@ -446,7 +449,7 @@ def test_plate_screws_land_in_the_webs():
     cylinders touch none of the slit's void (the rims land in solid web
     material on both sides of the slit)."""
     p, d = m.checked(m.Params())
-    top_slit = m.slit_cuts(p, d)[-1]
+    top_slit = ms.slit_cuts(p, d)[-1]
     for dz in (p.plate_screw_spacing / 2, -p.plate_screw_spacing / 2):
         z = d.plate_bottom + p.plate_len / 2 + dz
         rim = (
@@ -466,7 +469,7 @@ def test_straddle_check_fires_on_the_slit_center():
     bound violated) lands its rim in the void and the check must catch
     it."""
     p, d = m.checked(m.Params())
-    top_slit = m.slit_cuts(p, d)[-1]
+    top_slit = ms.slit_cuts(p, d)[-1]
     z = d.plate_bottom + p.plate_len / 2  # the plate's midpoint = the slit center
     rim = (
         Pos(p.wood / 2, -1, z)
@@ -485,7 +488,7 @@ def test_keyhole_apex_vertices():
     center; its bottom is the entry circle's lowest point (the vertex
     checks the OpenSCAD model made on its exported outline)."""
     p, d = m.checked(m.Params())
-    kh = m.keyhole_opening_2d(p, d)
+    kh = ms.keyhole_opening_2d(p, d)
     bb = kh.bounding_box()
     assert bb.max.Y == pytest.approx(d.keyhole_z + d.keyhole_drop, abs=TOL)
     assert bb.min.Y == pytest.approx(d.keyhole_z - p.keyhole_d / 2, abs=TOL)
@@ -498,7 +501,7 @@ def test_plate_crown_flush_with_back_plane():
     the base rides the rebate floor (y = plate_emboss): the whole back is
     coplanar."""
     p, d = m.checked(m.Params())
-    plate = m.hanger_plate(p, d)
+    plate = ms.hanger_plate_steps(p, d).final
     bb = plate.bounding_box()
     assert bb.min.Y == pytest.approx(0, abs=TOL)
     assert bb.max.Y == pytest.approx(p.plate_emboss, abs=TOL)
@@ -512,9 +515,9 @@ def test_every_slit_merges_into_the_rear_void():
     no material web behind any slit (the parameter guards encode this;
     the geometry confirms it)."""
     p, d = m.checked(m.Params())
-    notch = m.notch_cut(p, d)
-    rebate = m.rebate_cut(p, d)
-    for k, slit in enumerate(m.slit_cuts(p, d)):
+    notch = ms.notch_cut(p, d)
+    rebate = ms.rebate_cut(p, d)
+    for k, slit in enumerate(ms.slit_cuts(p, d)):
         rear = rebate if k == p.rows - 1 else notch
         assert volume(slit & rear) > 0, f"slit {k + 1} does not merge into the rear void"
 
@@ -523,8 +526,8 @@ def test_merge_check_fires_when_disconnected():
     """Firing proof: a rebate cut raised clear of the top slit leaves the
     slit unmerged and the merge check must catch it."""
     p, d = m.checked(m.Params())
-    top_slit = m.slit_cuts(p, d)[-1]
-    raised = m.rebate_cut(p, d).moved(Pos(0, 0, 100))
+    top_slit = ms.slit_cuts(p, d)[-1]
+    raised = ms.rebate_cut(p, d).moved(Pos(0, 0, 100))
     assert volume(top_slit & raised) < TOL
 
 
@@ -556,9 +559,9 @@ def test_full_height_notch_matches_the_stopped_construction(monkeypatch):
     patch mechanism can produce a difference when the rebate is
     missing, so this pass is not vacuous."""
     p, d = m.checked(m.Params())
-    new = m.side_board(p, d, with_plate=False).children[0]
-    monkeypatch.setattr(m, "notch_cut", lambda p, d: stopped_notch_cut(p, d))
-    old = m.side_board(p, d, with_plate=False).children[0]
+    new = ms.side_board_steps(p, d).final
+    monkeypatch.setattr(ms, "notch_cut", lambda p, d: stopped_notch_cut(p, d))
+    old = ms.side_board_steps(p, d).final
     assert volume(new - old) < 1e-6, (
         "the stopped construction kept wood the full-height groove cuts"
     )
@@ -575,9 +578,9 @@ def test_notch_identity_check_fires_without_the_rebate(monkeypatch):
     guards."""
     p = m.with_overrides(m.Params(), wall_mount=False)
     d = m.derive(p)
-    new = m.side_board(p, d, with_plate=False).children[0]
-    monkeypatch.setattr(m, "notch_cut", lambda p, d: stopped_notch_cut(p, d))
-    old = m.side_board(p, d, with_plate=False).children[0]
+    new = ms.side_board_steps(p, d).final
+    monkeypatch.setattr(ms, "notch_cut", lambda p, d: stopped_notch_cut(p, d))
+    old = ms.side_board_steps(p, d).final
     # the groove removes strictly more wood: the stopped board keeps E
     # minus the top slit's band, so the difference runs old -> new
     assert old.volume > new.volume, "the stopped construction must keep wood here"
@@ -593,7 +596,7 @@ def test_side_board_dowel_holes_stay_blind():
     and the outer face (x = wood) carries no dowel-sized openings — only
     the screw through-holes pierce it."""
     p, d = m.checked(m.Params())
-    board = m.side_board(p, d, with_plate=False).children[0]
+    board = ms.side_board_steps(p, d).final
     # hole bottoms: planar faces with -X normals at the hole depth
     bottoms = [
         f
@@ -619,7 +622,7 @@ def test_dowel_blind_check_fires_when_pierced():
     """Firing proof: a dowel hole drilled to full thickness opens a
     circle edge on the rear face and the check must catch it."""
     p, d = m.checked(m.Params())
-    board = m.side_board(p, d, with_plate=False).children[0]
+    board = ms.side_board_steps(p, d).final
     pierced = board - (
         Pos(-1, p.dowel_yf[0] * d.depth, p.wood / 2)
         * Rot(0, 90, 0)
@@ -646,7 +649,7 @@ def test_exploded_displacements():
     outward, top up, bottom down, boxes forward, pane back."""
     p0, d = m.checked(m.Params())
     p = m.with_overrides(p0, exploded=True)
-    parts = dict(m.assembly_parts(p, d))
+    parts = dict(ms.assembly_parts(p, d))
     assert solid(parts["bottom"]).bounding_box().max.Z == pytest.approx(
         -150 + p0.wood, abs=TOL
     )
@@ -672,7 +675,7 @@ def test_net_ring_order_and_gaps():
     top — with net_gap between neighbors, every routed face up, the pane
     behind the bottom board, and the top board inner-face-up."""
     p, d = m.checked(m.Params())
-    parts = dict(m.net_parts(p, d))
+    parts = dict(ms.net_parts(p, d))
     left = solid(parts["side-left"]).bounding_box()
     bottom = solid(parts["bottom"]).bounding_box()
     right = solid(parts["side-right"]).bounding_box()

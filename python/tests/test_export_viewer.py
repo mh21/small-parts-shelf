@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import model as m
+import model_steps as ms
 from shelf_viewer import export_viewer as ev
 
 
@@ -33,7 +34,7 @@ def test_plate_leaves_are_the_hanger_plates(built):
     by_name = {name: leaves for name, *leaves in parts}
     for side in ("left", "right"):
         assert by_name[f"plate-{side}"][0].volume == pytest.approx(
-            m.hanger_plate(p, d).volume
+            ms.hanger_plate_steps(p, d).final.volume
         )
 
 

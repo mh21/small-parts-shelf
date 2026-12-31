@@ -23,6 +23,7 @@ from pathlib import Path
 from build123d import Color, export_stl
 
 import model as m
+import model_steps as ms
 
 REPO = Path(__file__).resolve().parents[2]  # python/shelf_viewer/ -> repo root
 OUT = REPO / "build" / "viewer"
@@ -58,15 +59,19 @@ def _sidebar_key(name: str) -> tuple[int, list]:
     raise ValueError(f"no sidebar group for part {name!r} — extend _sidebar_key")
 
 
-def viewer_parts(p, d) -> list[tuple[str, object, object]]:
+def viewer_parts(p, d, finals=None) -> list[tuple[str, object, object]]:
     """The assembly's named bodies as (name, assembled leaf, exploded
     leaf) triples — the hanger plates split out of the side boards under
     their own names, each leaf paired with its exploded twin so the
     viewer can derive its explode offset from the model's own two
-    placements."""
-    exploded = m.assembly_parts(m.with_overrides(p, exploded=True), d)
+    placements. finals (keyed by step-model name) overrides the part
+    solids — the server passes its already-driven sequences' finals so a
+    rebuild builds every part exactly once."""
+    exploded = ms.assembly_parts(
+        m.with_overrides(p, exploded=True), d, finals
+    )
     parts = []
-    for (name, asm), (_, exp) in zip(m.assembly_parts(p, d), exploded):
+    for (name, asm), (_, exp) in zip(ms.assembly_parts(p, d, finals), exploded):
         for a, e in zip(asm.children, exp.children):
             if a.color == Color("Silver"):
                 parts.append((f"plate-{name.removeprefix('side-')}", a, e))

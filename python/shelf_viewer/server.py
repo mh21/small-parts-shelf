@@ -31,11 +31,13 @@ API surface:
                                           from the source modules and bump
                                           the version, no stamp gate
 
-The step states are built eagerly per (re)load — the generators must be
-driven to completion in one go (see model_steps' contract) — while the
-STL tessellations happen lazily per request and cache in memory. The
-assembly's final meshes come from export_viewer.viewer_parts, so the
-API and the static pipeline serve identical geometry.
+The step states are built eagerly per (re)load — the gateway
+materializes every sequence in one drive — and each part's finished
+solid is that sequence's final, shared with the assembly placements, so
+a rebuild drives every part exactly once. The STL tessellations happen
+lazily per request and cache in memory. The assembly's final meshes
+come from export_viewer.viewer_parts, so the API and the static
+pipeline serve identical geometry.
 
 The version poll is the file watcher: /api/version stamps the imported
 model sources (model.py, model_steps.py) with a content hash and, when
@@ -131,18 +133,22 @@ class Store:
     def __init__(self, version: int):
         self.version = version
         self.p, self.d = m.checked(m.Params())
-        self.parts = ev.viewer_parts(self.p, self.d)  # (name, assembled, exploded)
+        # Every step sequence driven once (the gateway materializes each
+        # in a single list()); the finals feed the assembly below, so a
+        # rebuild builds every part exactly once.
+        self.sequences = {
+            key: ms.STEP_MODELS[key](self.p, self.d)
+            for key in sorted(ms.STEP_MODELS)
+        }
+        finals = {key: seq.final for key, seq in self.sequences.items()}
+        self.parts = ev.viewer_parts(self.p, self.d, finals)  # (name, assembled, exploded)
         self._by_name = {name: (asm, exp) for name, asm, exp in self.parts}
-        # The step states per step model, built once (the generators
-        # must run to completion in one call — see model_steps).
-        used = {ms.step_model(name) for name, _, _ in self.parts}
-        self.steps = {key: list(ms.STEP_MODELS[key](self.p, self.d)) for key in sorted(used)}
         self._meshes: dict[tuple[str, int | None], bytes] = {}
         self._mesh_lock = threading.Lock()
 
     def steps_of(self, name: str) -> list[dict]:
-        states = self.steps[ms.step_model(name)]
-        return [{"step": i, "label": label} for i, (label, _) in enumerate(states)]
+        seq = self.sequences[ms.step_model(name)]
+        return [{"step": i, "label": label} for i, label in enumerate(seq.labels)]
 
     def explode_offset(self, name: str) -> list[float]:
         asm, exp = self._by_name[name]
@@ -159,10 +165,10 @@ class Store:
         if step is None:
             shape = self._by_name[name][0]
         else:
-            states = self.steps[ms.step_model(name)]
-            if not 0 <= step < len(states):
+            seq = self.sequences[ms.step_model(name)]
+            if not 0 <= step < len(seq):
                 raise IndexError(step)
-            shape = states[step][1]
+            shape = seq.shapes[step]
         data = _tessellate(shape)
         with self._mesh_lock:
             return self._meshes.setdefault(key, data)
@@ -301,7 +307,7 @@ def get_mesh(name: str, step: int | None = None) -> Response:
     try:
         data = store.mesh(name, step)
     except IndexError:
-        n = len(store.steps[ms.step_model(name)])
+        n = len(store.sequences[ms.step_model(name)])
         raise HTTPException(
             status_code=404,
             detail=f"part {name!r} has no step {step} (0..{n - 1})",
