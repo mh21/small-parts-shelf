@@ -216,9 +216,12 @@ tessellated to a mesh on request, plus the SVG shop sheets. The viewer it opens 
 step browser: pick a part from the Construction dropdown, then scrub through its
 construction with the slider or the prev/next buttons — every routing and drilling
 pass changes the model in place, with the step's label as the readout. The page polls
-the server's version endpoint and reloads itself whenever the model is rebuilt;
-`make py-serve-watch` rebuilds the server's model on every save under `python/`, so
-parameter edits appear in the open tab within one poll cycle.
+the server's version endpoint every two seconds, and that poll is the file watcher:
+the endpoint stamps the imported model sources (`model.py`, `model_steps.py`) with a
+content hash, and a save that changes them rebuilds the model inside the poll — the
+open tab updates within one poll cycle, with `make py-serve` alone as the live loop.
+A broken save (a syntax error mid-edit) keeps the previous build serving until the
+sources parse again. `POST /api/reload` remains the manual force-rebuild.
 
 `make py-view` serves the same viewer from static exports instead — per-part STLs,
 manifest and version counter written by `make py-view-export` — with everything but

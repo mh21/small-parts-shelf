@@ -36,7 +36,7 @@ PYSVGS = renders/py-side-drawing.svg \
          renders/py-deck-drawing.svg \
          renders/py-pane-drawing.svg
 
-.PHONY: renders svg py-model py-test py-render py-drawings py-all py-view-export py-view py-view-watch py-serve py-serve-watch clean
+.PHONY: renders svg py-model py-test py-render py-drawings py-all py-view-export py-view py-view-watch py-serve clean
 
 renders: $(RENDERS)
 
@@ -117,22 +117,20 @@ py-view-watch:
 # Construction server: serves the model on demand — the manifest, the
 # per-part step meshes and the SVG sheets straight from a FastAPI app
 # that builds the model in-process; no static exports. The page it
-# serves polls /api/version and reloads itself on every rebuild.
-# py-serve-watch POSTs /api/reload on every save under python/, so
-# parameter edits appear in the open tab (edits to server.py itself
-# need a restart — the reload endpoint re-imports the model modules,
-# not the server). Both viewer servers share PYVIEW_PORT: whichever
-# started last holds it.
+# serves polls /api/version every 2 s, and the poll is the file
+# watcher: the endpoint stamps the imported model sources and a save
+# that changes them rebuilds the model inside the poll — the open tab
+# updates within one poll cycle, so py-serve alone is the live loop.
+# POST /api/reload stays as the manual force-rebuild; edits to the
+# server itself need a restart (the reload path re-imports the model
+# modules, not the server). Both viewer servers share PYVIEW_PORT:
+# whichever started last holds it.
 py-serve:
 	@fuser -k $(PYVIEW_PORT)/tcp >/dev/null 2>&1 || true
 	@cd python && nohup $(PY) python -m uvicorn shelf_viewer.server:app \
 		--host 127.0.0.1 --port $(PYVIEW_PORT) >/dev/null 2>&1 &
 	@sleep 2
 	@xdg-open http://localhost:$(PYVIEW_PORT)/
-
-py-serve-watch: py-serve
-	while true; do inotifywait -q -e close_write -e moved_to python; \
-		curl -s -X POST http://localhost:$(PYVIEW_PORT)/api/reload >/dev/null; done
 
 py-all: py-model py-test py-render py-drawings
 

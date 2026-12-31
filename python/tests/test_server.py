@@ -13,6 +13,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
 import uvicorn
@@ -270,3 +271,55 @@ def test_failed_reload_keeps_the_previous_build(base_url, monkeypatch):
     assert len(_get_json(base_url, "/api/parts")["parts"]) == 15
     _, data, _ = _get(base_url, "/api/parts/pane/mesh")
     assert _triangles(data) > 0
+
+
+# --- the poll as the file watcher ---
+
+
+@pytest.fixture
+def model_source(base_url):
+    """Scoped write access to model.py on disk: restores the original
+    bytes afterwards and settles the server on them — a restored source
+    differs from a touched build's stamp, so the settle poll rebuilds
+    back; when nothing rebuilt, the settle is a no-op."""
+    path = Path(m.__file__)
+    original = path.read_bytes()
+    yield path
+    path.write_bytes(original)
+    _get(base_url, "/api/version")
+
+
+def test_source_change_rebuilds_on_the_next_poll(base_url, model_source):
+    """A save to a model source is picked up by the very next
+    /api/version request: the poll is the file watcher, the rebuild
+    runs inside it, and the manifest and meshes serve the new build."""
+    before = _get_json(base_url, "/api/version")["version"]
+    model_source.write_bytes(model_source.read_bytes() + b"\n# poll touch\n")
+    assert _get_json(base_url, "/api/version") == {"version": before + 1}
+    assert _get_json(base_url, "/api/parts")["version"] == before + 1
+    _, data, _ = _get(base_url, "/api/parts/bottom/mesh?step=1")
+    assert _triangles(data) > 0
+
+
+def test_broken_source_keeps_serving_and_retries(base_url, model_source):
+    """A mid-edit syntax error fails the automatic rebuild silently:
+    the version stays untouched, the previous build keeps serving, and
+    the next poll retries — still failing, still serving."""
+    before = _get_json(base_url, "/api/version")["version"]
+    model_source.write_bytes(model_source.read_bytes() + b"\nx = (\n")
+    assert _get_json(base_url, "/api/version") == {"version": before}
+    assert _get_json(base_url, "/api/version") == {"version": before}
+    assert len(_get_json(base_url, "/api/parts")["parts"]) == 15
+    _, data, _ = _get(base_url, "/api/parts/pane/mesh")
+    assert _triangles(data) > 0
+
+
+def test_stamp_check_is_cheap():
+    """The guard recomputes the stamp on every 2-second poll — the
+    check must stay far below the poll budget (the bound catches an
+    accidental whole-tree hash, not machine jitter)."""
+    t0 = time.perf_counter()
+    for _ in range(10):
+        server._source_stamp()
+    per_call = (time.perf_counter() - t0) / 10
+    assert per_call < 0.05

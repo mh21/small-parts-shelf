@@ -8,7 +8,10 @@ static file server — the same page serves both pipelines.
 
 API surface:
 
-    GET  /api/version                     the reload counter
+    GET  /api/version                     the reload counter; recomputes
+                                          the model-source stamp and
+                                          rebuilds on change — the poll
+                                          IS the file watcher
     GET  /api/parts                       the manifest: parts in the
                                           sidebar's reading order with
                                           group, color, explode offset,
@@ -24,9 +27,9 @@ API surface:
     GET  /api/parts/{name}/explode-offset the explode vector (the model's
                                           own assembled-to-exploded shift)
     GET  /api/drawings/{sheet}            the SVG shop sheets
-    POST /api/reload                      rebuild from the source modules
-                                          (parameter edits under python/
-                                          take effect) and bump the version
+    POST /api/reload                      the manual force-rebuild: rebuild
+                                          from the source modules and bump
+                                          the version, no stamp gate
 
 The step states are built eagerly per (re)load — the generators must be
 driven to completion in one go (see model_steps' contract) — while the
@@ -34,18 +37,24 @@ STL tessellations happen lazily per request and cache in memory. The
 assembly's final meshes come from export_viewer.viewer_parts, so the
 API and the static pipeline serve identical geometry.
 
-POST /api/reload re-imports model, model_steps and export_viewer, then
-swaps in a fresh Store; a failed reload (a violated guard, a syntax
-error mid-edit) keeps the previous build serving and reports the error,
-so the edit-and-see loop never shows a broken page.
+The version poll is the file watcher: /api/version stamps the imported
+model sources (model.py, model_steps.py) with a content hash and, when
+it changes, runs the reload path synchronously inside the poll —
+re-import, rebuild, bump — so saving a model edit updates the open tab
+within one poll cycle. A failed reload (a violated guard, a syntax error
+mid-edit) keeps the previous build serving; the version stays untouched
+and the next poll retries. POST /api/reload is the same rebuild without
+the stamp gate — the manual force-rebuild, failing loudly.
 
 Usage (make py-serve): uvicorn shelf_viewer.server:app --host 127.0.0.1 --port 8642
 """
 
+import hashlib
 import importlib
 import tempfile
 import threading
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import uvicorn
 from build123d import export_stl
@@ -187,15 +196,56 @@ class Store:
 
 _store: Store | None = None
 _store_lock = threading.Lock()
+_stamp = ""  # the source stamp of the current build
+
+
+def _source_stamp() -> str:
+    """A cheap content hash of the imported model sources — the poll's
+    change detector: two small reads and one sha256, far below the
+    2-second poll budget."""
+    h = hashlib.sha256()
+    for mod in (m, ms):
+        h.update(Path(mod.__file__).read_bytes())
+    return h.hexdigest()
+
+
+def _current_store() -> Store:
+    """The current build; the first call builds it (version 1). The
+    store lock must be held."""
+    global _store, _stamp
+    if _store is None:
+        _store = Store(version=1)
+        _stamp = _source_stamp()
+    return _store
 
 
 def get_store() -> Store:
-    """The current build; the first call builds it (version 1)."""
-    global _store
     with _store_lock:
-        if _store is None:
-            _store = Store(version=1)
-        return _store
+        return _current_store()
+
+
+def ensure_current() -> Store:
+    """The version poll's ensure-current guard: the poll is the file
+    watcher. Recomputes the source stamp and, on change, runs the
+    reload path synchronously under the store lock — re-import the
+    model modules, rebuild the Store, bump the version. A failed
+    rebuild (a syntax error mid-edit, a violated guard) keeps the
+    previous build serving with the version untouched; the next poll
+    retries. Every other endpoint serves the current Store unchanged."""
+    global _store, _stamp
+    with _store_lock:
+        store = _current_store()
+        stamp = _source_stamp()
+        if stamp == _stamp:
+            return store
+        try:
+            _reload_modules()
+            new = Store(version=store.version + 1)
+        except Exception:
+            return store
+        _store = new
+        _stamp = stamp
+        return new
 
 
 def _reload_modules() -> None:
@@ -222,7 +272,7 @@ def _require_part(store: Store, name: str) -> None:
 
 @app.get("/api/version", response_model=Version)
 def get_version() -> Version:
-    return Version(version=get_store().version)
+    return Version(version=ensure_current().version)
 
 
 @app.get("/version.json", response_model=VersionFile, include_in_schema=False)
@@ -282,19 +332,22 @@ def get_drawing(sheet: str) -> FileResponse:
 
 @app.post("/api/reload", response_model=Version)
 def reload_model() -> Version:
-    global _store
-    old = get_store()
-    try:
-        _reload_modules()
-        new = Store(version=old.version + 1)
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"reload failed, previous build keeps serving: {e}",
-        ) from e
+    """The manual force-rebuild: unconditional (no stamp gate) and loud
+    — a failure raises, while the poll's path retries silently."""
+    global _store, _stamp
     with _store_lock:
+        old = _current_store()
+        try:
+            _reload_modules()
+            new = Store(version=old.version + 1)
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"reload failed, previous build keeps serving: {e}",
+            ) from e
         _store = new
-    return Version(version=new.version)
+        _stamp = _source_stamp()
+        return Version(version=new.version)
 
 
 @app.get("/", include_in_schema=False)
