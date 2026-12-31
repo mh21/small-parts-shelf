@@ -208,6 +208,11 @@ class ViewerCanvas extends LitElement {
   firstUpdated() {
     this.container = this.renderRoot.querySelector('#container');
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    // CAD-viewport color contract: no tone-mapping curve and sRGB
+    // output, so the material palette (Peru boards, BurlyWood pane,
+    // Silver plates, SteelBlue boxes) reads true.
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.container.appendChild(this.renderer.domElement);
     this.scene = new THREE.Scene();
 
@@ -227,13 +232,25 @@ class ViewerCanvas extends LitElement {
     // whatever the cursor is on, not the screen center.
     this.controls.zoomToCursor = true;
 
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.0));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-    sun.position.set(-800, -1200, 1600);
-    this.scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.5);
-    fill.position.set(900, 600, 400);
-    this.scene.add(fill);
+    // CAD-viewport illumination, the mechanical-CAD convention
+    // (Solidworks, Inventor, FreeCAD, OpenSCAD's preview): a headlight
+    // over a hemisphere fill, shadowless — shadows hide geometry, and
+    // whatever you orbit to stays lit.
+    //
+    // The headlight is a directional light rigidly attached to the
+    // camera: it sits up-and-right of the eye, and its target rides at
+    // the eye, so the beam stays a fixed ~27° off the view axis through
+    // every orbit — a coaxial beam would shade camera-facing faces
+    // uniformly flat and hide curvature. Intensity 1.0 keeps
+    // camera-facing faces from ever clipping to white.
+    const hemi = new THREE.HemisphereLight(0xfff4e0, 0xb0a494, 0.6);
+    hemi.position.set(0, 0, 1); // sky along model-up Z
+    this.scene.add(hemi);
+    const headlight = new THREE.DirectionalLight(0xffffff, 1.0);
+    headlight.position.set(0.3, 0.4, 1); // camera space: up-and-right, behind the eye
+    this.camera.add(headlight);
+    this.camera.add(headlight.target); // stays at the eye: rigid beam
+    this.scene.add(this.camera); // camera children render
 
     // A subtle ground grid for scale: 50 mm cells, 1 mm below the model so
     // it never z-fights the bottom board's underside.
