@@ -1,40 +1,38 @@
-"""The construction model: every part authored as a builder-mode step
+"""The construction model: every part authored as an algebraic step
 generator behind the @part_steps gateway.
 
 model.py holds the mode-neutral contract — the parameter block, the
 derived-value chain, the sanity guards, the cut-list echo — and this
-module is the ONE construction: each part is a generator function with
-one BuildPart context and one yield per construction step, in the order
+module is the ONE construction: each part is a generator function that
+builds its shape with values and operators — board = board - cut — and
+yields one (label, shape) state per construction step, in the order
 BUILD.md walks the part at the bench. The finished part is the last
 yield; the viewer's step browser scrubs the states.
 
-The gateway exists because a generator suspended at a yield inside its
-BuildPart leaves that context build123d's active builder, so any
-interleaved shape operation lands inside the suspended part (measured:
-a stray Box fused into a suspended board mid-construction). @part_steps
-drives each generator with a single list() — the only drive anywhere —
-asserts the build-scope stack unwound to the caller's depth afterward,
-and returns an immutable StepSequence: .labels, .shapes, .final (the
-last yield — the finished part), len(), and iteration over
-(label, shape). The public type is not a generator, so no consumer can
-ever hold a suspended context; the meta-test in test_model_steps.py
-rejects any part constructor that escapes the gateway.
+The gateway is API sugar: @part_steps materializes each generator with
+one list() — the only drive — and returns an immutable StepSequence:
+.labels, .shapes, .final (the last yield — the finished part), len(),
+and iteration over (label, shape), with the part's material color on
+the final shape. Eager materialization and immutability are API
+choices, not safety requirements: every part constructor returns a
+plain value, never a generator, so consumers store and share finished
+states directly. The meta-test in test_model_steps.py holds every
+constructor to that API.
 
-Authoring rules:
+Authoring rule — rebind, never -=. Each yield snapshots the local
+variable, and -= mutates the shape in place, so every earlier yield
+holds the same object and sees the change: the snapshots alias.
+`board = board - cut` rebinds — the operator returns a fresh shape and
+the snapshots keep theirs.
 
-- The cut solids (slit_cuts, notch_cut, rebate_cut, joinery_cuts,
-  plate_pilot_cuts) are named module-level values shared with the
-  firing tests, and the generators resolve them from this module's
-  namespace at call time — so the suite's monkeypatch mechanism (the
-  full-height-notch identity test) keeps working. They are constructed
-  BEFORE the BuildPart context opens and applied with insert(...,
-  mode=Mode.SUBTRACT): a shape constructed inside a live builder scope
-  publishes into the working part, so building a cut in place fuses its
-  overshoot onto the board (measured: a mid-context Box left a phantom
-  slab on the finished part).
-- The deck, pane, plate, and box generators draw their features inline
-  (sketch profiles, located primitives with explicit modes) — the
-  builder-native authoring those parts' stories read best in.
+The cut solids (slit_cuts, notch_cut, rebate_cut, joinery_cuts,
+plate_pilot_cuts) and the plate's 2D profiles are named module-level
+functions shared with the firing tests, and the generators resolve them
+from this module's namespace at call time — so the suite's monkeypatch
+mechanism (the full-height-notch identity test) keeps working. A batch
+of cuts subtracts as one boolean (board - the list of solids), one
+kernel call per bench batch; the per-slit steps subtract sequentially,
+one yield per row.
 
 The step order follows BUILD.md, which routes the hanger rebate before
 the slits (the rebate's stop block is the design's only one).
@@ -72,26 +70,20 @@ import functools
 from build123d import (
     Align,
     Box,
-    BuildPart,
-    BuildSketch,
     Circle,
     Color,
     Compound,
     Cone,
     Cylinder,
     Location,
-    Locations,
-    Mode,
     Plane,
     Pos,
     Rectangle,
     Rot,
     Shape,
     extrude,
-    fillet,
-    insert,
+    offset,
 )
-from build123d.build_common import _get_build_scope
 
 from model import Derived, Params
 
@@ -99,14 +91,14 @@ MM = Align.MIN  # corner anchoring, matching OpenSCAD's cube()
 CCM = (Align.CENTER, Align.CENTER, Align.MIN)  # axis cylinders: base on the plane, axis on the point
 
 
-# --- the gateway: one drive, an unwound scope, an immutable result ---
+# --- the gateway: one drive, an immutable result ---
 
 
 class StepSequence:
     """One part's construction, fully materialized: the bench-step labels,
     the shape at each step, and the finished part. The public type of a
-    part constructor — never a generator, so no consumer can hold a
-    suspended build context. Immutable: the state is read-only."""
+    part constructor — never a generator. Immutable: the state is
+    read-only."""
 
     __slots__ = ("_labels", "_shapes")
 
@@ -143,29 +135,20 @@ class StepSequence:
 
 
 def part_steps(color: Color | None = None):
-    """Decorate a part's step generator with the materializing gateway.
+    """Decorate a part's step generator with the API gateway.
 
-    The wrapped constructor drives its generator with one list() — the
-    only drive anywhere, so the suspension windows inside the BuildPart
-    context are never observable — asserts build123d's build-scope stack
-    unwound to the caller's depth afterward, and returns the states as
-    an immutable StepSequence. The part's material color lands on the
-    final shape.
+    The wrapped constructor materializes its generator with one list()
+    and returns the states as an immutable StepSequence, with the part's
+    material color on the final shape. Eager materialization and
+    immutability are API choices, not safety requirements: every part
+    constructor returns a plain value, so consumers store and share
+    finished states without driving generator protocol machinery.
     """
 
     def decorate(generator):
         @functools.wraps(generator)
         def build(p: Params, d: Derived) -> StepSequence:
-            before = _get_build_scope()
-            steps = list(generator(p, d))
-            # _get_build_scope is build123d-internal (0.15 exports no
-            # public accessor); it reads the context stack every builder
-            # pushes and pops, so a drive that leaked a scope fails here.
-            assert _get_build_scope() is before, (
-                f"{generator.__name__} left a build scope active — every "
-                "builder context must exit before the generator returns"
-            )
-            seq = StepSequence(steps)
+            seq = StepSequence(list(generator(p, d)))
             if color is not None:
                 seq.final.color = color
             return seq
@@ -180,7 +163,7 @@ def _axis_cylinder(radius: float, height: float):
     return Cylinder(radius, height, align=CCM)
 
 
-# --- the side board's cut solids (named values, shared with the tests) ---
+# --- the named cut solids and 2D profiles (shared with the tests) ---
 
 
 def slit_cuts(p: Params, d: Derived) -> list[Shape]:
@@ -245,8 +228,9 @@ def plate_pilot_cuts(p: Params, d: Derived) -> list[Shape]:
 def keyhole_opening_2d(p: Params, d: Derived):
     """The keyhole opening: the measured entry circle unioned with the
     narrow slot rising to its rounded end, which cradles the shank. The
-    plate's crown sketch draws the same opening; the volume-exact test
-    pins the two together through the analytic keyhole area."""
+    plate's crown layer extrudes the pad minus this opening; the
+    volume-exact test pins the two together through the analytic
+    keyhole area."""
     slot_end = d.keyhole_z + d.keyhole_drop - p.keyhole_slot_w / 2
     return Pos(p.wood / 2, d.keyhole_z) * Circle(p.keyhole_d / 2) + Pos(
         p.wood / 2, d.keyhole_z + (slot_end - d.keyhole_z) / 2
@@ -254,6 +238,40 @@ def keyhole_opening_2d(p: Params, d: Derived):
         Rectangle(p.keyhole_slot_w, slot_end - d.keyhole_z)
         + Pos(0, (slot_end - d.keyhole_z) / 2) * Circle(p.keyhole_slot_w / 2)
         + Pos(0, -(slot_end - d.keyhole_z) / 2) * Circle(p.keyhole_slot_w / 2)
+    )
+
+
+def _stadium_2d(p: Params, d: Derived):
+    """The plate's stadium outline in the (thickness, height) sketch frame:
+    both ends semicircular, radius plate_w/2, overall plate_len."""
+    r_cap = p.plate_w / 2
+    cap_lo = d.plate_bottom + r_cap
+    cap_hi = d.plate_bottom + p.plate_len - r_cap
+    return Pos(p.wood / 2, d.plate_bottom + p.plate_len / 2) * (
+        Rectangle(p.plate_w, cap_hi - cap_lo)
+        + Pos(0, (cap_hi - cap_lo) / 2) * Circle(r_cap)
+        + Pos(0, -(cap_hi - cap_lo) / 2) * Circle(r_cap)
+    )
+
+
+def _channel_2d(p: Params, d: Derived):
+    """The base's big channel: the hull of two keyhole_d circles, one at
+    the entry's center, one at the slot-end circle's center — open at the
+    full entry diameter all the way up to the slot-end center."""
+    slot_end = d.keyhole_z + d.keyhole_drop - p.keyhole_slot_w / 2
+    return Pos(p.wood / 2, d.keyhole_z + (slot_end - d.keyhole_z) / 2) * (
+        Rectangle(p.keyhole_d, slot_end - d.keyhole_z)
+        + Pos(0, (slot_end - d.keyhole_z) / 2) * Circle(p.keyhole_d / 2)
+        + Pos(0, -(slot_end - d.keyhole_z) / 2) * Circle(p.keyhole_d / 2)
+    )
+
+
+def _pad_2d(p: Params, d: Derived):
+    """The crown's embossed pad: a rounded rectangle covering the keyhole
+    opening and the base's channel beneath it, full plate width, corner
+    radius 4, centered on the keyhole's span."""
+    return Pos(p.wood / 2, d.pad_mid) * offset(
+        Rectangle(p.plate_w - 8, p.keyhole_total - 2), 4
     )
 
 
@@ -265,46 +283,45 @@ def side_board_steps(p: Params, d: Derived):
     """Yield (label, shape) per construction step of one side board,
     BUILD.md's side-board order: slab, notch, rebate, slits, joinery,
     plate pilots."""
-    # The cut solids are built before the context opens (see the module
-    # docstring) and resolved from this module's namespace at call time.
+    # The cut solids are named module functions (see the module docstring)
+    # resolved from this module's namespace at call time.
     notch = notch_cut(p, d)
     rebate = rebate_cut(p, d) if p.wall_mount else None
     slits = slit_cuts(p, d)
     joinery = joinery_cuts(p, d)
     pilots = plate_pilot_cuts(p, d) if p.wall_mount else []
 
-    with BuildPart() as board:
-        Box(p.wood, d.depth, d.side_h, align=(MM, MM, MM))
-        yield ("raw slab", board.part)
+    board = Box(p.wood, d.depth, d.side_h, align=(MM, MM, MM))
+    yield ("raw slab", board)
 
-        # Back notch: rail-offset pass along the back edge, edge to edge
-        # the full board height — no stop block.
-        insert(notch, mode=Mode.SUBTRACT)
-        yield ("back notch routed", board.part)
+    # Back notch: rail-offset pass along the back edge, edge to edge
+    # the full board height — no stop block.
+    board = board - notch
+    yield ("back notch routed", board)
 
-        if p.wall_mount:
-            # Hanger-plate rebate: rail passes across the full stock
-            # width, from its stop block (the design's only one) to the
-            # top edge (open there).
-            insert(rebate, mode=Mode.SUBTRACT)
-            yield ("hanger rebate routed", board.part)
+    if p.wall_mount:
+        # Hanger-plate rebate: rail passes across the full stock
+        # width, from its stop block (the design's only one) to the
+        # top edge (open there).
+        board = board - rebate
+        yield ("hanger rebate routed", board)
 
-        # Slits: two stacked passes per row, full depth from the front
-        # edge into the back notch, marked from the first cheek at the
-        # pitch — one step per row.
-        for k, cut in enumerate(slits):
-            insert(cut, mode=Mode.SUBTRACT)
-            yield (f"slit {k + 1} routed", board.part)
+    # Slits: two stacked passes per row, full depth from the front
+    # edge into the back notch, marked from the first cheek at the
+    # pitch — one step per row.
+    for k, cut in enumerate(slits):
+        board = board - cut
+        yield (f"slit {k + 1} routed", board)
 
-        # Joinery at the corner bands: dowel holes and screw
-        # through-holes drilled from the inner face.
-        if joinery:
-            insert(joinery, mode=Mode.SUBTRACT)
-            yield ("joinery drilled", board.part)
+    # Joinery at the corner bands: dowel holes and screw
+    # through-holes drilled from the inner face.
+    if joinery:
+        board = board - joinery
+        yield ("joinery drilled", board)
 
-        if p.wall_mount:
-            insert(pilots, mode=Mode.SUBTRACT)
-            yield ("plate pilots drilled", board.part)
+    if p.wall_mount:
+        board = board - pilots
+        yield ("plate pilots drilled", board)
 
 
 @part_steps(Color("Peru"))
@@ -312,50 +329,36 @@ def deck_board_steps(p: Params, d: Derived):
     """Yield (label, shape) per construction step of one deck board,
     built in the bottom orientation (notch on the top face); the top
     board is the same piece flipped in use."""
-    with BuildPart() as board:
-        Box(d.inner_w, d.depth, p.wood, align=(MM, MM, MM))
-        yield ("raw slab", board.part)
+    board = Box(d.inner_w, d.depth, p.wood, align=(MM, MM, MM))
+    yield ("raw slab", board)
 
-        # Back notch: rail-offset pass, edge to edge, on the inner face.
-        with Locations((-1, -1, p.wood - p.notch_depth)):
-            Box(
-                d.inner_w + 2,
-                d.notch_width + 1,
-                p.notch_depth + 1,
-                align=(MM, MM, MM),
-                mode=Mode.SUBTRACT,
-            )
-        yield ("back notch routed", board.part)
+    # Back notch: rail-offset pass, edge to edge, on the inner face.
+    board = board - Pos(-1, -1, p.wood - p.notch_depth) * Box(
+        d.inner_w + 2,
+        d.notch_width + 1,
+        p.notch_depth + 1,
+        align=(MM, MM, MM),
+    )
+    yield ("back notch routed", board)
 
-        # End faces: dowel holes and screw pilots at their depths,
-        # matching the side boards' corner zones.
-        if p.show_dowels or p.show_screws:
-            if p.show_dowels:
-                with Locations(
-                    [Pos(-1, yf * d.depth, p.wood / 2) * Rot(0, 90, 0) for yf in p.dowel_yf]
-                    + [
-                        Pos(d.inner_w + 1, yf * d.depth, p.wood / 2) * Rot(0, -90, 0)
-                        for yf in p.dowel_yf
-                    ]
-                ):
-                    Cylinder(
-                        p.dowel_d / 2, p.dowel_depth_deck + 1, align=CCM, mode=Mode.SUBTRACT
-                    )
-            if p.show_screws:
-                with Locations(
-                    [Pos(-1, yf * d.depth, p.wood / 2) * Rot(0, 90, 0) for yf in p.screw_yf]
-                    + [
-                        Pos(d.inner_w + 1, yf * d.depth, p.wood / 2) * Rot(0, -90, 0)
-                        for yf in p.screw_yf
-                    ]
-                ):
-                    Cylinder(
-                        p.screw_pilot_d / 2,
-                        p.screw_pilot_depth + 1,
-                        align=CCM,
-                        mode=Mode.SUBTRACT,
-                    )
-            yield ("end faces drilled", board.part)
+    # End faces: dowel holes and screw pilots at their depths,
+    # matching the side boards' corner zones.
+    if p.show_dowels or p.show_screws:
+        if p.show_dowels:
+            board = board - [
+                Pos(x, yf * d.depth, p.wood / 2) * Rot(0, rot, 0)
+                * _axis_cylinder(p.dowel_d / 2, p.dowel_depth_deck + 1)
+                for x, rot in ((-1, 90), (d.inner_w + 1, -90))
+                for yf in p.dowel_yf
+            ]
+        if p.show_screws:
+            board = board - [
+                Pos(x, yf * d.depth, p.wood / 2) * Rot(0, rot, 0)
+                * _axis_cylinder(p.screw_pilot_d / 2, p.screw_pilot_depth + 1)
+                for x, rot in ((-1, 90), (d.inner_w + 1, -90))
+                for yf in p.screw_yf
+            ]
+        yield ("end faces drilled", board)
 
 
 @part_steps(Color("BurlyWood"))
@@ -365,21 +368,22 @@ def back_pane_steps(p: Params, d: Derived):
     lower_w = d.inner_w + 2 * (p.notch_depth - p.pane_side_clear)
     total_h = d.pane_top - d.pane_bottom
     step_y = d.pane_step - d.pane_bottom
-    with BuildPart() as pane:
-        Box(lower_w, total_h, p.pane_t, align=(MM, MM, MM))
-        yield ("sheet cut to size", pane.part)
+    pane = Box(lower_w, total_h, p.pane_t, align=(MM, MM, MM))
+    yield ("sheet cut to size", pane)
 
-        # The two upper step corners, jigsawed just outside the line —
-        # clearance cuts only.
-        with Locations([(-1, step_y, -1), (lower_w - p.notch_depth, step_y, -1)]):
-            Box(
-                p.notch_depth + 1,
-                total_h - step_y + 1,
-                p.pane_t + 2,
-                align=(MM, MM, MM),
-                mode=Mode.SUBTRACT,
-            )
-        yield ("step corners cut", pane.part)
+    # The two upper step corners, jigsawed just outside the line —
+    # clearance cuts only.
+    pane = pane - [
+        Pos(x0, step_y, -1)
+        * Box(
+            p.notch_depth + 1,
+            total_h - step_y + 1,
+            p.pane_t + 2,
+            align=(MM, MM, MM),
+        )
+        for x0 in (-1, lower_w - p.notch_depth)
+    ]
+    yield ("step corners cut", pane)
 
 
 @part_steps(Color("Silver"))
@@ -387,80 +391,68 @@ def hanger_plate_steps(p: Params, d: Derived):
     """Yield (label, shape) per construction step of the keyhole plate,
     its stamped construction: base, crown, bores, dishes — drawn in the
     side board's frame (its installed position in the rebate)."""
-    r_cap = p.plate_w / 2
-    cap_lo = d.plate_bottom + r_cap
-    cap_hi = d.plate_bottom + p.plate_len - r_cap
-    slot_end = d.keyhole_z + d.keyhole_drop - p.keyhole_slot_w / 2
+    # Base layer: the stadium outline with the big channel stamped out,
+    # plate_t thick against the rebate floor.
+    plate = (
+        Pos(0, p.plate_emboss, 0)
+        * Rot(90, 0, 0)
+        * extrude(_stadium_2d(p, d) - _channel_2d(p, d), p.plate_t)
+    )
+    yield ("base stamped", plate)
 
-    with BuildPart() as plate:
-        # Base layer: the stadium outline with the big channel stamped
-        # out, plate_t thick against the rebate floor.
-        with BuildSketch(Plane.XZ.offset(-p.plate_emboss)):
-            with Locations((p.wood / 2, d.plate_bottom + p.plate_len / 2)):
-                Rectangle(p.plate_w, cap_hi - cap_lo)
-                with Locations((0, (cap_hi - cap_lo) / 2), (0, -(cap_hi - cap_lo) / 2)):
-                    Circle(r_cap)
-            with Locations((p.wood / 2, d.keyhole_z + (slot_end - d.keyhole_z) / 2)):
-                Rectangle(p.keyhole_d, slot_end - d.keyhole_z, mode=Mode.SUBTRACT)
-                with Locations(
-                    (0, (slot_end - d.keyhole_z) / 2), (0, -(slot_end - d.keyhole_z) / 2)
-                ):
-                    Circle(p.keyhole_d / 2, mode=Mode.SUBTRACT)
-        extrude(amount=p.plate_t)
-        yield ("base stamped", plate.part)
+    # Crown layer: the embossed pad — a rounded rectangle over the
+    # keyhole's span, full plate width — minus the keyhole opening,
+    # filling the rebate to the wood's back plane.
+    plate = plate + (
+        Pos(0, p.plate_emboss - p.plate_t, 0)
+        * Rot(90, 0, 0)
+        * extrude(
+            _pad_2d(p, d) - keyhole_opening_2d(p, d), p.plate_emboss - p.plate_t
+        )
+    )
+    yield ("crown embossed", plate)
 
-        # Crown layer: the embossed pad — a rounded rectangle over the
-        # keyhole's span, full plate width — minus the keyhole opening.
-        with BuildSketch(Plane.XZ.offset(-(p.plate_emboss - p.plate_t))):
-            with Locations((p.wood / 2, d.pad_mid)):
-                pad = Rectangle(p.plate_w, p.keyhole_total + 6)
-                fillet(pad.vertices(), 4)
-            with Locations((p.wood / 2, d.keyhole_z)):
-                Circle(p.keyhole_d / 2, mode=Mode.SUBTRACT)
-            with Locations((p.wood / 2, d.keyhole_z + (slot_end - d.keyhole_z) / 2)):
-                Rectangle(p.keyhole_slot_w, slot_end - d.keyhole_z, mode=Mode.SUBTRACT)
-                with Locations(
-                    (0, (slot_end - d.keyhole_z) / 2), (0, -(slot_end - d.keyhole_z) / 2)
-                ):
-                    Circle(p.keyhole_slot_w / 2, mode=Mode.SUBTRACT)
-        extrude(amount=p.plate_emboss - p.plate_t)
-        yield ("crown embossed", plate.part)
+    # Screw bores through the flat base, symmetric about the plate's
+    # midpoint.
+    for dz in (p.plate_screw_spacing / 2, -p.plate_screw_spacing / 2):
+        z = d.plate_bottom + p.plate_len / 2 + dz
+        plate = plate - (
+            Pos(p.wood / 2, p.plate_emboss - p.plate_t - 1, z)
+            * Rot(-90, 0, 0)
+            * _axis_cylinder(p.plate_screw_d / 2, p.plate_t + 2)
+        )
+    yield ("screw bores punched", plate)
 
-        # Screw bores through the flat base, symmetric about the
-        # plate's midpoint.
-        for dz in (p.plate_screw_spacing / 2, -p.plate_screw_spacing / 2):
-            z = d.plate_bottom + p.plate_len / 2 + dz
-            with Locations(Pos(p.wood / 2, p.plate_emboss - p.plate_t - 1, z) * Rot(-90, 0, 0)):
-                Cylinder(p.plate_screw_d / 2, p.plate_t + 2, align=CCM, mode=Mode.SUBTRACT)
-        yield ("screw bores punched", plate.part)
-
-        # The measured countersink dishes stamped into the base's back
-        # face (the wall side; cone angle 90°).
-        for dz in (p.plate_screw_spacing / 2, -p.plate_screw_spacing / 2):
-            z = d.plate_bottom + p.plate_len / 2 + dz
-            with Locations(Pos(p.wood / 2, p.plate_emboss - p.plate_t, z) * Rot(-90, 0, 0)):
-                Cone(
-                    p.csk_d / 2,
-                    p.plate_screw_d / 2,
-                    (p.csk_d - p.plate_screw_d) / 2,
-                    align=CCM,
-                    mode=Mode.SUBTRACT,
-                )
-        yield ("countersinks stamped", plate.part)
+    # The measured countersink dishes stamped into the base's back face
+    # (the wall side; cone angle 90°).
+    for dz in (p.plate_screw_spacing / 2, -p.plate_screw_spacing / 2):
+        z = d.plate_bottom + p.plate_len / 2 + dz
+        plate = plate - (
+            Pos(p.wood / 2, p.plate_emboss - p.plate_t, z)
+            * Rot(-90, 0, 0)
+            * Cone(
+                p.csk_d / 2,
+                p.plate_screw_d / 2,
+                (p.csk_d - p.plate_screw_d) / 2,
+                align=CCM,
+            )
+        )
+    yield ("countersinks stamped", plate)
 
 
 @part_steps(Color("SteelBlue"))
 def box_steps(p: Params, d: Derived):
     """Yield (label, shape) per construction step of the organizer box
     placeholder: its two stepped sections, lid up."""
-    with BuildPart() as box:
-        with Locations((p.step, 0, 0)):
-            Box(p.box.x - 2 * p.step, p.box.y, d.lower_h, align=(MM, MM, MM))
-        yield ("lower section formed", box.part)
+    box = Pos(p.step, 0, 0) * Box(
+        p.box.x - 2 * p.step, p.box.y, d.lower_h, align=(MM, MM, MM)
+    )
+    yield ("lower section formed", box)
 
-        with Locations((0, 0, d.lower_h)):
-            Box(p.box.x, p.box.y, p.box.z - d.lower_h, align=(MM, MM, MM))
-        yield ("lid section formed", box.part)
+    box = box + Pos(0, 0, d.lower_h) * Box(
+        p.box.x, p.box.y, p.box.z - d.lower_h, align=(MM, MM, MM)
+    )
+    yield ("lid section formed", box)
 
 
 # The step models keyed by name. Each entry is a StepSequence per call;

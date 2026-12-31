@@ -14,8 +14,8 @@ edge, deepened to the full stock width by the rebate above its start
 line — stepping narrow just below the plates, and enters from behind
 through the groove mouths.
 
-One construction exists — model_steps.py's builder-mode step generators
-— so this module holds only the numbers it consumes: the parameter
+One construction exists — model_steps.py's step generators — so this
+module holds only the numbers it consumes: the parameter
 block mirroring shelf.scad's (same names, same caliper-instruction
 comments), the derived-value chain, the sanity guards, and the echo.
 The OpenSCAD original (shelf.scad in the repo root) stays the reference

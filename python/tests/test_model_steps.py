@@ -11,7 +11,7 @@ and drawing-label parity tests anchor the model against shelf.scad.
 import types
 
 import pytest
-from build123d import Box, BuildPart
+from build123d import Box
 
 import model as m
 import model_steps as ms
@@ -180,8 +180,8 @@ def _part_constructors(module):
 
 def _scan_part_constructors(module, p, d):
     """The meta-test's scan: drive every part constructor and require the
-    immutable StepSequence — the public type is never a generator, so no
-    consumer can hold a suspended build context."""
+    immutable StepSequence — the public type is never a generator, so
+    consumers always get a materialized value."""
     for name, build in _part_constructors(module).items():
         result = build(p, d)
         assert isinstance(result, ms.StepSequence), (
@@ -194,8 +194,8 @@ def _scan_part_constructors(module, p, d):
 def test_every_part_constructor_returns_a_step_sequence():
     """The meta-test: every part constructor goes through the @part_steps
     gateway, so its public type is an immutable StepSequence — never a
-    generator. An undecorated generator is mechanically rejected, not
-    documented."""
+    generator. API uniformity, mechanically enforced: an undecorated
+    generator is rejected by the scan, not by convention."""
     p, d = m.checked(m.Params())
     _scan_part_constructors(ms, p, d)
     seq = ms.box_steps(p, d)
@@ -221,13 +221,12 @@ def test_step_sequence_is_immutable():
 def rogue_part_constructor(monkeypatch):
     """An undecorated step generator planted in the module's public API
     and its registry — exactly the authoring mistake the gateway exists
-    to make impossible: a real bench-narrative generator (builder
-    context, yields) that escapes @part_steps and hands consumers a bare
+    to make mechanical: a real bench-narrative generator (a shape per
+    yield) that escapes @part_steps and hands consumers a bare
     generator."""
     def rogue_steps(p, d):
-        with BuildPart() as rogue:
-            Box(1, 1, 1)
-            yield ("raw slab", rogue.part)
+        board = Box(1, 1, 1)
+        yield ("raw slab", board)
 
     monkeypatch.setattr(ms, "rogue_steps", rogue_steps, raising=False)
     monkeypatch.setitem(ms.STEP_MODELS, "rogue", rogue_steps)
@@ -236,8 +235,8 @@ def rogue_part_constructor(monkeypatch):
 def test_the_scan_flags_an_undecorated_generator(rogue_part_constructor):
     """Firing proof for the meta-test: the planted rogue is registered,
     so only its return type betrays it — a plain call yields a
-    GeneratorType (the suspended-context hazard), and the scan must
-    reject it, not pass it."""
+    GeneratorType instead of the StepSequence, and the scan must reject
+    it, not pass it."""
     p, d = m.checked(m.Params())
     assert isinstance(ms.STEP_MODELS["rogue"](p, d), types.GeneratorType)
     with pytest.raises(AssertionError):
