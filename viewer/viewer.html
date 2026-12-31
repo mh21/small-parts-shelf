@@ -45,11 +45,13 @@ async function fetchJson(file) {
 }
 
 // The home pose: the boot camera placement relative to the default
-// target at the origin. The first fit re-places the camera along this
-// direction at the framed distance, and Reset view re-applies the same
-// derivation to whatever is currently visible — Fit keeps the user's
-// orientation, Reset homes.
-const HOME_POSITION = new THREE.Vector3(900, -1300, 900);
+// target at the origin — a front three-quarter view looking into the
+// open face, the slits with their boxes (the back is the pane side).
+// The first fit re-places the camera along this direction at the
+// framed distance, and Reset view re-applies the same derivation to
+// whatever is currently visible — Fit keeps the user's orientation,
+// Reset homes.
+const HOME_POSITION = new THREE.Vector3(900, 1300, 900);
 const HOME_DIRECTION = HOME_POSITION.clone().normalize();
 
 // The sidebar: a controlled component rendering the one navigation

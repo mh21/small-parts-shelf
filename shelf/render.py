@@ -7,10 +7,11 @@ across runs with the software GL (SwiftShader), byte-identical on this
 machine.
 
 The camera sits at the viewer's boot pose: viewer.html homes the camera
-along HOME_POSITION = (900, -1300, 900) from the content's bounding-box
-center, so this render places itself along the same direction at the
-same target — the README picture matches what `make serve` boots to and
-what its Reset view returns to. The projection is the renderer's
+along HOME_POSITION = (900, 1300, 900) from the content's bounding-box
+center — a front three-quarter view of the open face, the slits with
+their boxes — so this render places itself along the same direction at
+the same target: the README picture matches what `make serve` boots to
+and what its Reset view returns to. The projection is the renderer's
 orthographic default at zoom 1, the framing every tcv view shares.
 
 Usage: python -m shelf.render  (writes assembly.png at the repo root)
@@ -28,10 +29,11 @@ REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "assembly.png"
 
 # The boot placement, mirrored from viewer.html's HOME_POSITION (the
-# camera placement against the default target at the origin). The
-# direction from the target is the pose; the length only needs to clear
-# the model, because the orthographic framing comes from the zoom.
-HOME = (900.0, -1300.0, 900.0)
+# camera placement against the default target at the origin — the front
+# three-quarter view of the open face). The direction from the target
+# is the pose; the length only needs to clear the model, because the
+# orthographic framing comes from the zoom.
+HOME = (900.0, 1300.0, 900.0)
 
 
 def boot_position(center, radius) -> list[float]:
