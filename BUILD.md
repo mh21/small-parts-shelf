@@ -79,9 +79,11 @@ use. Work from `side-drawing.svg` (the routed inner face) and
    the conventions line (depths from the back edge, heights from the
    bottom edge). The through-holes are clearance — the pilots live in
    the deck boards.
-6. **Plate pilots** — drill into the rebate floor's backing behind the
-   plate's fastening holes, per the rear drawing's pilot callout
-   (diameter and depth on the leader).
+6. **Plate pilots** — drill into the rebate floor's backing at the
+   rear drawing's two marked centers: each height from the board's
+   edges (the conventions line's datum), the pair straddling the top
+   slit's opening on the stock's thickness centerline; the callout
+   gives diameter and depth.
 7. **1:1 check** — lay the board on the printed side drawing: every
    slit, the notch, the rebate, and each hole center should fall on
    its printed line. Check the rear band against the rear drawing.
@@ -129,9 +131,8 @@ face from one setup. Work from `deck-drawing.svg`.
 1. Mark the echoed keyhole-center height on each rear band — the
    conventions line's datum: from the bottom edge.
 2. Set each plate into the rebate over its mark, entry over the mark,
-   and screw through the plate's holes into the pilots: the rear
-   drawing's ø callouts give the drill sizes; the plate holes' stamped
-   dishes seat the countersunk heads.
+   and screw through the plate's holes into the drilled pilots; the
+   plate holes' stamped dishes seat the countersunk heads.
 3. Hang on two wall screws per the README's wall-mounting section: the
    flush-constrained pair, driven near-flush so the whole back bears
    on the wall.

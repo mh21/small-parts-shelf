@@ -761,8 +761,11 @@ module dtitle(txt, at) {
 
 /* Side board, inner face — the routed face, true to scale in the face
    frame: X across the board depth (back edge at 0), Z up. The rebate
-   and keyhole sit on the rear face and appear edge-on as their dashed
-   extent; the rear drawing details them. */
+   sits on the rear face and appears edge-on as its dashed extent; the
+   rear drawing details it. The xmark on that extent is the keyhole
+   center's install mark — the plate's position is set from it at
+   install (BUILD.md, the echoed keyhole height); the keyhole itself is
+   the plate's opening and no wood cut. */
 module side_drawing() {
     og = draw_w_outline + draw_gap;   // clear the frame band's inner edge
     fg = draw_w_feature / 2 + draw_gap;
@@ -818,60 +821,50 @@ module side_drawing() {
            [0, -175]);
 }
 
-/* Side board, rear face — the band carrying the rebate, the plate
-   pilots and the keyhole, true to scale: X across the stock thickness
-   (inner face at 0), Z up. The keyhole is the plate's opening, drawn
-   thin as install reference. */
+/* Side board, rear face — the band carrying the rebate and the plate
+   pilots, true to scale: X across the stock thickness (inner face at
+   0), Z up. Wood operations only: the shop drawings tell the bench
+   what to do to the slab, and the plate is purchased hardware — its
+   outline, keyhole and bores carry no wood cut, so they live in the
+   install story (BUILD.md, the echoed keyhole height) instead. The
+   pilots dimension from the wood's own datums: heights from the
+   board's edges, the pair straddling the top slit's opening on the
+   stock's thickness centerline. */
 module side_rear_drawing() {
     og = draw_w_outline + draw_gap;   // clear the frame band's inner edge
     fg = draw_w_feature / 2 + draw_gap;
     psmid = plate_bottom + plate_len / 2;
+    ztop = cheek_1 + (rows - 1) * pitch;   // the top slit's cheek
     frame([[0, 0], [wood, 0], [wood, side_h], [0, side_h]]);
     seg([notch_depth, og], [notch_depth, rebate_bottom]);
     seg([notch_depth + fg, rebate_bottom], [wood - og, rebate_bottom]);
     dashed([og, rebate_bottom], [notch_depth - fg, rebate_bottom]);
+    // The top slit opens through the rebate floor between the pilots.
+    seg([og, ztop], [slit_depth - fg, ztop]);
+    seg([og, ztop + slit_h], [slit_depth - fg, ztop + slit_h]);
+    seg([slit_depth, ztop + fg], [slit_depth, ztop + slit_h - fg]);
     for (dz = [plate_screw_spacing / 2, -plate_screw_spacing / 2]) {
-        ring([plate_x, psmid + dz], plate_screw_d);
-        ring([plate_x, psmid + dz], csk_d, dim_line_w);
+        ring([plate_x, psmid + dz], plate_screw_pilot_d);
         xmark([plate_x, psmid + dz]);
     }
-    foot = keyhole_z + sqrt(pow(keyhole_d / 2, 2)
-                            - pow(keyhole_slot_w / 2, 2));
-    tang = keyhole_z + keyhole_drop - keyhole_slot_w / 2;
-    fang = atan2(foot - keyhole_z, keyhole_slot_w / 2);
-    aline([plate_x, keyhole_z], keyhole_d / 2, 180 - fang, 360 + fang,
-          dim_line_w);
-    seg([plate_x - keyhole_slot_w / 2, foot],
-        [plate_x - keyhole_slot_w / 2, tang], dim_line_w);
-    seg([plate_x + keyhole_slot_w / 2, foot],
-        [plate_x + keyhole_slot_w / 2, tang], dim_line_w);
-    aline([plate_x, tang], keyhole_slot_w / 2, 180, 360, dim_line_w);
-    xmark([plate_x, keyhole_z]);
     if (show_dims) {
         dim([0, 0], [wood, 0], -30, str(wood));
         dim([0, 0], [notch_depth, 0], -54, str(notch_depth));
+        dim([0, 0], [wood / 2, 0], -78, str(wood / 2));
         dim([0, 0], [0, side_h], 28, str(side_h));
-        dim([0, 0], [0, keyhole_z], 52, str(keyhole_z));
+        dim([0, 0], [0, psmid - plate_screw_spacing / 2], 52,
+            str(psmid - plate_screw_spacing / 2));
         dim([0, 0], [0, rebate_bottom], 76, str(rebate_bottom));
         dim([wood, psmid - plate_screw_spacing / 2],
             [wood, psmid + plate_screw_spacing / 2], -30,
             str(plate_screw_spacing));
-        dim([wood, plate_bottom], [wood, plate_bottom + plate_len], -54,
-            str(plate_len));
-        dim([wood, keyhole_z], [wood, side_h], -78,
-            str(side_h - keyhole_z));
-        dim_dia([plate_x, psmid + plate_screw_spacing / 2],
-                plate_screw_d, str("ø", plate_screw_d), -70, 10);
-        dim_dia([plate_x, keyhole_z], keyhole_d, str("ø", keyhole_d),
-                250, 10);
-        leader([plate_x - keyhole_slot_w / 2, (foot + tang) / 2],
-               str(keyhole_slot_w), 135);
+        dim([wood, psmid + plate_screw_spacing / 2],
+            [wood, side_h], -54,
+            str(side_h - psmid - plate_screw_spacing / 2));
         dim_dia([plate_x, psmid - plate_screw_spacing / 2],
                 plate_screw_pilot_d,
                 str("ø", plate_screw_pilot_d, " × ", plate_pilot_depth),
                 -60, 20);
-        dim_dia([plate_x, psmid - plate_screw_spacing / 2],
-                csk_d, str("ø", csk_d), -110, 20);
     }
     dtitle("side board - rear face (1:1)", [0, -110]);
     dtitle("Z from the bottom edge · X from the inner face", [0, -125]);

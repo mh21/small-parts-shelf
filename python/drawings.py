@@ -236,43 +236,35 @@ def side_drawing(p, d):
 
 
 def side_rear_drawing(p, d):
-    """The side board's rear band (rebate, plate, keyhole): X across the
-    stock thickness (inner face at 0), Z up."""
-    board = ms.side_board(p, d)  # with the plate installed
+    """The side board's rear band (rebate, plate pilots): X across the
+    stock thickness (inner face at 0), Z up. Wood operations only — the
+    plate is purchased hardware, so the sheet projects the board alone;
+    its install story (mark the echoed keyhole height) lives in
+    BUILD.md. The pilots dimension from the wood's own datums: heights
+    from the board's edges, the pair on the stock's thickness
+    centerline, straddling the top slit's opening."""
+    board = ms.side_board_steps(p, d).final  # the wood board, no plate
     sh = Sheet(board, (0, -1, 0), (0, 0, 1))
     psmid = d.plate_bottom + p.plate_len / 2
     dz = p.plate_screw_spacing / 2
 
     for off in (dz, -dz):
         sh.xmark((p.wood / 2, psmid + off))
-    sh.xmark((p.wood / 2, d.keyhole_z))
 
     if p.show_dims:
         sh.dim((0, 0), (p.wood, 0), (0, -30), _fmt(p.wood))
         sh.dim((0, 0), (p.notch_depth, 0), (0, -54), _fmt(p.notch_depth))
+        sh.dim((0, 0), (p.wood / 2, 0), (0, -78), _fmt(p.wood / 2))
         sh.dim((0, 0), (0, d.side_h), (-28, 0), _fmt(d.side_h))
-        sh.dim((0, 0), (0, d.keyhole_z), (-52, 0), _fmt(d.keyhole_z))
+        sh.dim((0, 0), (0, psmid - dz), (-52, 0), _fmt(psmid - dz))
         sh.dim((0, 0), (0, d.rebate_bottom), (-76, 0), _fmt(d.rebate_bottom))
         sh.dim((p.wood, psmid - dz), (p.wood, psmid + dz), (30, 0),
                _fmt(p.plate_screw_spacing))
-        sh.dim((p.wood, d.plate_bottom), (p.wood, d.plate_bottom + p.plate_len),
-               (54, 0), _fmt(p.plate_len))
-        sh.dim((p.wood, d.keyhole_z), (p.wood, d.side_h), (78, 0),
-               _fmt(d.side_h - d.keyhole_z))
-        sh.dia_callout((p.wood / 2, psmid + dz), p.plate_screw_d,
-                       f"ø{p.plate_screw_d:g}", -70, 10)
-        sh.dia_callout((p.wood / 2, d.keyhole_z), p.keyhole_d,
-                       f"ø{p.keyhole_d:g}", 250, 10)
-        # the slot width, from the slot's left wall midpoint
-        foot = d.keyhole_z + math.sqrt((p.keyhole_d / 2) ** 2
-                                       - (p.keyhole_slot_w / 2) ** 2)
-        tang = d.keyhole_z + d.keyhole_drop - p.keyhole_slot_w / 2
-        sh.leader((p.wood / 2 - p.keyhole_slot_w / 2, (foot + tang) / 2),
-                  _fmt(p.keyhole_slot_w), 135)
+        sh.dim((p.wood, psmid + dz), (p.wood, d.side_h), (54, 0),
+               _fmt(d.side_h - psmid - dz))
         sh.dia_callout((p.wood / 2, psmid - dz), p.plate_screw_pilot_d,
                        f"ø{p.plate_screw_pilot_d:g} × {p.plate_pilot_depth:g}",
-                  -60, 20)
-        sh.dia_callout((p.wood / 2, psmid - dz), p.csk_d, f"ø{p.csk_d:g}", -110, 20)
+                       -60, 20)
 
     sh.title([
         "side board - rear face (1:1)",
