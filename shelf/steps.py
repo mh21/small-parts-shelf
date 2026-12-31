@@ -467,21 +467,20 @@ def assembly_parts(p: Params, d: Derived, finals: dict | None = None) -> list[tu
         ("top", _placed(Pos(d.inner_w, 0, d.side_h + dd) * Rot(0, 180, 0), f["deck"]))
     )
 
-    if p.show_pane:
-        parts.append(
-            (
-                "pane",
-                _placed(
-                    Pos(
-                        p.pane_side_clear - p.notch_depth,
-                        d.notch_width - dd,
-                        d.pane_bottom,
-                    )
-                    * Rot(90, 0, 0),
-                    f["pane"],
-                ),
-            )
+    parts.append(
+        (
+            "pane",
+            _placed(
+                Pos(
+                    p.pane_side_clear - p.notch_depth,
+                    d.notch_width - dd,
+                    d.pane_bottom,
+                )
+                * Rot(90, 0, 0),
+                f["pane"],
+            ),
         )
+    )
 
     for k in range(p.rows):
         parts.append(

@@ -82,19 +82,6 @@ class Params:
     show_dowels: bool = True  # dowel-hole documentation
     show_screws: bool = True  # screw through-hole documentation
     exploded: bool = False  # "assembly" view: spread the parts along their assembly paths
-    show_pane: bool = True  # "assembly" view: hide the pane to see the boxes through the carcass
-    show_dims: bool = True  # shop-drawing views: dimension annotations
-
-    # Shop-drawing style: pure line-work — every element keeps its own contour
-    dim_line_w: float = 0.35  # dimension and extension line weight
-    dim_arrow_l: float = 4  # arrowhead length
-    dim_arrow_w: float = 1.2  # arrowhead width
-    dim_text_gap: float = 1.5  # label clearance from the dimension line
-    dim_text_size: float = 10  # label text height
-    leader_ink_gap: float = 0.75  # a leader label's baseline rides this far above its shoulder
-    draw_w_feature: float = 0.6  # feature line weight (cut edges)
-    draw_w_outline: float = 1.0  # board outline line weight
-    draw_gap: float = 0.3  # junction gap between drawn elements
 
     # Keyhole hanger plate — measured values
     plate_len: float = 45  # caliper: overall plate length as mounted (vertical) — measured

@@ -53,28 +53,27 @@ def side_drawing(p, d):
         for yy in dowel_y + screw_y:
             sh.xmark((yy, zy))
 
-    if p.show_dims:
-        sh.dim((0, 0), (depth, 0), (0, -30), fmt(depth))
-        sh.dim((0, 0), (0, height), (-28, 0), fmt(height))
-        sh.dim((0, 0), (0, d.cheek_1), (-52, 0), fmt(d.cheek_1))
-        sh.dim((0, 0), (0, d.rebate_bottom), (-76, 0), fmt(d.rebate_bottom))
-        sh.dim((depth, d.cheek_1 + d.slit_h / 2),
-               (depth, d.cheek_1 + d.slit_h / 2 + d.pitch), (30, 0), fmt(d.pitch))
-        sh.dim((depth, d.cheek_1), (depth, d.cheek_1 + d.slit_h), (54, 0),
-               fmt(d.slit_h))
-        sh.dim((depth, d.keyhole_z), (depth, d.side_h), (30, 0),
-               fmt(d.side_h - d.keyhole_z))
-        sh.dim((depth, d.side_h - p.wood / 2), (depth, d.side_h), (54, 0),
-               fmt(p.wood / 2))
-        sh.dim((0, 0), (d.notch_width, 0), (0, -12), fmt(d.notch_width))
-        sh.dim((0, 0), (screw_y[0], 0), (0, -54), fmt(screw_y[0]))
-        sh.dim((0, 0), (dowel_y[0], 0), (0, -78), fmt(dowel_y[0]))
-        sh.dim((0, 0), (dowel_y[1], 0), (0, -102), fmt(dowel_y[1]))
-        sh.dim((0, 0), (screw_y[1], 0), (0, -126), fmt(screw_y[1]))
-        sh.dia_callout((dowel_y[1], d.side_h - p.wood / 2), p.dowel_d,
-                       f"ø{fmt(p.dowel_d)} × {fmt(p.dowel_depth_side)}", 135)
-        sh.dia_callout((screw_y[0], d.side_h - p.wood / 2), p.screw_d,
-                       f"ø{fmt(p.screw_d)} csk", 45)
+    sh.dim((0, 0), (depth, 0), (0, -30), fmt(depth))
+    sh.dim((0, 0), (0, height), (-28, 0), fmt(height))
+    sh.dim((0, 0), (0, d.cheek_1), (-52, 0), fmt(d.cheek_1))
+    sh.dim((0, 0), (0, d.rebate_bottom), (-76, 0), fmt(d.rebate_bottom))
+    sh.dim((depth, d.cheek_1 + d.slit_h / 2),
+           (depth, d.cheek_1 + d.slit_h / 2 + d.pitch), (30, 0), fmt(d.pitch))
+    sh.dim((depth, d.cheek_1), (depth, d.cheek_1 + d.slit_h), (54, 0),
+           fmt(d.slit_h))
+    sh.dim((depth, d.keyhole_z), (depth, d.side_h), (30, 0),
+           fmt(d.side_h - d.keyhole_z))
+    sh.dim((depth, d.side_h - p.wood / 2), (depth, d.side_h), (54, 0),
+           fmt(p.wood / 2))
+    sh.dim((0, 0), (d.notch_width, 0), (0, -12), fmt(d.notch_width))
+    sh.dim((0, 0), (screw_y[0], 0), (0, -54), fmt(screw_y[0]))
+    sh.dim((0, 0), (dowel_y[0], 0), (0, -78), fmt(dowel_y[0]))
+    sh.dim((0, 0), (dowel_y[1], 0), (0, -102), fmt(dowel_y[1]))
+    sh.dim((0, 0), (screw_y[1], 0), (0, -126), fmt(screw_y[1]))
+    sh.dia_callout((dowel_y[1], d.side_h - p.wood / 2), p.dowel_d,
+                   f"ø{fmt(p.dowel_d)} × {fmt(p.dowel_depth_side)}", 135)
+    sh.dia_callout((screw_y[0], d.side_h - p.wood / 2), p.screw_d,
+                   f"ø{fmt(p.screw_d)} csk", 45)
 
     sh.title([
         "side board - inner face (1:1)",
@@ -105,20 +104,19 @@ def side_rear_drawing(p, d):
     for off in (dz, -dz):
         sh.xmark((p.wood / 2, psmid + off))
 
-    if p.show_dims:
-        sh.dim((0, 0), (p.wood, 0), (0, -30), fmt(p.wood))
-        sh.dim((0, 0), (p.notch_depth, 0), (0, -54), fmt(p.notch_depth))
-        sh.dim((0, 0), (p.wood / 2, 0), (0, -78), fmt(p.wood / 2))
-        sh.dim((0, 0), (0, d.side_h), (-28, 0), fmt(d.side_h))
-        sh.dim((0, 0), (0, psmid - dz), (-52, 0), fmt(psmid - dz))
-        sh.dim((0, 0), (0, d.rebate_bottom), (-76, 0), fmt(d.rebate_bottom))
-        sh.dim((p.wood, psmid - dz), (p.wood, psmid + dz), (30, 0),
-               fmt(p.plate_screw_spacing))
-        sh.dim((p.wood, psmid + dz), (p.wood, d.side_h), (54, 0),
-               fmt(d.side_h - psmid - dz))
-        sh.dia_callout((p.wood / 2, psmid - dz), p.plate_screw_pilot_d,
-                       f"ø{fmt(p.plate_screw_pilot_d)} × {fmt(p.plate_pilot_depth)}",
-                       -60, 20)
+    sh.dim((0, 0), (p.wood, 0), (0, -30), fmt(p.wood))
+    sh.dim((0, 0), (p.notch_depth, 0), (0, -54), fmt(p.notch_depth))
+    sh.dim((0, 0), (p.wood / 2, 0), (0, -78), fmt(p.wood / 2))
+    sh.dim((0, 0), (0, d.side_h), (-28, 0), fmt(d.side_h))
+    sh.dim((0, 0), (0, psmid - dz), (-52, 0), fmt(psmid - dz))
+    sh.dim((0, 0), (0, d.rebate_bottom), (-76, 0), fmt(d.rebate_bottom))
+    sh.dim((p.wood, psmid - dz), (p.wood, psmid + dz), (30, 0),
+           fmt(p.plate_screw_spacing))
+    sh.dim((p.wood, psmid + dz), (p.wood, d.side_h), (54, 0),
+           fmt(d.side_h - psmid - dz))
+    sh.dia_callout((p.wood / 2, psmid - dz), p.plate_screw_pilot_d,
+                   f"ø{fmt(p.plate_screw_pilot_d)} × {fmt(p.plate_pilot_depth)}",
+                   -60, 20)
 
     sh.title([
         "side board - rear face (1:1)",
@@ -141,15 +139,14 @@ def deck_drawing(p, d):
         sh.xmark((0, yy))
         sh.xmark((d.inner_w, yy))
 
-    if p.show_dims:
-        sh.dim((0, 0), (d.inner_w, 0), (0, -30), fmt(d.inner_w))
-        sh.dim((d.inner_w, 0), (d.inner_w, d.depth), (30, 0), fmt(d.depth))
-        sh.dim((0, 0), (0, d.notch_width), (-30, 0), fmt(d.notch_width))
-        sh.dim((0, 0), (0, dowel_y[0]), (-54, 0), fmt(dowel_y[0]))
-        sh.dim((0, 0), (0, dowel_y[1]), (-78, 0), fmt(dowel_y[1]))
-        sh.leader((0, dowel_y[0]), f"ø{fmt(p.dowel_d)} × {fmt(p.dowel_depth_deck)}", 135)
-        sh.leader((0, screw_y[0]), f"ø{fmt(p.screw_pilot_d)} × {fmt(p.screw_pilot_depth)}",
-                  70)
+    sh.dim((0, 0), (d.inner_w, 0), (0, -30), fmt(d.inner_w))
+    sh.dim((d.inner_w, 0), (d.inner_w, d.depth), (30, 0), fmt(d.depth))
+    sh.dim((0, 0), (0, d.notch_width), (-30, 0), fmt(d.notch_width))
+    sh.dim((0, 0), (0, dowel_y[0]), (-54, 0), fmt(dowel_y[0]))
+    sh.dim((0, 0), (0, dowel_y[1]), (-78, 0), fmt(dowel_y[1]))
+    sh.leader((0, dowel_y[0]), f"ø{fmt(p.dowel_d)} × {fmt(p.dowel_depth_deck)}", 135)
+    sh.leader((0, screw_y[0]), f"ø{fmt(p.screw_pilot_d)} × {fmt(p.screw_pilot_depth)}",
+              70)
 
     sh.title([
         "deck board - inner face (bottom = top, 1:1)",
@@ -167,14 +164,13 @@ def pane_drawing(p, d):
     total_h = d.pane_top - d.pane_bottom
     step_y = d.pane_step - d.pane_bottom
 
-    if p.show_dims:
-        sh.dim((0, 0), (lower_w, 0), (0, -30), fmt(lower_w))
-        sh.dim((lower_w, 0), (lower_w, total_h), (30, 0), fmt(total_h))
-        sh.dim((lower_w, 0), (lower_w, step_y), (54, 0), fmt(step_y))
-        sh.dim((p.notch_depth, total_h), (lower_w - p.notch_depth, total_h),
-               (0, 30), fmt(lower_w - 2 * p.notch_depth))
-        sh.dim((lower_w - p.notch_depth, step_y), (lower_w, step_y), (0, 12),
-               fmt(p.notch_depth))
+    sh.dim((0, 0), (lower_w, 0), (0, -30), fmt(lower_w))
+    sh.dim((lower_w, 0), (lower_w, total_h), (30, 0), fmt(total_h))
+    sh.dim((lower_w, 0), (lower_w, step_y), (54, 0), fmt(step_y))
+    sh.dim((p.notch_depth, total_h), (lower_w - p.notch_depth, total_h),
+           (0, 30), fmt(lower_w - 2 * p.notch_depth))
+    sh.dim((lower_w - p.notch_depth, step_y), (lower_w, step_y), (0, 12),
+           fmt(p.notch_depth))
 
     sh.title([
         f"{fmt(p.pane_t)} mm HDF - front face (1:1)",
