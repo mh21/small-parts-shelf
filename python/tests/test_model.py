@@ -30,7 +30,7 @@ from build123d import Align, Box, Compound, Cylinder, GeomType, Pos, Rot, Vector
 
 import model as m
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]  # python/tests/ -> repo root
 TOL = 1e-6  # kernel fuzz: rotations leave ~1e-13 deltas; 1e-6 is generous
 
 

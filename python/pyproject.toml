@@ -20,3 +20,9 @@ dev = [
     "uvicorn>=0.34",
     "pydantic>=2.10",
 ]
+
+# The suite lives in tests/ with rootdir here (python/), so the flat
+# module imports (import model as m) resolve through pythonpath.
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
