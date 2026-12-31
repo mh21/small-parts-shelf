@@ -47,9 +47,9 @@ woodkit/          the machinery a parametric design builds on: the
                   conventions, the boot-pose render plumbing, the
                   number language, the test patterns
 shelf/            the design: model.py (the parameter contract, guards,
-                  the cut-list echo), steps.py (the one construction),
-                  drawings.py (the sheets' content), render.py (the
-                  render spec)
+                  the cut list as data with its renderer), steps.py (the
+                  one construction), drawings.py (the sheets' content),
+                  render.py (the render spec)
 viewer/           the construction server (server.py) and the viewer
                   page it serves (viewer.html)
 tests/            the pytest suite — design-level cases on kit-level

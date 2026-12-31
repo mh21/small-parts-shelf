@@ -1,20 +1,22 @@
-"""The committed shop drawings regenerate identically.
+"""The committed shop drawings regenerate identically, and their labels
+carry the cut list.
 
 drawings/*.svg are repo artifacts: make drawings rewrites them from the
 model. This suite rebuilds every sheet in-process and compares the
 fresh SVG against the committed file by ELEMENT SET — the multiset of
-(tag, attributes) pairs of every XML element. Byte comparison is too
-strict: build123d's ExportSVG writes glyph outlines in set-iteration
-order, which varies between runs; the element multiset is invariant
-under that reordering.
+(tag, attributes) pairs of every XML element (woodkit.testing.element_set).
+Byte comparison is too strict: build123d's ExportSVG writes glyph
+outlines in set-iteration order, which varies between runs; the
+element multiset is invariant under that reordering.
 
-The dimension labels also carry the echo's cut list: each sheet's
-labels must contain the numbers the model's echo prints for that part,
-so the annotation layer cannot drift from the cut list while the
-committed sheets regenerate consistently.
+The dimension labels also carry the cut list: each sheet's labels must
+contain the numbers the model's cut list carries for that part — the
+field-list pattern (woodkit.testing), both sides read as data with no
+value recomputed from the parameters. The renderer-coverage companion
+holds the other direction: every number the cut list carries reaches
+the rendered echo text, so a renderer that drops a line or a routing
+pass fails.
 """
-
-import re
 
 import pytest
 
@@ -47,76 +49,72 @@ def test_server_lists_every_committed_sheet():
         assert (drawings.OUT / filename).exists()
 
 
-# --- the labels carry the echo's cut list ---
+# --- the labels carry the cut list ---
 
 
-# The echo fragments whose numbers a sheet's labels must carry, as
-# value-free patterns over echo()'s lines. The sheets' labels and the
-# echo are two spellings of one model: the element-set pins above hold
+# The cut-list fields whose numbers a sheet's labels must carry, as
+# field paths into the CutList tree. The sheets' labels and the cut
+# list are two spellings of one model: the element-set pins above hold
 # the committed sheets stable, and this table holds their annotation
 # layer CORRECT — a label that drifts from the cut list fails here even
-# when the committed SVG regenerates consistently. The patterns carry no
-# values, so a model change that moves a number moves both sides; an
-# echo line that loses or renames its numbers breaks the pattern match.
-# The joinery callouts and hole positions are the drill inventory, which
-# the echo does not print; the table covers the cut dimensions it does.
-ECHO_FRAGMENTS = {
+# when the committed SVG regenerates consistently. The paths carry no
+# values, so a model change that moves a number moves both sides; a
+# spec field the renderer stops printing fails the coverage companion
+# instead. The joinery callouts and hole positions are the drill
+# inventory, which the cut list does not print; the table covers the
+# cut dimensions it does.
+SHEET_FIELDS = {
     "side": [
-        r"^side boards: 2 x (\S+) x (\S+) x",  # board height, depth
-        r"^slit: (\S+) tall x \S+ deep, (\S+) mm pitch, first cheek at Z = (\S+);",
-        r"^back notch: \S+ deep x (\S+) wide",  # the notch's width across the face
-        r"rebate starts at Z = (\S+)",
+        ("boards", 0, "length"), ("boards", 0, "depth"),
+        ("slit", "height"), ("slit", "pitch"), ("slit", "first_cheek"),
+        ("notch", "width"), ("notch", "rebate_bottom"),
     ],
     "side-rear": [
-        r"^side boards: 2 x (\S+) x \S+ x (\S+)$",  # board height, stock thickness
-        r"^back notch: (\S+) deep",
-        r"rebate starts at Z = (\S+)",
+        ("boards", 0, "length"), ("boards", 0, "thickness"),
+        ("notch", "depth"), ("notch", "rebate_bottom"),
     ],
     "deck": [
-        r"^deck boards: 2 x (\S+) x (\S+) x",  # board width, depth
-        r"^back notch: \S+ deep x (\S+) wide",
+        ("boards", 1, "length"), ("boards", 1, "depth"),
+        ("notch", "width"),
     ],
     "pane": [
-        r"^back pane: (\S+) wide below the step, (\S+) above, step (\S+)"
-        r" from the bottom edge, (\S+) tall",
-        r"^back notch: (\S+) deep",  # the step-corner cut's width
+        ("pane", "width_below"), ("pane", "width_above"),
+        ("pane", "step_from_bottom"), ("pane", "height"),
+        ("notch", "depth"),
     ],
 }
 
 
-def _label_numbers(labels) -> set[str]:
-    """Every numeric token in the labels, as the sheets format them."""
-    out = set()
-    for label in labels:
-        out.update(re.findall(r"\d+(?:\.\d+)?", label))
-    return out
-
-
-def _assert_labels_carry_the_echo(name, labels, p, d) -> None:
-    """The sheet's labels and the echo agree as data: every number the
-    echo prints in this sheet's fragments appears verbatim among the
-    sheet's labels."""
-    numbers = _label_numbers(labels)
-    lines = m.echo(p, d)
-    for pattern in ECHO_FRAGMENTS[name]:
-        matches = [match for line in lines if (match := re.search(pattern, line))]
-        assert len(matches) == 1, f"the echo no longer prints {pattern!r} exactly once"
-        for value in matches[0].groups():
-            assert value in numbers, (
-                f"{name}: the echo prints {value} where no label carries it"
-                " — the drawing and the cut list disagree"
-            )
-
-
 @pytest.mark.parametrize("name", sorted(drawings.SHEETS))
-def test_labels_carry_the_echo_cut_list(name):
-    """The sheet's dimension labels equal the echo's values for the same
-    quantities: parity between the drawings' annotation layer and the
-    cut list, checked as data on both sides (the labels parsed from the
-    built sheet, the numbers parsed from echo()'s text) with no value
+def test_labels_carry_the_cut_list(name):
+    """The sheet's dimension labels equal the cut list's values for the
+    same quantities: parity between the drawings' annotation layer and
+    the cut list, checked as data on both sides (the labels parsed from
+    the built sheet, the fields read from the cut list) with no value
     recomputed from the parameters."""
     p, d = m.checked(m.Params())
-    _assert_labels_carry_the_echo(name, drawings.SHEETS[name](p, d).labels, p, d)
+    cut = m.cut_list(p, d)
+    labels = drawings.SHEETS[name](p, d).labels
+    wk.assert_labels_carry_fields(name, labels, cut, SHEET_FIELDS[name])
+
+
+def test_the_renderer_prints_every_number():
+    """The renderer-coverage companion: every number the cut list carries
+    reaches the rendered text — the format coverage the field check does
+    not provide by itself. A renderer that drops a line or a routing
+    pass fails here."""
+    p, d = m.checked(m.Params())
+    wk.assert_renderer_covers(m.cut_list(p, d), m.echo(p, d))
+
+
+def test_the_coverage_companion_fires_on_a_dropped_line():
+    """Firing proof: a renderer that drops the wall-screw line fails the
+    coverage companion — the check is not vacuous."""
+    p, d = m.checked(m.Params())
+    cut = m.cut_list(p, d)
+    dropped = [line for line in m.render(cut) if not line.startswith("wall screws:")]
+    with pytest.raises(AssertionError, match="the rendered text drops"):
+        wk.assert_renderer_covers(cut, dropped)
 
 
 def test_the_parity_check_fires_on_a_drifted_label(monkeypatch):
@@ -127,5 +125,6 @@ def test_the_parity_check_fires_on_a_drifted_label(monkeypatch):
     original = drawings.fmt
     monkeypatch.setattr(drawings, "fmt", lambda v: original(v + 100))
     labels = drawings.SHEETS["pane"](p, d).labels
+    cut = m.cut_list(p, d)
     with pytest.raises(AssertionError, match="the drawing and the cut list disagree"):
-        _assert_labels_carry_the_echo("pane", labels, p, d)
+        wk.assert_labels_carry_fields("pane", labels, cut, SHEET_FIELDS["pane"])

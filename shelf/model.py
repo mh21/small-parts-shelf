@@ -1,5 +1,5 @@
-"""The model's mode-neutral contract: parameters, derived values, guards,
-and the cut-list echo.
+"""The model's design contract: parameters, derived values, guards, and
+the cut list as data with its renderer.
 
 The boxes (Sortimentskasten style) have a stepped cross-section: the
 lower section is narrower than the lid section. They lie flat, lid up,
@@ -16,7 +16,8 @@ through the groove mouths.
 
 One construction exists — shelf.steps's step generators — so this
 module holds only the numbers it consumes: the parameter block, the
-derived-value chain, the sanity guards, and the echo. The contract
+derived-value chain, the sanity guards, and the cut list as data plus
+its renderer. The contract
 runners and the number formatter live in woodkit; shelf.scad in the
 repo root is the historic OpenSCAD implementation the model was ported
 from — kept as a reference, nothing runs it.
@@ -384,60 +385,231 @@ def checked(p: Params) -> tuple[Params, Derived]:
     return contract.checked(p, derive, check)
 
 
-# --- derived-value echo (the cut list, as the model echoes it) ---
+# --- the cut list: the derived numbers as data, plus the renderer ---
 
 
-def echo(p: Params, d: Derived) -> list[str]:
-    """The cut list, routing pass table and wall-mount positions — the
-    numbers the model recomputes from its parameters; trust this, not
-    any written-out list."""
+@dataclass(frozen=True)
+class BoardCut:
+    """One board design's cut: name, quantity, and the three cut dims."""
+
+    name: str
+    qty: int
+    length: float
+    depth: float
+    thickness: float
+
+
+@dataclass(frozen=True)
+class SlitSpec:
+    """The slit: the housing, its margins, and the play budget."""
+
+    height: float  # slit_h: houses the lid section
+    depth: float  # slit_depth
+    pitch: float  # the vertical level pitch
+    first_cheek: float  # cheek_1: the first slit's bearing cheek
+    lid_overlap: float  # the lid rims overlap the grooves
+    rim_to_floor: float  # the rim's clearance to the groove floor
+    groove_bind_margin: float  # the grooves stay looser than the base by this
+    lateral_play: float  # the box's play: the tighter of base and rims
+    base_side_clear: float  # the hanging base's per-side play
+    rim_play: float  # the rims' play to the groove floors
+    bearing_d: float  # the shoulder bears lid_overlap x this per side
+
+
+@dataclass(frozen=True)
+class NotchSpec:
+    """The back notch and the rebate that swallows its upper strip."""
+
+    depth: float  # notch_depth
+    width: float  # notch_width: the pane fills it exactly
+    rebate_bottom: float  # the rebate's stop-block line (the design's only stop block)
+
+
+@dataclass(frozen=True)
+class PaneSpec:
+    """The back pane's cut."""
+
+    width_below: float  # the wide lower section
+    width_above: float  # the narrow upper section
+    step_from_bottom: float  # the step's height from the bottom edge
+    height: float  # the overall height
+    thickness: float  # pane_t
+    insertion_margin: float  # the slits' depth spare beyond the pane's edge reach
+
+
+@dataclass(frozen=True)
+class RoutingPass:
+    """One board's routing passes, as the bench reads the sentence."""
+
+    board: str  # "side board (x2)", "bottom + top boards", "pane"
+    note: str  # the param-derived pass description
+
+
+@dataclass(frozen=True)
+class WallMount:
+    """The wall-side screw and keyhole positions."""
+
+    screw_x: float  # from the carcass centerline
+    screw_spacing: float
+    keyhole_z: float  # above the bottom edge
+    settle: float  # keyhole_drop: the hung shelf settles this lower
+
+
+@dataclass(frozen=True)
+class CutList:
+    """The cut list, routing pass table and wall-mount positions as data
+    — the numbers the model recomputes from its parameters; trust this,
+    not any written-out list."""
+
+    carcass_w: float
+    depth: float
+    height: float  # side_h
+    rows: int
+    slit: SlitSpec
+    notch: NotchSpec
+    boards: tuple[BoardCut, ...]
+    pane: PaneSpec
+    passes: tuple[RoutingPass, ...]
+    wall: WallMount
+
+
+def cut_list(p: Params, d: Derived) -> CutList:
+    """The cut list as data — the numbers the bench text renders."""
+    rim_to_floor = p.slit_depth - d.lid_overlap
+    return CutList(
+        carcass_w=d.inner_w + 2 * p.wood,
+        depth=d.depth,
+        height=d.side_h,
+        rows=p.rows,
+        slit=SlitSpec(
+            height=d.slit_h,
+            depth=p.slit_depth,
+            pitch=d.pitch,
+            first_cheek=d.cheek_1,
+            lid_overlap=d.lid_overlap,
+            rim_to_floor=rim_to_floor,
+            groove_bind_margin=rim_to_floor - p.base_side_clear,
+            lateral_play=min(p.base_side_clear, rim_to_floor),
+            base_side_clear=p.base_side_clear,
+            rim_play=rim_to_floor,
+            bearing_d=p.box.y,
+        ),
+        notch=NotchSpec(
+            depth=p.notch_depth,
+            width=d.notch_width,
+            rebate_bottom=d.rebate_bottom,
+        ),
+        boards=(
+            BoardCut(
+                name="side boards",
+                qty=2,
+                length=d.side_h,
+                depth=d.depth,
+                thickness=p.wood,
+            ),
+            BoardCut(
+                name="deck boards",
+                qty=2,
+                length=d.inner_w,
+                depth=d.depth,
+                thickness=p.wood,
+            ),
+        ),
+        pane=PaneSpec(
+            width_below=d.inner_w + 2 * (p.notch_depth - p.pane_side_clear),
+            width_above=d.inner_w - 2 * p.pane_side_clear,
+            step_from_bottom=d.pane_step - d.pane_bottom,
+            height=d.pane_top - d.pane_bottom,
+            thickness=p.pane_t,
+            insertion_margin=p.slit_depth - (p.notch_depth - p.pane_side_clear),
+        ),
+        passes=(
+            RoutingPass(
+                board="side board (x2)",
+                note=(
+                    f"back notch — 1 rail-offset pass removing exactly"
+                    f" {fmt(d.notch_width)} wide by {fmt(p.notch_depth)} deep,"
+                    " edge to edge (full height); slits —"
+                    f" {fmt(2 * p.rows)} passes (2 per row, offset ~{fmt(d.slit_h - p.bit_d)}),"
+                    f" each {fmt(p.slit_depth)} deep, rail-guided, full depth;"
+                    " hanger-plate rebate — 2 rail passes (the bit plus a"
+                    f" {fmt(p.wood - p.bit_d)} shaving) across the full"
+                    f" {fmt(p.wood)} width, {fmt(p.plate_emboss)} plunge, from"
+                    f" its stop block at Z = {fmt(d.rebate_bottom)} to"
+                    " the top edge"
+                ),
+            ),
+            RoutingPass(
+                board="bottom + top boards (identical pieces)",
+                note=(
+                    "back notch — 1 rail-offset pass each, removing exactly"
+                    f" {fmt(d.notch_width)} wide by {fmt(p.notch_depth)}, edge to edge"
+                ),
+            ),
+            RoutingPass(
+                board="pane",
+                note=(
+                    "circular saw — rip to the wide lower width, crosscut"
+                    " to overall height (the precision edges); jigsaw — the"
+                    " two step corners, just outside the line (clearance"
+                    " only, no routing)"
+                ),
+            ),
+        ),
+        wall=WallMount(
+            screw_x=d.inner_w / 2 + d.plate_x,
+            screw_spacing=d.inner_w + 2 * d.plate_x,
+            keyhole_z=d.keyhole_z,
+            settle=d.keyhole_drop,
+        ),
+    )
+
+
+def render(c: CutList) -> list[str]:
+    """The console cut list — the bench text `make echo` prints, rendered
+    from the data."""
+    side, deck = c.boards
+    slit, notch, pane, wall = c.slit, c.notch, c.pane, c.wall
     return [
-        f"carcass: {fmt(d.inner_w + 2 * p.wood)} wide x {fmt(d.depth)} deep x"
-        f" {fmt(d.side_h)} high ({p.rows} rows)",
-        f"slit: {fmt(d.slit_h)} tall x {fmt(p.slit_depth)} deep, {fmt(d.pitch)}"
-        f" mm pitch, first cheek at Z = {fmt(d.cheek_1)}; lid overlap"
-        f" {fmt(d.lid_overlap)}, rim to floor {fmt(p.slit_depth - d.lid_overlap)},"
+        f"carcass: {fmt(c.carcass_w)} wide x {fmt(c.depth)} deep x"
+        f" {fmt(c.height)} high ({fmt(c.rows)} rows)",
+        f"slit: {fmt(slit.height)} tall x {fmt(slit.depth)} deep, {fmt(slit.pitch)}"
+        f" mm pitch, first cheek at Z = {fmt(slit.first_cheek)}; lid overlap"
+        f" {fmt(slit.lid_overlap)}, rim to floor {fmt(slit.rim_to_floor)},"
         f" groove-bind margin"
-        f" {fmt(p.slit_depth - d.lid_overlap - p.base_side_clear)}, lateral"
-        f" play {fmt(min(p.base_side_clear, p.slit_depth - d.lid_overlap))}"
-        f" (base {fmt(p.base_side_clear)}, rims"
-        f" {fmt(p.slit_depth - d.lid_overlap)}); the shoulder bears"
-        f" {fmt(d.lid_overlap)} x {fmt(p.box.y)} per side",
-        f"back notch: {fmt(p.notch_depth)} deep x {fmt(d.notch_width)} wide;"
+        f" {fmt(slit.groove_bind_margin)}, lateral"
+        f" play {fmt(slit.lateral_play)}"
+        f" (base {fmt(slit.base_side_clear)}, rims"
+        f" {fmt(slit.rim_play)}); the shoulder bears"
+        f" {fmt(slit.lid_overlap)} x {fmt(slit.bearing_d)} per side",
+        f"back notch: {fmt(notch.depth)} deep x {fmt(notch.width)} wide;"
         " side boards edge to edge, full height (the rebate starts at Z ="
-        f" {fmt(d.rebate_bottom)} and swallows the groove's strip above;"
+        f" {fmt(notch.rebate_bottom)} and swallows the groove's strip above;"
         " the land runs continuous)",
-        f"side boards: 2 x {fmt(d.side_h)} x {fmt(d.depth)} x {fmt(p.wood)}",
-        f"deck boards: 2 x {fmt(d.inner_w)} x {fmt(d.depth)} x {fmt(p.wood)}",
-        f"back pane: {fmt(d.inner_w + 2 * (p.notch_depth - p.pane_side_clear))}"
-        f" wide below the step, {fmt(d.inner_w - 2 * p.pane_side_clear)} above,"
-        f" step {fmt(d.pane_step - d.pane_bottom)} from the bottom edge,"
-        f" {fmt(d.pane_top - d.pane_bottom)} tall, {fmt(p.pane_t)} thick,"
+        f"{side.name}: {fmt(side.qty)} x {fmt(side.length)} x"
+        f" {fmt(side.depth)} x {fmt(side.thickness)}",
+        f"{deck.name}: {fmt(deck.qty)} x {fmt(deck.length)} x"
+        f" {fmt(deck.depth)} x {fmt(deck.thickness)}",
+        f"back pane: {fmt(pane.width_below)}"
+        f" wide below the step, {fmt(pane.width_above)} above,"
+        f" step {fmt(pane.step_from_bottom)} from the bottom edge,"
+        f" {fmt(pane.height)} tall, {fmt(pane.thickness)} thick,"
         " seating flush with the back edge, insertion margin"
-        f" {fmt(p.slit_depth - (p.notch_depth - p.pane_side_clear))}",
-        f"routing, side board (x2): back notch — 1 rail-offset pass removing"
-        f" exactly {fmt(d.notch_width)} wide by {fmt(p.notch_depth)} deep,"
-        " edge to edge (full height); slits —"
-        f" {fmt(2 * p.rows)} passes (2 per row, offset ~{fmt(d.slit_h - p.bit_d)}),"
-        f" each {fmt(p.slit_depth)} deep, rail-guided, full depth; hanger-plate"
-        f" rebate — 2 rail passes (the bit plus a {fmt(p.wood - p.bit_d)}"
-        f" shaving) across the full {fmt(p.wood)} width, {fmt(p.plate_emboss)}"
-        f" plunge, from its stop block at Z = {fmt(d.rebate_bottom)} to"
-        " the top edge",
-        "routing, bottom + top boards (identical pieces): back notch — 1"
-        " rail-offset pass each, removing exactly"
-        f" {fmt(d.notch_width)} wide by {fmt(p.notch_depth)}, edge to edge",
-        "routing, pane: circular saw — rip to the wide lower width, crosscut"
-        " to overall height (the precision edges); jigsaw — the two step"
-        " corners, just outside the line (clearance only, no routing)",
-        f"wall screws: x = +/-{fmt(d.inner_w / 2 + d.plate_x)} from the"
-        f" carcass centerline (spacing {fmt(d.inner_w + 2 * d.plate_x)}),"
-        f" keyhole centers z = {fmt(d.keyhole_z)} above the bottom edge; hung,"
-        f" the shelf settles {fmt(d.keyhole_drop)} lower",
-        f"plate install: mark keyhole centers z = {fmt(d.keyhole_z)} on both"
+        f" {fmt(pane.insertion_margin)}",
+        *[f"routing, {pas.board}: {pas.note}" for pas in c.passes],
+        f"wall screws: x = +/-{fmt(wall.screw_x)} from the"
+        f" carcass centerline (spacing {fmt(wall.screw_spacing)}),"
+        f" keyhole centers z = {fmt(wall.keyhole_z)} above the bottom edge; hung,"
+        f" the shelf settles {fmt(wall.settle)} lower",
+        f"plate install: mark keyhole centers z = {fmt(wall.keyhole_z)} on both"
         " rear bands, set the plates into the rebate, screw through their"
         " holes into the backing",
     ]
+
+
+def echo(p: Params, d: Derived) -> list[str]:
+    """render(cut_list(p, d)) — the bench text in one call."""
+    return render(cut_list(p, d))
 
 
 def main() -> None:
