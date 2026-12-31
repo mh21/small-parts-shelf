@@ -44,6 +44,14 @@ async function fetchJson(file) {
   return r.json();
 }
 
+// The home pose: the boot camera placement relative to the default
+// target at the origin. The first fit re-places the camera along this
+// direction at the framed distance, and Reset view re-applies the same
+// derivation to whatever is currently visible — Fit keeps the user's
+// orientation, Reset homes.
+const HOME_POSITION = new THREE.Vector3(900, -1300, 900);
+const HOME_DIRECTION = HOME_POSITION.clone().normalize();
+
 // The sidebar: a controlled component rendering the one navigation
 // control — the view selector Assembly | Exploded | Part | Drawings as
 // a 2×2 button grid — plus the section the selected view owns below
@@ -180,7 +188,8 @@ class PartSidebar extends LitElement {
               ${part.name}</label>`)}
         </div>`}
       ${this.view === 'drawings' ? null : html`
-        <button @click=${() => this.emit('fit')}>Fit view</button>`}
+        <button @click=${() => this.emit('fit')}>Fit view</button>
+        <button @click=${() => this.emit('reset')}>Reset view</button>`}
       <div id="status">${this.status}</div>
     `;
   }
@@ -189,7 +198,8 @@ class PartSidebar extends LitElement {
 // The three.js scene. Lit wraps the DOM; the renderer, camera and
 // meshes stay imperative three.js objects — rebuilt synchronously from
 // the parts property (the STL buffers arrive with it), never reset by
-// the Drawings view, so the camera survives everything but fit-view.
+// the Drawings view, so the camera survives everything but fit and
+// reset.
 // While the Part view is active, the solo mesh (the selected part
 // type's construction state, in its own frame) replaces the assembly
 // on screen; the part meshes stay in the scene, hidden.
@@ -234,7 +244,7 @@ class ViewerCanvas extends LitElement {
     // The model is Z-up (the assembly frame: Z is the height).
     this.camera = new THREE.PerspectiveCamera(45, 1, 1, 100000);
     this.camera.up.set(0, 0, 1);
-    this.camera.position.set(900, -1300, 900);
+    this.camera.position.copy(HOME_POSITION);
 
     // Snappy damping: the 0.05 default glides too long for a bench-sized
     // model. OrbitControls is scale-invariant (rotation in radians per
@@ -381,7 +391,10 @@ class ViewerCanvas extends LitElement {
     this.applyExplode(this.explodeProgress);
   }
 
-  fitView() {
+  // Frame the visible content at dist span*1.2/(2 tan(fov/2)): Fit view
+  // keeps the current viewing direction, Reset view passes the home
+  // direction — the same derivation the boot fit ran.
+  fitView(direction = null) {
     const box = new THREE.Box3();
     for (const mesh of this.meshes.values()) if (mesh.visible) box.expandByObject(mesh);
     if (this.soloMesh) box.expandByObject(this.soloMesh);
@@ -389,10 +402,17 @@ class ViewerCanvas extends LitElement {
     const center = box.getCenter(new THREE.Vector3());
     const span = box.getSize(new THREE.Vector3()).length();
     const dist = span * 1.2 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
-    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    const dir = direction ?? this.camera.position.clone().sub(this.controls.target).normalize();
     this.controls.target.copy(center);
     this.camera.position.copy(center).addScaledVector(dir, dist);
     this.controls.update();
+  }
+
+  // Reset view: the boot orientation applied to the currently visible
+  // content, then fitted. After wild orbits this is home; the explode
+  // state and the checkbox visibility are camera-independent and stay.
+  resetView() {
+    this.fitView(HOME_DIRECTION);
   }
 
   resize() {
@@ -665,6 +685,7 @@ class ShelfViewer extends LitElement {
         @step-set=${e => { this.stepIndex = e.detail; this.fetchSolo(); }}
         @drawing-select=${e => { this.selectedDrawing = e.detail; }}
         @fit=${() => this.fitView()}
+        @reset=${() => this.resetView()}
       ></part-sidebar>
       <viewer-canvas
         class=${this.view === 'drawings' ? 'hidden' : ''}
@@ -684,6 +705,10 @@ class ShelfViewer extends LitElement {
 
   fitView() {
     this.renderRoot.querySelector('viewer-canvas').fitView();
+  }
+
+  resetView() {
+    this.renderRoot.querySelector('viewer-canvas').resetView();
   }
 }
 
