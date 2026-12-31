@@ -1,5 +1,5 @@
 """Tests for the viewer export: the plate split, the explode offsets,
-the written tree, the version counter."""
+the written tree, the version counter, the part-type list."""
 
 import json
 import struct
@@ -15,11 +15,14 @@ from shelf_viewer import export_viewer as ev
 @pytest.fixture(scope="module")
 def built():
     p, d = m.checked(m.Params())
-    return p, d, ev.viewer_parts(p, d)
+    # one drive of every step model feeds the placements and the type
+    # meshes, exactly as main() does
+    finals = {key: build(p, d).final for key, build in ms.STEP_MODELS.items()}
+    return p, d, ev.viewer_parts(p, d, finals), list(finals.items())
 
 
 def test_plates_split_out(built):
-    p, _, parts = built
+    p, _, parts, _ = built
     names = [name for name, _, _ in parts]
     expected = [
         "side-left", "side-right", "plate-left", "plate-right",
@@ -30,7 +33,7 @@ def test_plates_split_out(built):
 
 
 def test_plate_leaves_are_the_hanger_plates(built):
-    p, d, parts = built
+    p, d, parts, _ = built
     by_name = {name: leaves for name, *leaves in parts}
     for side in ("left", "right"):
         assert by_name[f"plate-{side}"][0].volume == pytest.approx(
@@ -39,7 +42,7 @@ def test_plate_leaves_are_the_hanger_plates(built):
 
 
 def test_manifest_colors_are_the_model_palette(built):
-    _, _, parts = built
+    _, _, parts, type_finals = built
     by_name = {name: leaves for name, *leaves in parts}
     palette = {
         "side-left": "#cd853f",  # Peru boards
@@ -56,7 +59,7 @@ def test_explode_offsets_follow_the_assembly_paths(built):
     along its own removal axis — pointing the documented way (sides and
     plates outward on X, bottom -Z, top +Z, boxes +Y, pane -Y), with a
     uniform magnitude (the model's single explode displacement)."""
-    p, _, parts = built
+    p, _, parts, _ = built
     directions = {
         "side-left": (-1, 0, 0), "plate-left": (-1, 0, 0),
         "side-right": (1, 0, 0), "plate-right": (1, 0, 0),
@@ -82,8 +85,8 @@ def test_manifest_orders_the_sidebar(tmp_path, built):
     """The manifest lists the parts in the sidebar's reading order —
     carcass boards, hanger hardware, boxes by level — and the order
     fields agree with the array positions."""
-    p, _, parts = built
-    manifest, _ = ev.export(parts, out_dir=tmp_path)
+    p, _, parts, type_finals = built
+    manifest, _ = ev.export(parts, type_finals, out_dir=tmp_path)
     names = [part["name"] for part in manifest["parts"]]
     assert names == [
         "side-left", "side-right", "bottom", "top", "pane",
@@ -94,6 +97,63 @@ def test_manifest_orders_the_sidebar(tmp_path, built):
     assert [part["group"] for part in manifest["parts"]] == (
         ["Carcass"] * 5 + ["Hardware"] * 2 + ["Boxes"] * p.rows
     )
+
+
+def test_manifest_types_list_the_constructions(tmp_path, built):
+    """The Part view's type list: one entry per distinct construction in
+    the parts' order (the STEP_MODELS registry's keys), each with its
+    display label and its own local-frame STL — the static pipeline's
+    stand-in for the construction server's step meshes."""
+    _, _, parts, type_finals = built
+    manifest, _ = ev.export(parts, type_finals, out_dir=tmp_path)
+    assert [t["type"] for t in manifest["types"]] == [
+        "side", "deck", "pane", "plate", "box",
+    ]
+    assert [t["label"] for t in manifest["types"]] == [
+        "Side board", "Deck board", "Back pane", "Hanger plate", "Box",
+    ]
+    for entry in manifest["types"]:
+        assert entry["file"] == f"parts/type-{entry['type']}.stl"
+        assert _triangles(tmp_path / entry["file"]) > 0
+
+
+def test_manifest_parts_carry_their_type(tmp_path, built):
+    """Every instance names its construction (the STEP_MODELS registry
+    key), so the viewer can group instances into the type list."""
+    _, _, parts, type_finals = built
+    manifest, _ = ev.export(parts, type_finals, out_dir=tmp_path)
+    for part in manifest["parts"]:
+        assert part["type"] == ms.step_model(part["name"])
+
+
+def test_type_stls_are_the_parts_own_frame(tmp_path, built):
+    """The type meshes stand alone in the part's own frame — the side
+    board's stock corner at the origin, its height up Z — the same
+    geometry the construction server serves as the last step."""
+    p, d, parts, type_finals = built
+    manifest, _ = ev.export(parts, type_finals, out_dir=tmp_path)
+    entry = next(t for t in manifest["types"] if t["type"] == "side")
+    data = (tmp_path / entry["file"]).read_bytes()
+    (count,) = struct.unpack_from("<I", data, 80)
+    assert len(data) == 84 + 50 * count, "not a whole binary STL"
+    mins, maxs = [float("inf")] * 3, [float("-inf")] * 3
+    for i in range(count):
+        vals = struct.unpack_from("<12f", data, 84 + 50 * i)
+        for t in range(3):
+            for c in range(3):
+                v = vals[3 + t * 3 + c]
+                mins[c] = min(mins[c], v)
+                maxs[c] = max(maxs[c], v)
+    assert mins == pytest.approx([0, 0, 0], abs=0.1)
+    assert maxs == pytest.approx([p.wood, d.depth, d.side_h], abs=0.1)
+
+
+def test_export_fails_loudly_for_missing_type_final(tmp_path, built):
+    """A type the finals don't cover cannot ship silently — the static
+    Part view would point at a missing file."""
+    _, _, parts, _ = built
+    with pytest.raises(KeyError):
+        ev.export(parts, [], out_dir=tmp_path)
 
 
 def test_unknown_part_has_no_silent_order():
@@ -112,8 +172,8 @@ def _triangles(path: Path) -> int:
 
 
 def test_export_writes_the_tree(tmp_path, built):
-    _, _, parts = built
-    manifest, version = ev.export(parts, out_dir=tmp_path)
+    _, _, parts, type_finals = built
+    manifest, version = ev.export(parts, type_finals, out_dir=tmp_path)
     assert version == 1
     assert len(manifest["parts"]) == len(parts)
     for part in manifest["parts"]:
@@ -127,7 +187,7 @@ def test_export_writes_the_tree(tmp_path, built):
     for d in manifest["drawings"]:
         assert (tmp_path / d["file"]).exists()
     # a second export bumps the counter the viewer polls
-    _, version2 = ev.export(parts, out_dir=tmp_path)
+    _, version2 = ev.export(parts, type_finals, out_dir=tmp_path)
     assert version2 == 2
 
 

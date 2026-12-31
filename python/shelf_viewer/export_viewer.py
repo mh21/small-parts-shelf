@@ -3,15 +3,19 @@
 Writes build/viewer/ next to the repo root: one binary STL per named
 assembly body — the same bodies assembly_parts places, with the hanger
 plates split out of the side boards as their own parts so the viewer can
-toggle them separately — plus manifest.json (parts in the sidebar's
-reading order with explicit group and order fields, colors from the
-model's own material assignments, default visibility, and each part's
-explode offset derived from the model's own assembled and exploded
-placements; plus the shop drawings make py-drawings has generated, so
-the viewer's Drawings panel finds them), version.json (the counter the
-viewer polls; bumped last, after every file it guards is in place), and
-a copy of the viewer page (shelf_viewer/viewer.html) so the build
-directory serves as-is from any static file server.
+toggle them separately — plus one STL per part TYPE (the finished solid
+in the part's own frame, so the viewer's Part view shows the part alone
+without the construction server's step meshes), plus manifest.json
+(parts in the sidebar's reading order with explicit group, order and
+type fields, colors from the model's own material assignments, default
+visibility, and each part's explode offset derived from the model's own
+assembled and exploded placements; the types list for the viewer's Part
+view, one entry per distinct construction; plus the shop drawings make
+py-drawings has generated, so the viewer's Drawings panel finds them),
+version.json (the counter the viewer polls; bumped last, after every
+file it guards is in place), and a copy of the viewer page
+(shelf_viewer/viewer.html) so the build directory serves as-is from any
+static file server.
 
 Usage: python -m shelf_viewer.export_viewer  (writes build/viewer/)
 """
@@ -35,6 +39,37 @@ HTML = Path(__file__).resolve().parent / "viewer.html"  # the page ships in the 
 # renders the groups as headers.
 _GROUPS = ("Carcass", "Hardware", "Boxes")
 _CARCASS_RANK = {"side-left": 0, "side-right": 1, "bottom": 2, "top": 3, "pane": 4}
+
+# The Part view's display names, keyed by the step-model name each
+# instance's type field carries. A type the map doesn't know falls back
+# to its key, so a new step model still lists instead of failing.
+_TYPE_LABELS = {
+    "side": "Side board",
+    "deck": "Deck board",
+    "pane": "Back pane",
+    "plate": "Hanger plate",
+    "box": "Box",
+}
+
+
+def type_entries(parts: list[dict], file_for) -> list[dict]:
+    """The Part view's type list from the manifest's parts: one entry
+    per distinct part type in the parts' order, the first instance of
+    each type as its representative. file_for(type, rep) builds the
+    entry's mesh URL — the representative's mesh endpoint on the
+    construction server (the step meshes hang off it), the type's own
+    local-frame STL in the static export."""
+    reps: dict[str, dict] = {}
+    for part in parts:
+        reps.setdefault(part["type"], part)
+    return [
+        {
+            "type": type_key,
+            "label": _TYPE_LABELS.get(type_key, type_key),
+            "file": file_for(type_key, rep),
+        }
+        for type_key, rep in reps.items()
+    ]
 
 # The shop-drawing sheets (make py-drawings writes renders/py-*.svg),
 # keyed by the name the viewer's Drawings panel shows. Only sheets whose
@@ -130,9 +165,11 @@ def _export_drawings(out_dir: Path, renders_dir: Path = REPO / "renders") -> lis
     return drawings
 
 
-def export(parts, out_dir=OUT) -> tuple[dict, int]:
+def export(parts, type_finals, out_dir=OUT) -> tuple[dict, int]:
     """Write the STLs, the manifest and the version bump; returns the
-    manifest dict and the new version."""
+    manifest dict and the new version. type_finals holds each part
+    type's finished solid in its own frame — the static Part view's
+    meshes, one file per type the manifest lists."""
     (out_dir / "parts").mkdir(parents=True, exist_ok=True)
     parts = sorted(parts, key=lambda t: _sidebar_key(t[0]))
     manifest = {"parts": [], "drawings": _export_drawings(out_dir)}
@@ -148,8 +185,19 @@ def export(parts, out_dir=OUT) -> tuple[dict, int]:
                 "explode_offset": _offset(asm, exp),
                 "group": _GROUPS[_sidebar_key(name)[0]],
                 "order": order,
+                "type": ms.step_model(name),
             }
         )
+    # The Part view's type list, each entry served by the type's own
+    # local-frame STL — the step meshes live on the construction server.
+    finals = dict(type_finals)
+    types = type_entries(
+        manifest["parts"], lambda type_key, rep: f"parts/type-{type_key}.stl"
+    )
+    for entry in types:
+        shape = finals[entry["type"]]
+        _atomic(out_dir / entry["file"], lambda t: export_stl(shape, t))
+    manifest["types"] = types
     _atomic(
         out_dir / "manifest.json",
         lambda t: t.write_text(json.dumps(manifest, indent=2)),
@@ -160,7 +208,12 @@ def export(parts, out_dir=OUT) -> tuple[dict, int]:
 
 def main() -> None:
     p, d = m.checked(m.Params())
-    manifest, version = export(viewer_parts(p, d))
+    # One drive of every step model feeds both the assembly placements
+    # and the Part view's local-frame type meshes.
+    finals = {key: build(p, d).final for key, build in ms.STEP_MODELS.items()}
+    manifest, version = export(
+        viewer_parts(p, d, finals), [(key, final) for key, final in finals.items()]
+    )
     print(f"wrote {OUT} (version {version}, {len(manifest['parts'])} parts)")
 
 

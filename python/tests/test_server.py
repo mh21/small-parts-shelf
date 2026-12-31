@@ -19,6 +19,7 @@ import pytest
 import uvicorn
 
 import model as m
+import model_steps as ms
 from shelf_viewer import export_viewer as ev
 from shelf_viewer import server
 
@@ -120,8 +121,29 @@ def test_manifest_lists_the_assembly(base_url):
         assert part["color"].startswith("#") and len(part["color"]) == 7
         assert part["visible"] is True
         assert part["file"] == f"/api/parts/{part['name']}/mesh"
+        assert part["type"] == ms.step_model(part["name"])
         assert part["steps"] and part["steps"][0]["step"] == 0
         assert part["steps"][-1]["step"] == len(part["steps"]) - 1
+
+
+def test_manifest_types_list_the_constructions(base_url):
+    """The Part view's type list: one entry per distinct construction,
+    its file the representative instance's mesh endpoint — the viewer's
+    ?step=N fetches serve every construction state in the part's own
+    frame."""
+    manifest = _get_json(base_url, "/api/parts")
+    types = manifest["types"]
+    assert [t["type"] for t in types] == ["side", "deck", "pane", "plate", "box"]
+    assert [t["label"] for t in types] == [
+        "Side board", "Deck board", "Back pane", "Hanger plate", "Box",
+    ]
+    reps = {"side": "side-left", "deck": "bottom", "pane": "pane",
+            "plate": "plate-left", "box": "box-1"}
+    for entry in types:
+        assert entry["file"] == f"/api/parts/{reps[entry['type']]}/mesh"
+    # the type entry's endpoint serves the local-frame step meshes
+    _, data, _ = _get(base_url, f"{types[0]['file']}?step=0")
+    assert _triangles(data) > 0
 
 
 def test_manifest_step_counts_match_the_build_guides(base_url):

@@ -15,8 +15,11 @@ API surface:
     GET  /api/parts                       the manifest: parts in the
                                           sidebar's reading order with
                                           group, color, explode offset,
-                                          and the part's construction
-                                          steps (labels in build order)
+                                          type and the part's
+                                          construction steps (labels in
+                                          build order), plus the Part
+                                          view's type list (one entry
+                                          per distinct construction)
     GET  /api/parts/{name}/mesh           the final part as binary STL,
                                           in its assembled position
     GET  /api/parts/{name}/mesh?step=N    the construction state at step
@@ -96,6 +99,18 @@ class Part(BaseModel):
     file: str
     step_model: str
     steps: list[Step]
+    type: str
+
+
+class TypeEntry(BaseModel):
+    """One entry of the Part view's type list: a distinct construction
+    (the STEP_MODELS registry's keys), its display label, and the mesh
+    URL the part-type view fetches — the representative instance's mesh
+    endpoint, so ?step=N serves every construction state."""
+
+    type: str
+    label: str
+    file: str
 
 
 class Drawing(BaseModel):
@@ -106,6 +121,7 @@ class Drawing(BaseModel):
 class Manifest(BaseModel):
     version: int
     parts: list[Part]
+    types: list[TypeEntry]
     drawings: list[Drawing]
 
 
@@ -188,9 +204,19 @@ class Store:
                     "file": f"/api/parts/{name}/mesh",
                     "step_model": ms.step_model(name),
                     "steps": self.steps_of(name),
+                    "type": ms.step_model(name),
                 }
             )
-        return {"version": self.version, "parts": out, "drawings": self._drawings()}
+        # The Part view's type list: the representative instance's mesh
+        # endpoint per type, so the viewer's ?step=N fetches serve every
+        # construction state of the part in its own frame.
+        types = ev.type_entries(out, lambda type_key, rep: rep["file"])
+        return {
+            "version": self.version,
+            "parts": out,
+            "types": types,
+            "drawings": self._drawings(),
+        }
 
     def _drawings(self) -> list[dict]:
         out = []

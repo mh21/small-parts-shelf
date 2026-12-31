@@ -44,20 +44,22 @@ async function fetchJson(file) {
   return r.json();
 }
 
-// The sidebar: a controlled component rendering the parts list, the
-// explode checkbox, the step browser, the mode switch and the status
-// line — all state lives in <shelf-viewer>, changes travel up as events.
+// The sidebar: a controlled component rendering the view selector —
+// Assembly | Exploded | Part, the primary navigation — plus the
+// orthogonal 3D | Drawings mode switch and, per view, the instance
+// checkboxes or the part-type list with the step browser; all state
+// lives in <shelf-viewer>, changes travel up as events.
 class PartSidebar extends LitElement {
   static properties = {
     parts: { type: Array },
     visibleParts: { type: Object },
-    exploded: { type: Boolean },
+    view: { type: String },
     mode: { type: String },
     hasDrawings: { type: Boolean },
-    hasSteps: { type: Boolean },
+    types: { type: Array },
+    selectedType: { type: String },
     steps: { type: Array },
-    selectedPart: { type: String },
-    selectedStep: { type: Number },
+    stepIndex: { type: Number },
     status: { type: String },
   };
 
@@ -72,24 +74,23 @@ class PartSidebar extends LitElement {
       border-right: 1px solid #ccc;
     }
     h1 { font-size: 14px; margin: 0 0 10px; }
-    #viewmode { display: flex; gap: 4px; margin-bottom: 10px; }
-    #viewmode button { flex: 1; margin-bottom: 0; }
-    #toggles { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #ddd; }
-    #stepper { margin-bottom: 10px; }
-    #stepper label { margin-bottom: 6px; }
-    #stepper select {
-      width: 100%; box-sizing: border-box; margin-top: 2px;
-      font: inherit; padding: 2px;
+    #viewsel { display: flex; gap: 4px; margin-bottom: 6px; }
+    #modesel { display: flex; gap: 4px; margin-bottom: 10px;
+               padding-bottom: 8px; border-bottom: 1px solid #ddd; }
+    #viewsel button, #modesel button {
+      flex: 1; margin-bottom: 0; font: inherit; font-size: 12px;
+      padding: 3px 0; box-sizing: border-box;
     }
-    #stepctl { display: flex; gap: 4px; align-items: center; }
-    #stepctl button { margin-bottom: 0; padding: 2px 8px; }
-    #stepctl input[type=range] { flex: 1; min-width: 0; }
-    #steplabel { color: #555; font-size: 12px; margin-top: 3px; }
-    #parts { margin-bottom: 10px; }
+    #types, #parts, #stepper { margin-bottom: 10px; }
     .group { margin-top: 8px; font-weight: 600; font-size: 11px;
              text-transform: uppercase; letter-spacing: 0.05em; color: #999; }
     .group:first-child { margin-top: 0; }
     label { display: block; padding: 1px 0; cursor: pointer; user-select: none; }
+    #types label.selected { background: #fff; font-weight: 600; }
+    #stepctl { display: flex; gap: 4px; align-items: center; }
+    #stepctl button { margin-bottom: 0; padding: 2px 8px; }
+    #stepctl input[type=range] { flex: 1; min-width: 0; }
+    #steplabel { color: #555; font-size: 12px; margin-top: 3px; }
     button { margin-bottom: 10px; }
     #status { color: #777; }
     button.active { background: #fff; font-weight: 600; }
@@ -99,13 +100,13 @@ class PartSidebar extends LitElement {
     super();
     this.parts = [];
     this.visibleParts = new Map();
-    this.exploded = false;
+    this.view = 'assembly';
     this.mode = '3d';
     this.hasDrawings = false;
-    this.hasSteps = false;
+    this.types = [];
+    this.selectedType = '';
     this.steps = null;
-    this.selectedPart = '';
-    this.selectedStep = 0;
+    this.stepIndex = 0;
     this.status = '';
   }
 
@@ -116,53 +117,60 @@ class PartSidebar extends LitElement {
   render() {
     return html`
       <h1>small-parts-shelf</h1>
-      <div id="viewmode">
+      <div id="viewsel">
+        <button class=${this.view === 'assembly' ? 'active' : ''}
+                @click=${() => this.emit('view-set', 'assembly')}>Assembly</button>
+        <button class=${this.view === 'exploded' ? 'active' : ''}
+                @click=${() => this.emit('view-set', 'exploded')}>Exploded</button>
+        <button class=${this.view === 'part' ? 'active' : ''}
+                @click=${() => this.emit('view-set', 'part')}>Part</button>
+      </div>
+      <div id="modesel">
         <button class=${this.mode === '3d' ? 'active' : ''}
                 @click=${() => this.emit('mode-set', '3d')}>3D</button>
         ${this.hasDrawings ? html`
           <button class=${this.mode === 'drawings' ? 'active' : ''}
                   @click=${() => this.emit('mode-set', 'drawings')}>Drawings</button>` : null}
       </div>
-      <div id="toggles">
-        <label><input type="checkbox" .checked=${this.exploded}
-                      @change=${e => this.emit('explode-toggle', e.target.checked)}> Exploded</label>
-      </div>
-      ${this.hasSteps ? html`
-        <div id="stepper">
-          <label>Construction
-            <select @change=${e => this.emit('select-part', e.target.value)}>
-              <option value="" ?selected=${this.selectedPart === ''}>full assembly</option>
-              ${this.parts.map(p => html`
-                <option value=${p.name} ?selected=${p.name === this.selectedPart}>
-                  ${p.name}</option>`)}
-            </select>
-          </label>
-          ${this.steps ? html`
+      ${this.view === 'part' ? html`
+        <div id="types">
+          <div class="group">Part type</div>
+          ${this.types.map(t => html`
+            <label class=${t.type === this.selectedType ? 'selected' : ''}>
+              <input type="radio" name="part-type" value=${t.type}
+                     .checked=${t.type === this.selectedType}
+                     @change=${e => this.emit('type-set', e.target.value)}>
+              ${t.label}
+            </label>`)}
+        </div>
+        ${this.steps ? html`
+          <div id="stepper">
+            <div class="group">Construction</div>
             <div id="stepctl">
               <button @click=${() =>
-                this.emit('step-set', Math.max(0, this.selectedStep - 1))}>&#8249;</button>
+                this.emit('step-set', Math.max(0, this.stepIndex - 1))}>&#8249;</button>
               <input type="range" min="0" max=${this.steps.length - 1}
-                     .value=${String(this.selectedStep)}
+                     .value=${String(this.stepIndex)}
                      @input=${e => this.emit('step-set', +e.target.value)}>
               <button @click=${() =>
-                this.emit('step-set', Math.min(this.steps.length - 1, this.selectedStep + 1))}>
+                this.emit('step-set', Math.min(this.steps.length - 1, this.stepIndex + 1))}>
                 &#8250;</button>
             </div>
             <div id="steplabel">
-              ${this.selectedStep + 1}/${this.steps.length} —
-              ${this.steps[this.selectedStep]?.label}
-            </div>` : null}
-        </div>` : null}
-      <div id="parts">
-        ${this.parts.map((part, i) => html`
-          ${i === 0 || this.parts[i - 1].group !== part.group
-            ? html`<div class="group">${part.group}</div>` : null}
-          <label><input type="checkbox"
-                        .checked=${this.visibleParts.get(part.name) !== false}
-                        @change=${e => this.emit('part-toggle',
-                          { name: part.name, checked: e.target.checked })}>
-            ${part.name}</label>`)}
-      </div>
+              ${this.stepIndex + 1}/${this.steps.length} —
+              ${this.steps[this.stepIndex]?.label}
+            </div>
+          </div>` : null}` : html`
+        <div id="parts">
+          ${this.parts.map((part, i) => html`
+            ${i === 0 || this.parts[i - 1].group !== part.group
+              ? html`<div class="group">${part.group}</div>` : null}
+            <label><input type="checkbox"
+                          .checked=${this.visibleParts.get(part.name) !== false}
+                          @change=${e => this.emit('part-toggle',
+                            { name: part.name, checked: e.target.checked })}>
+              ${part.name}</label>`)}
+        </div>`}
       <button @click=${() => this.emit('fit')}>Fit view</button>
       <div id="status">${this.status}</div>
     `;
@@ -173,8 +181,8 @@ class PartSidebar extends LitElement {
 // meshes stay imperative three.js objects — rebuilt synchronously from
 // the parts property (the STL buffers arrive with it), never reset by
 // the mode switch, so the camera survives everything but fit-view.
-// While a part is selected for step browsing, the solo mesh (the
-// part's construction state, in its own frame) replaces the assembly
+// While the Part view is active, the solo mesh (the selected part
+// type's construction state, in its own frame) replaces the assembly
 // on screen; the part meshes stay in the scene, hidden.
 class ViewerCanvas extends LitElement {
   static properties = {
@@ -310,8 +318,9 @@ class ViewerCanvas extends LitElement {
     if (!this.fitted && this.meshes.size) { this.fitView(); this.fitted = true; }
   }
 
-  // The selected part's construction state, shown alone in its own
-  // frame; stepping swaps the geometry in place (the camera stays).
+  // The Part view's mesh: the selected type's construction state,
+  // shown alone in its own frame; stepping swaps the geometry in place
+  // (the camera stays).
   rebuildSolo() {
     if (this.soloMesh) {
       this.scene.remove(this.soloMesh);
@@ -325,7 +334,7 @@ class ViewerCanvas extends LitElement {
         new THREE.MeshStandardMaterial(
           { color: this.solo.color, metalness: 0.1, roughness: 0.75 }),
       );
-      mesh.name = `solo-${this.solo.name}`;
+      mesh.name = `solo-${this.solo.type}`;
       this.scene.add(mesh);
       this.soloMesh = mesh;
     }
@@ -434,28 +443,32 @@ class DrawingsPanel extends LitElement {
   }
 }
 
-// The root: owns the state (parts, explode, drawing, mode, the step
-// browsing selection), the version polling and the layout. The STL
-// buffers are fetched here and travel inside the parts property; the
-// canvas rebuilds synchronously from them, so no in-flight build can
-// be superseded.
+// The root: owns the state (the view, the selected part type and its
+// construction step, the checkboxes, the drawing and the mode), the
+// version polling and the layout. The STL buffers are fetched here and
+// travel inside the parts property; the canvas rebuilds synchronously
+// from them, so no in-flight build can be superseded.
 //
 // The page serves both pipelines: the construction server (make
-// py-serve — /api/version, /api/parts, per-part mesh and step URLs)
+// py-serve — /api/version, /api/parts, per-part mesh and step URLs,
+// the type list pointing at a representative instance's mesh endpoint)
 // or the static exports (make py-view-export — version.json,
-// manifest.json, parts/*.stl). The boot probe tells them apart; the
-// step browser appears only when the manifest carries step data.
+// manifest.json, parts/*.stl, the type list pointing at each type's
+// own local-frame STL). The boot probe tells them apart; the step
+// browser appears only when the manifest carries step data, so the
+// static Part view shows each type's finished part.
 class ShelfViewer extends LitElement {
   static properties = {
     parts: { type: Array },
     visibleParts: { type: Object },
+    types: { type: Array },
     drawings: { type: Array },
     selectedDrawing: { type: String },
-    exploded: { type: Boolean },
+    view: { type: String },
     mode: { type: String },
     version: { type: Number },
-    selectedPart: { type: String },
-    selectedStep: { type: Number },
+    selectedType: { type: String },
+    stepIndex: { type: Number },
     solo: { type: Object },
     status: { type: String },
   };
@@ -470,17 +483,18 @@ class ShelfViewer extends LitElement {
     super();
     this.parts = [];
     this.visibleParts = new Map(); // name -> checkbox state, survives reloads
+    this.types = [];
     this.drawings = [];
     this.selectedDrawing = '';
-    this.exploded = false;
+    this.view = 'assembly'; // 'assembly' | 'exploded' | 'part'
     this.mode = '3d';
     this.version = 0; // the build this page is showing; any bump reloads it
-    this.selectedPart = ''; // '' = the full assembly; a name = step browsing
-    this.selectedStep = 0;
-    this.solo = null; // {name, step, color, stl} — the part's current state
+    this.selectedType = ''; // the Part view's type key, '' until the manifest
+    this.stepIndex = 0; // the selected type's construction step
+    this.solo = null; // {type, step, version, color, stl} — the type's mesh
     this.status = 'loading…';
     this.polling = false;
-    this.soloRequest = 0; // supersedes stale step-mesh fetches
+    this.soloRequest = 0; // supersedes stale part-type mesh fetches
   }
 
   async firstUpdated() {
@@ -514,9 +528,8 @@ class ShelfViewer extends LitElement {
   // Auto-reload: poll the version; a new version re-fetches the
   // manifest and the STLs, and the new parts property flows down to
   // the canvas, which rebuilds in place — the camera, the checkboxes,
-  // the explode amount, the selected drawing, the selected part and
-  // its step all stay as they are. The first poll does the initial
-  // build.
+  // the view, the selected type and its step, and the selected drawing
+  // all stay as they are. The first poll does the initial build.
   async poll() {
     if (this.polling) return;
     this.polling = true;
@@ -537,21 +550,22 @@ class ShelfViewer extends LitElement {
         }
         this.visibleParts = visible;
         this.parts = parts;
+        this.types = manifest.types || [];
         this.drawings = manifest.drawings || [];
         if (!this.drawings.length) this.mode = '3d';
         if (!this.drawings.some(d => d.name === this.selectedDrawing)) {
           this.selectedDrawing = this.drawings[0]?.name ?? '';
         }
-        // keep the step browsing valid: a vanished part returns to the
-        // assembly, a kept part re-fetches its current step
-        const kept = parts.find(p => p.name === this.selectedPart);
-        if (this.selectedPart && !kept) {
-          this.selectedPart = '';
-          this.solo = null;
-        } else if (kept) {
-          this.selectedStep = Math.min(this.selectedStep, kept.steps.length - 1);
-          await this.fetchSolo();
+        // keep the Part view valid: a vanished type falls back to the
+        // first at its finished part, a kept type clamps its step
+        if (!this.types.some(t => t.type === this.selectedType)) {
+          this.selectedType = this.types[0]?.type ?? '';
+          const steps = this.stepsOf(this.selectedType);
+          this.stepIndex = steps ? steps.length - 1 : 0;
         }
+        const steps = this.stepsOf(this.selectedType);
+        if (steps) this.stepIndex = Math.min(this.stepIndex, steps.length - 1);
+        if (this.view === 'part') await this.fetchSolo();
         this.status = `${parts.length} parts, version ${this.version}`;
       }
     } catch (e) {
@@ -561,62 +575,94 @@ class ShelfViewer extends LitElement {
     }
   }
 
-  // Step browsing: selecting a part shows its construction states
-  // alone, in the part's own frame — the mesh at the current step,
-  // fetched from the same URL the assembly uses plus the step
-  // parameter, version-scoped so a rebuild invalidates it.
-  async selectPart(name) {
-    this.selectedPart = name;
-    if (!name) { this.solo = null; return; } // back to the full assembly
-    const part = this.parts.find(p => p.name === name);
-    this.selectedStep = part.steps.length - 1; // start at the finished part
+  stepsOf(typeKey) {
+    // The type's step list: any instance of the type carries it.
+    const rep = this.parts.find(p => p.type === typeKey);
+    return rep?.steps || null;
+  }
+
+  // The three views. Assembly <-> Exploded keeps the camera: the
+  // explode ease IS the transition. Entering the Part view (or leaving
+  // it back to the whole construction) frames what it shows.
+  async setView(view) {
+    const wasPart = this.view === 'part';
+    this.view = view;
+    if (view === 'part' &&
+        (!this.solo || this.solo.type !== this.selectedType ||
+         this.solo.step !== this.stepIndex ||
+         this.solo.version !== this.version)) {
+      await this.fetchSolo();
+    }
+    if (view === 'part' || wasPart) await this.frameAfterUpdate();
+  }
+
+  // The Part view: the selected type's construction state, shown alone
+  // in the part's own frame; switching types re-fits, stepping swaps
+  // the mesh in place (the camera stays).
+  async selectType(typeKey) {
+    this.selectedType = typeKey;
+    const steps = this.stepsOf(typeKey);
+    this.stepIndex = steps ? steps.length - 1 : 0; // start at the finished part
     await this.fetchSolo();
-    this.renderRoot.querySelector('viewer-canvas').fitView();
+    await this.frameAfterUpdate();
+  }
+
+  // Fit what the view now shows: the root's render re-binds the canvas
+  // (the solo mesh comes and goes with the Part view), so wait for the
+  // canvas to apply the new bindings before framing.
+  async frameAfterUpdate() {
+    await this.updateComplete;
+    await this.renderRoot.querySelector('viewer-canvas').updateComplete;
+    this.fitView();
   }
 
   async fetchSolo() {
-    const part = this.parts.find(p => p.name === this.selectedPart);
-    if (!part || !part.steps) { this.solo = null; return; }
+    const entry = this.types.find(t => t.type === this.selectedType);
+    if (!entry) { this.solo = null; return; }
+    const rep = this.parts.find(p => p.type === this.selectedType);
+    const steps = rep?.steps;
     const req = ++this.soloRequest;
-    const r = await fetch(`${part.file}?v=${this.version}&step=${this.selectedStep}`);
-    if (!r.ok) { this.status = `step mesh: HTTP ${r.status}`; return; }
+    let url = `${entry.file}?v=${this.version}`;
+    if (steps) url += `&step=${this.stepIndex}`;
+    const r = await fetch(url);
+    if (!r.ok) { this.status = `part mesh: HTTP ${r.status}`; return; }
     const stl = await r.arrayBuffer();
     if (req !== this.soloRequest) return; // a newer step superseded this fetch
     this.solo = {
-      name: part.name, step: this.selectedStep, color: part.color, stl,
+      type: this.selectedType, step: this.stepIndex, version: this.version,
+      color: rep?.color ?? '#808080', stl,
     };
   }
 
   render() {
-    const selected = this.parts.find(p => p.name === this.selectedPart);
     return html`
       <part-sidebar
         .parts=${this.parts}
         .visibleParts=${this.visibleParts}
-        .exploded=${this.exploded}
+        .view=${this.view}
         .mode=${this.mode}
         .hasDrawings=${this.drawings.length > 0}
-        .hasSteps=${this.parts.length > 0 && !!this.parts[0].steps}
-        .steps=${selected ? selected.steps : null}
-        .selectedPart=${this.selectedPart}
-        .selectedStep=${this.selectedStep}
+        .types=${this.types}
+        .selectedType=${this.selectedType}
+        .steps=${this.view === 'part' ? this.stepsOf(this.selectedType) : null}
+        .stepIndex=${this.stepIndex}
         .status=${this.status}
         @part-toggle=${e => {
           this.visibleParts = new Map(this.visibleParts).set(e.detail.name, e.detail.checked);
         }}
-        @explode-toggle=${e => { this.exploded = e.detail; }}
+        @view-set=${e => this.setView(e.detail)}
+        @type-set=${e => this.selectType(e.detail)}
+        @step-set=${e => { this.stepIndex = e.detail; this.fetchSolo(); }}
         @mode-set=${e => { this.mode = e.detail; }}
-        @select-part=${e => this.selectPart(e.detail)}
-        @step-set=${e => { this.selectedStep = e.detail; this.fetchSolo(); }}
         @fit=${() => this.fitView()}
       ></part-sidebar>
       <viewer-canvas
         class=${this.mode === '3d' ? '' : 'hidden'}
         .parts=${this.parts}
         .visibleParts=${this.visibleParts}
-        .exploded=${this.exploded}
+        .exploded=${this.view === 'exploded'}
         .mode=${this.mode}
-        .solo=${this.solo}
+        .solo=${this.view === 'part' ? this.solo : null}
       ></viewer-canvas>
       <drawings-panel
         class=${this.mode === 'drawings' ? '' : 'hidden'}
