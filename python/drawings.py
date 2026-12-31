@@ -5,8 +5,9 @@ inner (routed) and rear faces, the deck board, and the back pane. Each
 sheet is the projected line-work of the actual 3D part — the projection
 cannot disagree with the model — plus parametric dimension annotations
 (ExtensionLine with labels derived from the parameters, so a drawing
-cannot lie), hand-built leader callouts for the drilled features, and a
-conventions line stating the sheet's datum frame.
+cannot lie), hand-built leader callouts with native Arrow heads at the
+rim tips for the drilled features, and a conventions line stating the
+sheet's datum frame.
 
 The sheets are pageless true-scale outlines in millimetres (the same
 1:1-print form as the OpenSCAD SVGs, tileable across sheets), not
@@ -27,12 +28,14 @@ import subprocess
 from pathlib import Path
 
 from build123d import (
+    Arrow,
     Compound,
     Drafting,
     Edge,
     ExportSVG,
     ExtensionLine,
     LineType,
+    Mode,
     Plane,
     Pos,
     TextAlign,
@@ -102,17 +105,26 @@ class Sheet:
         self.labels.append(label)
 
     def leader(self, start, label, ang_deg, length=14, shoulder=6):
-        """A leader callout: line from the feature out to a short
-        shoulder, the label riding past the tip (the ~10 hand-built lines
-        the API leaves to you)."""
+        """A leader callout: an arrow from the feature's rim out to a
+        short shoulder, the label riding past the tip — the one
+        hand-built annotation the API leaves to you, taking build123d's
+        native Arrow for the head (the shaft becomes its swept tip)."""
         ang = math.radians(ang_deg)
         elbow = (start[0] + length * math.cos(ang),
                  start[1] + length * math.sin(ang))
         sgn = 1 if math.cos(ang) >= 0 else -1
         tip = (elbow[0] + sgn * shoulder, elbow[1])
         self.dims.append(
-            Edge.make_line(Vector(*start, 0), Vector(*elbow, 0))
-            + Edge.make_line(Vector(*elbow, 0), Vector(*tip, 0))
+            Arrow(
+                DRAFT.arrow_length,
+                Edge.make_line(Vector(*start, 0), Vector(*elbow, 0)),
+                DRAFT.line_width,
+                head_at_start=True,
+                mode=Mode.PRIVATE,
+            )
+        )
+        self.dims.append(
+            Edge.make_line(Vector(*elbow, 0), Vector(*tip, 0))
         )
         self.notes.append(
             _text(label, 10, (tip[0] + sgn * 0.5, elbow[1] + 0.75),
@@ -196,7 +208,7 @@ def side_drawing(p, d):
         sh.dim((0, 0), (depth, 0), (0, -30), _fmt(depth))
         sh.dim((0, 0), (0, height), (-28, 0), _fmt(height))
         sh.dim((0, 0), (0, d.cheek_1), (-52, 0), _fmt(d.cheek_1))
-        sh.dim((0, 0), (0, d.notch_stop), (-76, 0), _fmt(d.notch_stop))
+        sh.dim((0, 0), (0, d.rebate_bottom), (-76, 0), _fmt(d.rebate_bottom))
         sh.dim((depth, d.cheek_1 + d.slit_h / 2),
                (depth, d.cheek_1 + d.slit_h / 2 + d.pitch), (30, 0), _fmt(d.pitch))
         sh.dim((depth, d.cheek_1), (depth, d.cheek_1 + d.slit_h), (54, 0),
@@ -239,7 +251,7 @@ def side_rear_drawing(p, d):
         sh.dim((0, 0), (p.notch_depth, 0), (0, -54), _fmt(p.notch_depth))
         sh.dim((0, 0), (0, d.side_h), (-28, 0), _fmt(d.side_h))
         sh.dim((0, 0), (0, d.keyhole_z), (-52, 0), _fmt(d.keyhole_z))
-        sh.dim((0, 0), (0, d.notch_stop), (-76, 0), _fmt(d.notch_stop))
+        sh.dim((0, 0), (0, d.rebate_bottom), (-76, 0), _fmt(d.rebate_bottom))
         sh.dim((p.wood, psmid - dz), (p.wood, psmid + dz), (30, 0),
                _fmt(p.plate_screw_spacing))
         sh.dim((p.wood, d.plate_bottom), (p.wood, d.plate_bottom + p.plate_len),
