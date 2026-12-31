@@ -234,10 +234,18 @@ def keyhole_opening_2d(p: Params, d: Derived):
     slot_end = d.keyhole_z + d.keyhole_drop - p.keyhole_slot_w / 2
     return Pos(p.wood / 2, d.keyhole_z) * Circle(p.keyhole_d / 2) + Pos(
         p.wood / 2, d.keyhole_z + (slot_end - d.keyhole_z) / 2
-    ) * (
-        Rectangle(p.keyhole_slot_w, slot_end - d.keyhole_z)
-        + Pos(0, (slot_end - d.keyhole_z) / 2) * Circle(p.keyhole_slot_w / 2)
-        + Pos(0, -(slot_end - d.keyhole_z) / 2) * Circle(p.keyhole_slot_w / 2)
+    ) * _capsule_2d(p.keyhole_slot_w, slot_end - d.keyhole_z)
+
+
+def _capsule_2d(width: float, span: float):
+    """A capsule outline: a width-wide rectangle spanning span end to
+    end, capped by semicircles — the hull of two width-diameter circles
+    centered span apart."""
+    r = width / 2
+    return (
+        Rectangle(width, span)
+        + Pos(0, span / 2) * Circle(r)
+        + Pos(0, -span / 2) * Circle(r)
     )
 
 
@@ -247,10 +255,8 @@ def _stadium_2d(p: Params, d: Derived):
     r_cap = p.plate_w / 2
     cap_lo = d.plate_bottom + r_cap
     cap_hi = d.plate_bottom + p.plate_len - r_cap
-    return Pos(p.wood / 2, d.plate_bottom + p.plate_len / 2) * (
-        Rectangle(p.plate_w, cap_hi - cap_lo)
-        + Pos(0, (cap_hi - cap_lo) / 2) * Circle(r_cap)
-        + Pos(0, -(cap_hi - cap_lo) / 2) * Circle(r_cap)
+    return Pos(p.wood / 2, d.plate_bottom + p.plate_len / 2) * _capsule_2d(
+        p.plate_w, cap_hi - cap_lo
     )
 
 
@@ -259,10 +265,8 @@ def _channel_2d(p: Params, d: Derived):
     the entry's center, one at the slot-end circle's center — open at the
     full entry diameter all the way up to the slot-end center."""
     slot_end = d.keyhole_z + d.keyhole_drop - p.keyhole_slot_w / 2
-    return Pos(p.wood / 2, d.keyhole_z + (slot_end - d.keyhole_z) / 2) * (
-        Rectangle(p.keyhole_d, slot_end - d.keyhole_z)
-        + Pos(0, (slot_end - d.keyhole_z) / 2) * Circle(p.keyhole_d / 2)
-        + Pos(0, -(slot_end - d.keyhole_z) / 2) * Circle(p.keyhole_d / 2)
+    return Pos(p.wood / 2, d.keyhole_z + (slot_end - d.keyhole_z) / 2) * _capsule_2d(
+        p.keyhole_d, slot_end - d.keyhole_z
     )
 
 

@@ -77,6 +77,7 @@ def test_guards_pass_at_defaults():
 
 GUARD_FIRINGS = [
     # (name, overrides, message fragment matched in the AssertionError)
+    ("rows at least 1", {"rows": 0}, "must be at least 1"),
     ("inner_w between sections", {"base_side_clear": 10}, "must sit between the base width"),
     ("slit below pitch", {"slit_top_clear": 40}, "must be below the level pitch"),
     ("bearing strip", {"slit_depth": 8}, "the bearing strip under the"),

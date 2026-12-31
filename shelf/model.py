@@ -20,9 +20,8 @@ derived-value chain, the sanity guards, and the echo. shelf.scad in the
 repo root is the historic OpenSCAD implementation the model was ported
 from — kept as a reference, nothing runs it.
 
-The guards are plain ``assert`` statements raising AssertionError
-exactly like the .scad's ``assert()``; every one is firing-verified by
-the tests at an isolating override. Running with python -O would strip
+The guards are plain ``assert`` statements; every one is firing-verified
+by the tests at an isolating override. Running with python -O would strip
 them away, like any assert statement; the guards are part of the
 model's contract with its builder, so run the model without -O.
 """
@@ -39,7 +38,7 @@ class BoxDims(NamedTuple):
     z: float
 
 
-# --- parameter block (same names and meanings as shelf.scad) ---
+# --- parameter block ---
 
 
 @dataclass(frozen=True)
@@ -121,7 +120,7 @@ class Params:
     screw_yf: tuple = (0.15, 0.85)  # screw through-holes per corner zone
 
 
-# --- derived values (the same chain shelf.scad computes) ---
+# --- derived values ---
 
 
 @dataclass(frozen=True)
@@ -151,77 +150,41 @@ class Derived:
 
 
 def derive(p: Params) -> Derived:
+    """The derived-value chain, bottom up: every value recomputes from
+    the parameters through the named steps before it."""
+    lower_h = p.box.z - p.lid_h
+    slit_h = p.lid_h + p.slit_top_clear
+    pitch = p.box.z + p.vert_clear
+    keyhole_drop = p.keyhole_total - p.keyhole_d / 2
+    cheek_1 = p.wood + lower_h + p.vert_clear
+    # the plate straddles the top slit, centered on it
+    top_slit_center = cheek_1 + (p.rows - 1) * pitch + slit_h / 2
+    plate_bottom = top_slit_center - p.plate_len / 2
+    keyhole_z = plate_bottom + p.keyhole_off
+    side_h = cheek_1 + (p.rows - 1) * pitch + p.lid_h + p.vert_clear + p.wood
     return Derived(
         base_w=p.box.x - 2 * p.step,
-        lower_h=p.box.z - p.lid_h,
-        keyhole_drop=p.keyhole_total - p.keyhole_d / 2,
+        lower_h=lower_h,
+        keyhole_drop=keyhole_drop,
         inner_w=p.box.x - 2 * p.step + 2 * p.base_side_clear,
         lid_overlap=(p.box.x - (p.box.x - 2 * p.step + 2 * p.base_side_clear)) / 2,
-        slit_h=p.lid_h + p.slit_top_clear,
+        slit_h=slit_h,
         notch_width=p.pane_t + p.notch_width_clear,
-        pitch=p.box.z + p.vert_clear,
+        pitch=pitch,
         base_hang_clear=p.vert_clear,
-        cheek_1=p.wood + (p.box.z - p.lid_h) + p.vert_clear,
-        side_h=p.wood
-        + (p.wood + (p.box.z - p.lid_h) + p.vert_clear - p.wood)
-        + (p.rows - 1) * (p.box.z + p.vert_clear)
-        + (p.box.z - (p.box.z - p.lid_h))
-        + p.vert_clear
-        + p.wood,
+        cheek_1=cheek_1,
+        side_h=side_h,
         depth=p.pane_t + p.notch_width_clear + p.box.y + p.front_recess,
         plate_x=p.wood / 2,
-        plate_center=p.wood
-        + (p.box.z - p.lid_h)
-        + p.vert_clear
-        + (p.rows - 1) * (p.box.z + p.vert_clear)
-        + (p.lid_h + p.slit_top_clear) / 2,
-        plate_bottom=p.wood
-        + (p.box.z - p.lid_h)
-        + p.vert_clear
-        + (p.rows - 1) * (p.box.z + p.vert_clear)
-        + (p.lid_h + p.slit_top_clear) / 2
-        - p.plate_len / 2,
-        keyhole_z=p.wood
-        + (p.box.z - p.lid_h)
-        + p.vert_clear
-        + (p.rows - 1) * (p.box.z + p.vert_clear)
-        + (p.lid_h + p.slit_top_clear) / 2
-        - p.plate_len / 2
-        + p.keyhole_off,
-        pad_mid=p.wood
-        + (p.box.z - p.lid_h)
-        + p.vert_clear
-        + (p.rows - 1) * (p.box.z + p.vert_clear)
-        + (p.lid_h + p.slit_top_clear) / 2
-        - p.plate_len / 2
-        + p.keyhole_off
-        + (p.keyhole_total - p.keyhole_d / 2 - p.keyhole_d / 2) / 2,
+        plate_center=top_slit_center,
+        plate_bottom=plate_bottom,
+        keyhole_z=keyhole_z,
+        pad_mid=keyhole_z + (keyhole_drop - p.keyhole_d / 2) / 2,
         pad_half=(p.keyhole_total - 2) / 2 + 4,
-        rebate_bottom=p.wood
-        + (p.box.z - p.lid_h)
-        + p.vert_clear
-        + (p.rows - 1) * (p.box.z + p.vert_clear)
-        + (p.lid_h + p.slit_top_clear) / 2
-        - p.plate_len / 2
-        - p.rebate_clear,
+        rebate_bottom=plate_bottom - p.rebate_clear,
         pane_bottom=p.wood - p.notch_depth + 1,
-        pane_top=p.wood
-        + (p.box.z - p.lid_h)
-        + p.vert_clear
-        + (p.rows - 1) * (p.box.z + p.vert_clear)
-        + (p.box.z - (p.box.z - p.lid_h))
-        + p.vert_clear
-        + p.wood
-        - p.wood
-        + p.notch_depth
-        - 1.5,
-        pane_step=p.wood
-        + (p.box.z - p.lid_h)
-        + p.vert_clear
-        + (p.rows - 1) * (p.box.z + p.vert_clear)
-        + (p.lid_h + p.slit_top_clear) / 2
-        - p.plate_len / 2
-        - p.pane_plate_clear,
+        pane_top=side_h - p.wood + p.notch_depth - 1.5,
+        pane_step=plate_bottom - p.pane_plate_clear,
     )
 
 
@@ -230,16 +193,20 @@ def with_overrides(p: Params, **overrides) -> Params:
     return replace(p, **overrides)
 
 
-# --- sanity guards (the same block shelf.scad asserts, same order) ---
+# --- sanity guards ---
 
 
 def check(p: Params, d: Derived) -> None:
-    """Raise AssertionError on any violated guard, as the .scad model does.
+    """Raise AssertionError on any violated guard.
 
-    Running with python -O would strip these asserts away, like any assert
-    statement; the guards are part of the model's contract with its builder,
-    so run the model without -O.
+    Running with python -O would strip these asserts away, like any
+    assert statement; the guards are part of the model's contract with
+    its builder, so run the model without -O.
     """
+    assert p.rows >= 1, (
+        f"rows ({p.rows}) must be at least 1 — the tower holds one box"
+        " per level"
+    )
     assert d.base_w < d.inner_w < p.box.x, (
         f"inner_w ({d.inner_w}) must sit between the base width ({d.base_w})"
         " and the lid span"
@@ -422,13 +389,14 @@ def checked(p: Params) -> tuple[Params, Derived]:
 
 
 def _g(v) -> str:
-    """Shortest-form number, matching OpenSCAD's str()."""
+    """Shortest-form number."""
     return f"{v:.6g}"
 
 
 def echo(p: Params, d: Derived) -> list[str]:
-    """The cut list and wall-mount positions — the same lines every
-    OpenSCAD render echoes, minus the ECHO: prefix."""
+    """The cut list, routing pass table and wall-mount positions — the
+    numbers the model recomputes from its parameters; trust this, not
+    any written-out list."""
     return [
         f"carcass: {_g(d.inner_w + 2 * p.wood)} wide x {_g(d.depth)} deep x"
         f" {_g(d.side_h)} high ({p.rows} rows)",
@@ -478,7 +446,7 @@ def echo(p: Params, d: Derived) -> list[str]:
 
 
 def main() -> None:
-    """Print the echo, as every OpenSCAD render does."""
+    """Print the echo."""
     p, d = checked(Params())
     for line in echo(p, d):
         print(line)
