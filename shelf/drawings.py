@@ -1,26 +1,27 @@
 """True-scale SVG shop drawings of the boards, via build123d's drawing API.
 
-Four sheets mirroring the OpenSCAD shop-drawing set: the side board's
-inner (routed) and rear faces, the deck board, and the back pane. Each
-sheet is the projected line-work of the actual 3D part — the projection
-cannot disagree with the model — plus parametric dimension annotations
-(ExtensionLine with labels derived from the parameters, so a drawing
-cannot lie), hand-built leader callouts with native Arrow heads at the
-rim tips for the drilled features, and a conventions line stating the
-sheet's datum frame.
+Four sheets: the side board's inner (routed) and rear faces, the deck
+board, and the back pane. Each sheet is the projected line-work of the
+actual 3D part — the projection cannot disagree with the model — plus
+parametric dimension annotations (ExtensionLine with labels derived from
+the parameters, so a drawing cannot lie), hand-built leader callouts with
+native Arrow heads at the rim tips for the drilled features, and a
+conventions line stating the sheet's datum frame.
 
-The sheets are pageless true-scale outlines in millimetres (the same
-1:1-print form as the OpenSCAD SVGs, tileable across sheets), not
-TechnicalDrawing pages: a 1:1 half-metre-tall board fits no standard
-page. Export at 100% — never fit-to-page — and lay the routed board on
-the printout to verify feature positions.
+The sheets are pageless true-scale outlines in millimetres (tileable
+across sheets), not TechnicalDrawing pages: a 1:1 half-metre-tall board
+fits no standard page. Export at 100% — never fit-to-page — and lay the
+routed board on the printout to verify feature positions.
 
-The side board's inner face is drawn as a face map (back edge left,
-matching the OpenSCAD sheet): the viewer's projection of that face has
-the back edge right, so the sheet mirrors it. The rear, deck, and pane
-sheets match their viewer projections directly.
+The side board's inner face is drawn as a face map (back edge left):
+the viewer's projection of that face has the back edge right, so the
+sheet mirrors it. The rear, deck, and pane sheets match their viewer
+projections directly.
 
-Usage: python drawings.py  (writes renders/py-*-drawing.svg)
+The test suite pins the sheets against the committed files by element
+set (tests/test_drawings.py) — regenerating must reproduce them.
+
+Usage: python -m shelf.drawings  (writes drawings/*.svg at the repo root)
 """
 
 import math
@@ -44,11 +45,11 @@ from build123d import (
     Vector,
 )
 
-import model as m
-import model_steps as ms
+from shelf import model as m
+from shelf import steps as ms
 
 REPO = Path(__file__).resolve().parent.parent
-OUT = REPO / "renders"
+OUT = REPO / "drawings"
 
 # the resolved body font, pinned so the callout glyphs cannot silently
 # vary between machines (fontconfig substitutes "Arial" per host; the
@@ -346,7 +347,7 @@ def build_all():
 def main():
     OUT.mkdir(exist_ok=True)
     for name, sheet in build_all().items():
-        path = OUT / f"py-{name}-drawing.svg"
+        path = OUT / f"{name}.svg"
         sheet.write(path)
         print(f"wrote {path}")
 

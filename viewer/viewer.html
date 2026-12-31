@@ -471,14 +471,10 @@ class DrawingsPanel extends LitElement {
 // parts property; the canvas rebuilds synchronously from them, so no
 // in-flight build can be superseded.
 //
-// The page serves both pipelines: the construction server (make
-// py-serve — /api/version, /api/parts, per-part mesh and step URLs,
-// the type list pointing at a representative instance's mesh endpoint)
-// or the static exports (make py-view-export — version.json,
-// manifest.json, parts/*.stl, the type list pointing at each type's
-// own local-frame STL). The boot probe tells them apart; the step
-// browser appears only when the manifest carries step data, so the
-// static Part view shows each type's finished part.
+// The page boots against the construction server's API (make serve —
+// /api/version, /api/parts, per-part mesh and step URLs, the type list
+// pointing at a representative instance's mesh endpoint, so the step
+// browser scrubs every construction state).
 class ShelfViewer extends LitElement {
   static properties = {
     parts: { type: Array },
@@ -519,24 +515,8 @@ class ShelfViewer extends LitElement {
   }
 
   async firstUpdated() {
-    // Boot probe: version.json exists on both pipelines — the
-    // construction server's copy carries the api flag, the static
-    // export's doesn't. A refused connection means the server is still
-    // starting; retry briefly before deciding, so the probe never 404s
-    // (a failed fetch would log a console error on the other pipeline).
-    for (let i = 0; ; i++) {
-      try {
-        const r = await fetch('version.json', { cache: 'no-cache' });
-        if (r.ok) {
-          this.api = !!(await r.json()).api;
-          break;
-        }
-      } catch (e) { /* connection refused: server still starting */ }
-      if (i > 40) { this.api = false; break; } // ~10 s: let the poll show the error
-      await new Promise(res => setTimeout(res, 250));
-    }
-    this.versionUrl = this.api ? 'api/version' : 'version.json';
-    this.manifestUrl = this.api ? 'api/parts' : 'manifest.json';
+    this.versionUrl = 'api/version';
+    this.manifestUrl = 'api/parts';
     this.poll();
     this.timer = setInterval(() => this.poll(), 2000);
   }
@@ -649,10 +629,8 @@ class ShelfViewer extends LitElement {
     const entry = this.types.find(t => t.type === this.selectedType);
     if (!entry) { this.solo = null; return; }
     const rep = this.parts.find(p => p.type === this.selectedType);
-    const steps = rep?.steps;
     const req = ++this.soloRequest;
-    let url = `${entry.file}?v=${this.version}`;
-    if (steps) url += `&step=${this.stepIndex}`;
+    const url = `${entry.file}?v=${this.version}&step=${this.stepIndex}`;
     const r = await fetch(url);
     if (!r.ok) { this.status = `part mesh: HTTP ${r.status}`; return; }
     const stl = await r.arrayBuffer();

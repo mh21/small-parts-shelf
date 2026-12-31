@@ -1,39 +1,35 @@
-"""pytest port of every firing-verified assert in shelf.scad.
+"""pytest port of every firing-verified assert in the model's guard
+block, plus the B-Rep geometry checks.
 
-Two layers, mirroring the OpenSCAD verification culture:
+Two layers, mirroring the OpenSCAD verification culture the model was
+ported from:
 
-- The parameter guards: each of shelf.scad's assert() lines is a check()
-  call here, and every guard has a firing test at an isolating override —
-  a violating Params that passes the earlier guards, so the pytest proves
-  the right assert speaks. Two guards are subsumed by earlier ones in the
-  reachable parameter space (the crown-fits-plate and the top-slit-merge
+- The parameter guards: each of the guard block's assert() lines is a
+  check() call here, and every guard has a firing test at an isolating
+  override — a violating Params that passes the earlier guards, so the
+  pytest proves the right assert speaks. Two guards are subsumed by
+  earlier ones in the reachable parameter space (the crown-fits-plate
+  and the top-slit-merge
   bounds): their overrides trip an earlier guard, so their firing tests
   additionally check the guard's own predicate directly.
 
 - The B-Rep geometry checks: the engagement, straddle, pane and depth
-  properties the OpenSCAD suite verified by parsing exported STL vertices,
-  queried here in-process on the exact kernel geometry (faces(), volume,
-  bounding boxes, boolean intersections). Each check also has a firing
-  test at a perturbed geometry, proving the check can fail.
+  properties, queried in-process on the exact kernel geometry (faces(),
+  volume, bounding boxes, boolean intersections). Each check also has a
+  firing test at a perturbed geometry, proving the check can fail.
 
-The echo parity test runs the OpenSCAD original and compares its echo
-against this model's — with one construction left, it and the
-drawing-label parity are THE anchors keeping the Python model and
-shelf.scad in lockstep. Both are skipped when openscad is not on PATH.
+The suite is self-contained: it needs nothing beyond the pinned
+dependencies (no OpenSCAD, no headless browser).
 """
 
 import math
-import shutil
-import subprocess
-from pathlib import Path
 
 import pytest
 from build123d import Align, Box, Compound, Cylinder, GeomType, Pos, Rot, Vector
 
-import model as m
-import model_steps as ms
+from shelf import model as m
+from shelf import steps as ms
 
-REPO = Path(__file__).resolve().parents[2]  # python/tests/ -> repo root
 TOL = 1e-6  # kernel fuzz: rotations leave ~1e-13 deltas; 1e-6 is generous
 
 
@@ -668,93 +664,3 @@ def test_exploded_displacements():
     assert solid(parts["pane"]).bounding_box().max.Y == pytest.approx(
         d.notch_width - 150, abs=1e-4
     )
-
-
-def test_net_ring_order_and_gaps():
-    """The net lays the boards out in ring order — side, bottom, side,
-    top — with net_gap between neighbors, every routed face up, the pane
-    behind the bottom board, and the top board inner-face-up."""
-    p, d = m.checked(m.Params())
-    parts = dict(ms.net_parts(p, d))
-    left = solid(parts["side-left"]).bounding_box()
-    bottom = solid(parts["bottom"]).bounding_box()
-    right = solid(parts["side-right"]).bounding_box()
-    top = solid(parts["top"]).bounding_box()
-    pane = solid(parts["pane"]).bounding_box()
-    # ring order with the presentation gap
-    assert bottom.min.X == pytest.approx(0, abs=1e-4)
-    assert bottom.max.X == pytest.approx(d.inner_w, abs=1e-4)
-    assert left.max.X == pytest.approx(-p.net_gap, abs=1e-4)
-    assert left.min.X == pytest.approx(-p.net_gap - d.side_h, abs=1e-4)
-    assert right.min.X == pytest.approx(d.inner_w + p.net_gap, abs=1e-4)
-    assert right.max.X == pytest.approx(d.inner_w + p.net_gap + d.side_h, abs=1e-4)
-    assert top.min.X == pytest.approx(
-        d.inner_w + d.side_h + 2 * p.net_gap, abs=1e-4
-    )
-    # every board lies flat in one stock thickness, routed face up:
-    # the inner face is the top plane of each panel
-    for bb in (left, right):
-        assert bb.min.Z == pytest.approx(0, abs=1e-4)
-        assert bb.max.Z == pytest.approx(p.wood, abs=1e-4)
-    # the pane sits behind the bottom board, lifted 1 mm, front face up
-    assert pane.max.Y == pytest.approx(-p.net_gap, abs=1e-4)
-    assert pane.min.Z == pytest.approx(1, abs=1e-4)
-    assert pane.max.Z == pytest.approx(1 + p.pane_t, abs=1e-4)
-
-
-# --- echo parity with the OpenSCAD original ---
-
-
-def _openscad_echo(tmp_path, args=()):
-    exe = shutil.which("openscad")
-    if exe is None:
-        return None
-    out = subprocess.run(
-        [exe, "-o", str(tmp_path / "parity.png"), *args, str(REPO / "shelf.scad")],
-        capture_output=True,
-        text=True,
-        timeout=300,
-    )
-    lines = []
-    for line in (out.stdout + out.stderr).splitlines():
-        if line.startswith("ECHO: "):
-            lines.append(line[len("ECHO: "):].strip('"'))
-    return lines
-
-
-@pytest.mark.skipif(shutil.which("openscad") is None, reason="openscad not on PATH")
-def test_echo_parity_with_openscad(tmp_path):
-    """The Python model's echo matches the OpenSCAD render echo line for
-    line — the cut list, the routing table, and the wall-screw positions
-    all agree between the two implementations."""
-    p, d = m.checked(m.Params())
-    py_lines = m.echo(p, d)
-    scad_lines = _openscad_echo(tmp_path)
-    assert scad_lines, "openscad produced no echo"
-    assert py_lines == scad_lines
-
-
-DRAWING_SHEETS = [
-    ("side", "side-drawing"),
-    ("side-rear", "side-rear-drawing"),
-    ("deck", "deck-drawing"),
-    ("pane", "pane-drawing"),
-]
-
-
-@pytest.mark.skipif(shutil.which("openscad") is None, reason="openscad not on PATH")
-@pytest.mark.parametrize("sheet,part", DRAWING_SHEETS, ids=[s for s, _ in DRAWING_SHEETS])
-def test_drawing_label_parity_with_openscad(sheet, part, tmp_path):
-    """Every dimension label on the Python sheet matches the OpenSCAD
-    drawing's dim set — both sheets annotate the same model with the
-    same param-derived values."""
-    import drawings
-
-    p, d = m.checked(m.Params())
-    py_labels = drawings.SHEETS[sheet](p, d).labels
-    scad_lines = _openscad_echo(tmp_path, [f"-D", f'part="{part}"'])
-    scad_labels = [
-        line[len("dim: ") :] for line in scad_lines if line.startswith("dim: ")
-    ]
-    assert scad_labels, f"openscad produced no dim echo for {part}"
-    assert sorted(py_labels) == sorted(scad_labels)

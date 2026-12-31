@@ -14,13 +14,11 @@ edge, deepened to the full stock width by the rebate above its start
 line — stepping narrow just below the plates, and enters from behind
 through the groove mouths.
 
-One construction exists — model_steps.py's step generators — so this
-module holds only the numbers it consumes: the parameter
-block mirroring shelf.scad's (same names, same caliper-instruction
-comments), the derived-value chain, the sanity guards, and the echo.
-The OpenSCAD original (shelf.scad in the repo root) stays the reference
-implementation; the echo-parity and drawing-label parity tests keep the
-two in lockstep.
+One construction exists — shelf.steps's step generators — so this
+module holds only the numbers it consumes: the parameter block, the
+derived-value chain, the sanity guards, and the echo. shelf.scad in the
+repo root is the historic OpenSCAD implementation the model was ported
+from — kept as a reference, nothing runs it.
 
 The guards are plain ``assert`` statements raising AssertionError
 exactly like the .scad's ``assert()``; every one is firing-verified by
@@ -78,7 +76,6 @@ class Params:
     wall_mount: bool = True  # keyhole-plate wall-mount documentation
     show_dowels: bool = True  # dowel-hole documentation
     show_screws: bool = True  # screw through-hole documentation
-    show_labels: bool = True  # panel labels in the "all" net view
     exploded: bool = False  # "assembly" view: spread the parts along their assembly paths
     show_pane: bool = True  # "assembly" view: hide the pane to see the boxes through the carcass
     show_dims: bool = True  # shop-drawing views: dimension annotations
@@ -109,9 +106,6 @@ class Params:
     plate_pilot_depth: float = 12  # the pilot's depth into the band, measured from the rebate floor where the plate's base seats
     screw_web_margin: float = 2  # the plate screws' rims clear the top slit's cheek and ceiling by this
     plate_screw_spacing: float = 34  # caliper: the screw pair's spacing — ø3.8 holes symmetric about the plate's midpoint (confirmed), at 5.5 and 39.5 mm from the lower end; the keyhole center sits 3.5 mm below the pair's midpoint
-
-    # Presentation
-    net_gap: float = 25  # "all" net view: presentation gap between adjacent boards
 
     # Joinery hardware (documented hole sizes)
     dowel_d: float = 8  # fluted beech dowels 8 x 40

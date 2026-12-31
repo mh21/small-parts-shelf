@@ -1,0 +1,30 @@
+[project]
+name = "small-parts-shelf"
+version = "2.0.0"
+description = "Parametric wooden shelf for small-parts organizer boxes, modeled in Python + build123d"
+requires-python = ">=3.12"
+dependencies = [
+    # pinned per the CAD-toolkit comparison: the kernel binding churns
+    # (OCP major bumps break builds), so the model pins exact versions.
+    # tcv-screenshots serves make render only (headless chromium); the
+    # test suite imports nothing beyond build123d.
+    "build123d==0.15.0",
+    "tcv-screenshots==1.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    # the construction server (make serve): the API stack is dev-only
+    # tooling, like pytest — the model itself needs nothing beyond the
+    # pinned dependencies above
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "pydantic>=2.10",
+]
+
+# The repo is the project: shelf/ and viewer/ are packages at the root,
+# tests/ sits beside them, and the suite imports them through pythonpath.
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

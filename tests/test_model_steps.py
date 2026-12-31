@@ -2,10 +2,9 @@
 part's step labels, the monotone construction, and the meta-test that
 keeps every part constructor behind the gateway.
 
-One construction exists (model_steps.py behind @part_steps), so the old
+One construction exists (shelf/steps.py behind @part_steps), so the old
 final-vs-algebraic identity tests are gone: test_model.py's volume-exact
-checks pin the finals against closed-form analytic values, and the echo
-and drawing-label parity tests anchor the model against shelf.scad.
+checks pin the finals against closed-form analytic values.
 """
 
 import types
@@ -13,8 +12,8 @@ import types
 import pytest
 from build123d import Box
 
-import model as m
-import model_steps as ms
+from shelf import model as m
+from shelf import steps as ms
 
 
 def steps_of(part_name, **overrides):

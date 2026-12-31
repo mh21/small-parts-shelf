@@ -1,5 +1,10 @@
 // small-parts-shelf — a parametric rack for small-parts organizer boxes
 //
+// HISTORIC REFERENCE: this OpenSCAD file is the model's first
+// implementation. The project now lives in the Python + build123d
+// model (shelf/); this file is kept as the port's reference and is
+// not part of any build or test — nothing runs it.
+//
 // The boxes (Sortimentskasten style, ca. 399 x 303 x 50 mm) have a stepped
 // cross-section: the lower section (height `lower_h`) is narrower than the
 // lid section by `step` per side. They lie flat, lid up, and hang in slits

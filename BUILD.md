@@ -1,9 +1,9 @@
 # Building the shelf
 
 The model is the single source of numbers. Every measurement in this
-guide lives in two places: the cut list any render echoes to the console,
-and the shop drawings under `renders/` (regenerate both with
-`make renders svg`). This guide gives the order and the method.
+guide lives in two places: the cut list `make echo` prints, and the
+shop drawings under `drawings/` (regenerate with `make echo` and
+`make drawings`). This guide gives the order and the method.
 
 Print each drawing at 100% scale — never fit-to-page; tile the tall
 sheets and tape them — and lay the board on the printout to verify
@@ -54,8 +54,8 @@ short pieces are committed.
 ## Side board — make two from one plank
 
 Both side boards are identical: routed on the inner face, flipped in
-use. Work from `side-drawing.svg` (the routed inner face) and
-`side-rear-drawing.svg` (the rear band).
+use. Work from `side.svg` (the routed inner face) and
+`side-rear.svg` (the rear band).
 
 1. **Rip and crosscut** to the echoed depth and height.
 2. **Back notch** — one rail-offset pass along the back edge of the
@@ -92,7 +92,7 @@ use. Work from `side-drawing.svg` (the routed inner face) and
 
 Both deck boards carry the same cuts; the pieces flip in use, so the
 notch lands on the bottom board's top face and the top board's bottom
-face from one setup. Work from `deck-drawing.svg`.
+face from one setup. Work from `deck.svg`.
 
 1. **Rip and crosscut** to the echoed depth and length.
 2. **Back notch** — one rail-offset pass, edge to edge, on the inner
@@ -124,7 +124,7 @@ face from one setup. Work from `deck-drawing.svg`.
    aimed there passes through into the interior; the drawing's dashed
    bands mark the voids. The top and bottom edges nail into the deck
    boards' lands, which run uninterrupted.
-5. **1:1 check** against `pane-drawing.svg`.
+5. **1:1 check** against `pane.svg`.
 
 ## Hanging the plates
 

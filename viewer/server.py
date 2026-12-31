@@ -1,10 +1,8 @@
 """FastAPI construction server — serves the model on demand.
 
-Replaces the static STL-export pipeline for live viewing: no files are
-written; the server builds the model in-process and streams the
-tessellations. The viewer page (shelf_viewer/viewer.html, served at /)
-picks its data source at boot: /api/version here, or version.json on a
-static file server — the same page serves both pipelines.
+No files are written: the server builds the model in-process and streams
+the tessellations; the viewer page (viewer/viewer.html, served at /) is
+its only front end and boots straight against the API.
 
 API surface:
 
@@ -38,20 +36,18 @@ The step states are built eagerly per (re)load — the gateway
 materializes every sequence in one drive — and each part's finished
 solid is that sequence's final, shared with the assembly placements, so
 a rebuild drives every part exactly once. The STL tessellations happen
-lazily per request and cache in memory. The assembly's final meshes
-come from export_viewer.viewer_parts, so the API and the static
-pipeline serve identical geometry.
+lazily per request and cache in memory.
 
 The version poll is the file watcher: /api/version stamps the imported
-model sources (model.py, model_steps.py) with a content hash and, when
-it changes, runs the reload path synchronously inside the poll —
+model sources (shelf/model.py, shelf/steps.py) with a content hash and,
+when it changes, runs the reload path synchronously inside the poll —
 re-import, rebuild, bump — so saving a model edit updates the open tab
 within one poll cycle. A failed reload (a violated guard, a syntax error
 mid-edit) keeps the previous build serving; the version stays untouched
 and the next poll retries. POST /api/reload is the same rebuild without
 the stamp gate — the manual force-rebuild, failing loudly.
 
-Usage (make py-serve): uvicorn shelf_viewer.server:app --host 127.0.0.1 --port 8642
+Usage (make serve): uvicorn viewer.server:app --host 127.0.0.1 --port 8642
 """
 
 import hashlib
@@ -62,26 +58,121 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
-from build123d import export_stl
+from build123d import Color, export_stl
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-import model as m
-import model_steps as ms
-from shelf_viewer import export_viewer as ev
+from shelf import model as m
+from shelf import steps as ms
+
+REPO = Path(__file__).resolve().parents[1]  # viewer/ -> repo root
+HTML = Path(__file__).resolve().parent / "viewer.html"  # the page ships in the package
+
+
+# --- the named assembly bodies and the sidebar's reading order ---
+
+
+# The sidebar's reading order: carcass boards (the two sides, the
+# structural decks, the pane), then the hanger hardware, then the boxes
+# by level. The manifest carries group + order per part; the viewer
+# renders the groups as headers.
+_GROUPS = ("Carcass", "Hardware", "Boxes")
+_CARCASS_RANK = {"side-left": 0, "side-right": 1, "bottom": 2, "top": 3, "pane": 4}
+
+# The Part view's display names, keyed by the step-model name each
+# instance's type field carries. A type the map doesn't know falls back
+# to its key, so a new step model still lists instead of failing.
+_TYPE_LABELS = {
+    "side": "Side board",
+    "deck": "Deck board",
+    "pane": "Back pane",
+    "plate": "Hanger plate",
+    "box": "Box",
+}
+
+
+def type_entries(parts: list[dict], file_for) -> list[dict]:
+    """The Part view's type list from the manifest's parts: one entry
+    per distinct part type in the parts' order, the first instance of
+    each type as its representative. file_for(type, rep) builds the
+    entry's mesh URL — the representative's mesh endpoint, so the
+    viewer's ?step=N fetches serve every construction state in the
+    part's own frame."""
+    reps: dict[str, dict] = {}
+    for part in parts:
+        reps.setdefault(part["type"], part)
+    return [
+        {
+            "type": type_key,
+            "label": _TYPE_LABELS.get(type_key, type_key),
+            "file": file_for(type_key, rep),
+        }
+        for type_key, rep in reps.items()
+    ]
+
+
+# The shop-drawing sheets (make drawings writes drawings/*.svg), keyed by
+# the name the viewer's Drawings view lists. Only sheets whose file
+# exists are served — run make drawings to (re)generate them.
+DRAWINGS = {
+    "side": "side.svg",
+    "side-rear": "side-rear.svg",
+    "deck": "deck.svg",
+    "pane": "pane.svg",
+}
+
+
+def _sidebar_key(name: str) -> tuple[int, list]:
+    """(group rank, sort key) placing each part in its sidebar group in
+    a stable, natural order — box-10 sorts after box-2."""
+    if name in _CARCASS_RANK:
+        return 0, [_CARCASS_RANK[name]]
+    if name.startswith("plate-"):
+        return 1, [name]
+    if name.startswith("box-"):
+        return 2, [int(name.removeprefix("box-"))]
+    raise ValueError(f"no sidebar group for part {name!r} — extend _sidebar_key")
+
+
+def viewer_parts(p, d, finals=None) -> list[tuple[str, object, object]]:
+    """The assembly's named bodies as (name, assembled leaf, exploded
+    leaf) triples — the hanger plates split out of the side boards under
+    their own names, each leaf paired with its exploded twin so the
+    viewer can derive its explode offset from the model's own two
+    placements. finals (keyed by step-model name) overrides the part
+    solids — the store passes its already-driven sequences' finals so a
+    rebuild builds every part exactly once."""
+    exploded = ms.assembly_parts(
+        m.with_overrides(p, exploded=True), d, finals
+    )
+    parts = []
+    for (name, asm), (_, exp) in zip(ms.assembly_parts(p, d, finals), exploded):
+        for a, e in zip(asm.children, exp.children):
+            if a.color == Color("Silver"):
+                parts.append((f"plate-{name.removeprefix('side-')}", a, e))
+            else:
+                parts.append((name, a, e))
+    return parts
+
+
+def _offset(asm, exp) -> list[float]:
+    """The explode vector: the bbox-center shift from the assembled to
+    the exploded position."""
+    a, e = asm.bounding_box().center(), exp.bounding_box().center()
+    return [e.X - a.X, e.Y - a.Y, e.Z - a.Z]
+
+
+def _hex(color) -> str:
+    """The leaf's material as a CSS hex color — the model's palette."""
+    if color is None:
+        return "#808080"
+    r, g, b = tuple(color)[:3]
+    return f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}"
 
 
 class Version(BaseModel):
     version: int
-
-
-class VersionFile(BaseModel):
-    """The boot-probe shape: version.json exists on both pipelines; the
-    construction server's copy carries the api flag."""
-
-    version: int
-    api: bool = False
 
 
 class Step(BaseModel):
@@ -157,7 +248,7 @@ class Store:
             for key in sorted(ms.STEP_MODELS)
         }
         finals = {key: seq.final for key, seq in self.sequences.items()}
-        self.parts = ev.viewer_parts(self.p, self.d, finals)  # (name, assembled, exploded)
+        self.parts = viewer_parts(self.p, self.d, finals)  # (name, assembled, exploded)
         self._by_name = {name: (asm, exp) for name, asm, exp in self.parts}
         self._meshes: dict[tuple[str, int | None], bytes] = {}
         self._mesh_lock = threading.Lock()
@@ -168,7 +259,7 @@ class Store:
 
     def explode_offset(self, name: str) -> list[float]:
         asm, exp = self._by_name[name]
-        return ev._offset(asm, exp)
+        return _offset(asm, exp)
 
     def mesh(self, name: str, step: int | None = None) -> bytes:
         """The part's STL: its assembled position (step None) or its
@@ -190,15 +281,15 @@ class Store:
             return self._meshes.setdefault(key, data)
 
     def manifest(self) -> dict:
-        parts = sorted(self.parts, key=lambda t: ev._sidebar_key(t[0]))
+        parts = sorted(self.parts, key=lambda t: _sidebar_key(t[0]))
         out = []
         for order, (name, asm, _) in enumerate(parts):
             out.append(
                 {
                     "name": name,
-                    "group": ev._GROUPS[ev._sidebar_key(name)[0]],
+                    "group": _GROUPS[_sidebar_key(name)[0]],
                     "order": order,
-                    "color": ev._hex(asm.color),
+                    "color": _hex(asm.color),
                     "visible": True,
                     "explode_offset": self.explode_offset(name),
                     "file": f"/api/parts/{name}/mesh",
@@ -210,7 +301,7 @@ class Store:
         # The Part view's type list: the representative instance's mesh
         # endpoint per type, so the viewer's ?step=N fetches serve every
         # construction state of the part in its own frame.
-        types = ev.type_entries(out, lambda type_key, rep: rep["file"])
+        types = type_entries(out, lambda type_key, rep: rep["file"])
         return {
             "version": self.version,
             "parts": out,
@@ -220,8 +311,8 @@ class Store:
 
     def _drawings(self) -> list[dict]:
         out = []
-        for name, filename in ev.DRAWINGS.items():
-            if (ev.REPO / "renders" / filename).exists():
+        for name, filename in DRAWINGS.items():
+            if (REPO / "drawings" / filename).exists():
                 out.append({"name": name, "file": f"/api/drawings/{name}"})
         return out
 
@@ -285,7 +376,6 @@ def _reload_modules() -> None:
     first (the others import it), then its dependents."""
     importlib.reload(m)
     importlib.reload(ms)
-    importlib.reload(ev)
 
 
 @asynccontextmanager
@@ -305,13 +395,6 @@ def _require_part(store: Store, name: str) -> None:
 @app.get("/api/version", response_model=Version)
 def get_version() -> Version:
     return Version(version=ensure_current().version)
-
-
-@app.get("/version.json", response_model=VersionFile, include_in_schema=False)
-def version_file() -> VersionFile:
-    """The boot probe: the viewer fetches version.json on either
-    pipeline; this copy marks itself as the construction server's."""
-    return VersionFile(version=get_store().version, api=True)
 
 
 @app.get("/api/parts", response_model=Manifest)
@@ -350,14 +433,14 @@ def get_explode_offset(name: str) -> ExplodeOffset:
 
 @app.get("/api/drawings/{sheet}")
 def get_drawing(sheet: str) -> FileResponse:
-    filename = ev.DRAWINGS.get(sheet)
+    filename = DRAWINGS.get(sheet)
     if filename is None:
         raise HTTPException(status_code=404, detail=f"no drawing sheet {sheet!r}")
-    path = ev.REPO / "renders" / filename
+    path = REPO / "drawings" / filename
     if not path.exists():
         raise HTTPException(
             status_code=404,
-            detail=f"sheet {sheet!r} not generated yet — run make py-drawings",
+            detail=f"sheet {sheet!r} not generated yet — run make drawings",
         )
     return FileResponse(path, media_type="image/svg+xml")
 
@@ -385,7 +468,7 @@ def reload_model() -> Version:
 @app.get("/", include_in_schema=False)
 @app.get("/viewer.html", include_in_schema=False)
 def viewer_html() -> FileResponse:
-    return FileResponse(ev.HTML)
+    return FileResponse(HTML)
 
 
 if __name__ == "__main__":

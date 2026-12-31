@@ -16,7 +16,7 @@ and iteration over (label, shape), with the part's material color on
 the final shape. Eager materialization and immutability are API
 choices, not safety requirements: every part constructor returns a
 plain value, never a generator, so consumers store and share finished
-states directly. The meta-test in test_model_steps.py holds every
+states directly. The meta-test in tests/test_model_steps.py holds every
 constructor to that API.
 
 Authoring rule — rebind, never -=. Each yield snapshots the local
@@ -85,7 +85,7 @@ from build123d import (
     offset,
 )
 
-from model import Derived, Params
+from shelf.model import Derived, Params
 
 MM = Align.MIN  # corner anchoring, matching OpenSCAD's cube()
 CCM = (Align.CENTER, Align.CENTER, Align.MIN)  # axis cylinders: base on the plane, axis on the point
@@ -555,100 +555,6 @@ def deck_board(p: Params, d: Derived, is_top: bool = False) -> Shape:
     flipped = final.located(_deck_flip(p, d))
     flipped.color = final.color  # located copies drop the attribute
     return flipped
-
-
-def net_parts(p: Params, d: Derived) -> list[tuple[str, Shape]]:
-    """The carcass unfolded paper-box-style into one flat layout — side,
-    bottom, side, top in ring order plus the pane behind the bottom board,
-    every routed face up. Returns the named, placed parts.
-
-    The left side panel is the mirrored side board — the correct unfold of
-    the left physical board. The .scad spells its placement as
-    translate ∘ mirror ∘ rotate; mirror-then-rotate(-90 about Y) is the
-    same map, and keeping the mirror a geometry op on the un-rotated
-    board means the rotation can stay a plain Location.
-    """
-    f = _finals(p, d)
-    side = _side_compound(p, f)
-    parts = []
-
-    # left side panel: hinged at the bottom board's left end, fallen
-    # outward past the gap, inner face up
-    parts.append(
-        (
-            "side-left",
-            _placed(
-                Pos(-p.net_gap, 0, p.wood) * Rot(0, -90, 0),
-                side.mirror(Plane.YZ),
-            ),
-        )
-    )
-
-    # bottom board
-    parts.append(("bottom", _placed(Location(), f["deck"])))
-
-    # right side panel: hinged at the bottom board's right end
-    right_x = d.inner_w + p.net_gap
-    parts.append(
-        ("side-right", _placed(Pos(right_x, 0, p.wood) * Rot(0, 90, 0), side))
-    )
-
-    # top board: unfolded from the right side board's far edge, flipped
-    # inner-face-up (the two deck pieces are identical)
-    top_x = d.inner_w + d.side_h + 2 * p.net_gap
-    parts.append(
-        (
-            "top",
-            _placed(
-                Pos(top_x + d.inner_w, 0, p.wood) * Rot(0, 180, 0) * _deck_flip(p, d),
-                f["deck"],
-            ),
-        )
-    )
-
-    # pane: hinged at its back edge across the gap, front face up, lifted
-    # 1 mm off the plane
-    pane_h = d.pane_top - d.pane_bottom
-    parts.append(
-        (
-            "pane",
-            _placed(
-                Pos(p.pane_side_clear - p.notch_depth, -p.net_gap, 1),
-                f["pane"].mirror(Plane.XZ),
-            ),
-        )
-    )
-
-    if p.show_labels:
-        from build123d import Text, TextAlign
-
-        def label(txt, x, y):
-            t = extrude(
-                Text(txt, 48, text_align=(TextAlign.CENTER, TextAlign.BOTTOM)),
-                2,
-            )
-            t.color = Color("DimGray")
-            return Pos(x, y, 0) * t
-
-        parts.append(
-            ("label", label("side", -p.net_gap - d.side_h / 2, d.depth + 15))
-        )
-        parts.append(("label", label("bottom", d.inner_w / 2, d.depth + 15)))
-        parts.append(("label", label("side", right_x + d.side_h / 2, d.depth + 15)))
-        parts.append(("label", label("top", top_x + d.inner_w / 2, d.depth + 15)))
-        # the pane label sits south of the far edge
-        parts.append(
-            (
-                "label",
-                label("pane", d.inner_w / 2, -(p.net_gap + pane_h) - 10 - 48),
-            )
-        )
-    return parts
-
-
-def net_view(p: Params, d: Derived) -> Compound:
-    """The "all" net view as one renderable compound."""
-    return Compound(children=[s for _, s in net_parts(p, d) for s in _leaves(s)])
 
 
 def assembly_parts(p: Params, d: Derived, finals: dict | None = None) -> list[tuple[str, Shape]]:

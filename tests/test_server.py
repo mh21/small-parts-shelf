@@ -2,7 +2,7 @@
 mesh chain, the reload semantics.
 
 The tests run the real uvicorn server in-process (a thread, port 0) and
-speak plain HTTP — the same wiring make py-serve runs, not a test
+speak plain HTTP — the same wiring make serve runs, not a test
 client shim. The store builds once per module (the lifespan build), so
 the suite pays one model build plus the tessellations it requests.
 """
@@ -18,10 +18,9 @@ from pathlib import Path
 import pytest
 import uvicorn
 
-import model as m
-import model_steps as ms
-from shelf_viewer import export_viewer as ev
-from shelf_viewer import server
+from shelf import model as m
+from shelf import steps as ms
+from viewer import server
 
 
 @pytest.fixture(scope="module")
@@ -96,13 +95,6 @@ def test_version_starts_at_one(base_url):
     assert _get_json(base_url, "/api/version") == {"version": 1}
 
 
-def test_version_json_is_the_marked_boot_probe(base_url):
-    """The boot probe fetches version.json on either pipeline; the
-    construction server's copy marks itself so the viewer never probes
-    a URL that 404s."""
-    assert _get_json(base_url, "/version.json") == {"version": 1, "api": True}
-
-
 def test_manifest_lists_the_assembly(base_url):
     p, d = m.checked(m.Params())
     manifest = _get_json(base_url, "/api/parts")
@@ -162,10 +154,10 @@ def test_manifest_step_counts_match_the_build_guides(base_url):
 
 def test_manifest_offsets_are_the_assembly_paths(base_url):
     p, d = m.checked(m.Params())
-    by_name = {name: (asm, exp) for name, asm, exp in ev.viewer_parts(p, d)}
+    by_name = {name: (asm, exp) for name, asm, exp in server.viewer_parts(p, d)}
     for part in _get_json(base_url, "/api/parts")["parts"]:
         asm, exp = by_name[part["name"]]
-        assert part["explode_offset"] == pytest.approx(ev._offset(asm, exp))
+        assert part["explode_offset"] == pytest.approx(server._offset(asm, exp))
 
 
 def test_steps_endpoint_matches_the_manifest(base_url):
@@ -186,7 +178,7 @@ def test_final_mesh_is_the_assembled_position(base_url):
     """No step parameter: the part's final state in its assembled
     position — the same geometry the static pipeline exports."""
     p, d = m.checked(m.Params())
-    by_name = {name: asm for name, asm, _ in ev.viewer_parts(p, d)}
+    by_name = {name: asm for name, asm, _ in server.viewer_parts(p, d)}
     status, data, headers = _get(base_url, "/api/parts/bottom/mesh")
     assert status == 200
     assert headers["content-type"] == "model/stl"
@@ -225,19 +217,23 @@ def test_every_part_serves_final_and_every_step(base_url):
 
 def test_explode_offset_endpoint(base_url):
     p, d = m.checked(m.Params())
-    by_name = {name: (asm, exp) for name, asm, exp in ev.viewer_parts(p, d)}
+    by_name = {name: (asm, exp) for name, asm, exp in server.viewer_parts(p, d)}
     r = _get_json(base_url, "/api/parts/top/explode-offset")
     asm, exp = by_name["top"]
-    assert r == {"name": "top", "explode_offset": ev._offset(asm, exp)}
+    assert r == {"name": "top", "explode_offset": server._offset(asm, exp)}
 
 
 # --- drawings, the page, errors ---
 
 
 def test_drawings_serve_the_svg_sheets(base_url):
+    """The four committed sheets are listed and served — the drawings
+    are repo artifacts (make drawings regenerates them), so the
+    manifest always carries them."""
     manifest = _get_json(base_url, "/api/parts")
-    if not manifest["drawings"]:
-        pytest.skip("shop drawings not generated (run make py-drawings)")
+    assert [d["name"] for d in manifest["drawings"]] == [
+        "side", "side-rear", "deck", "pane",
+    ]
     for drawing in manifest["drawings"]:
         status, body, headers = _get(base_url, drawing["file"])
         assert status == 200
