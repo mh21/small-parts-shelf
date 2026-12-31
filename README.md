@@ -220,8 +220,9 @@ view transition), **Part** — one entry per part type (side board, deck board, 
 pane, hanger plate, box), shown alone at the origin in its local frame with a step
 browser: scrub the construction with the slider or the prev/next buttons, every routing
 and drilling pass changing the model in place, with the step's label as the readout —
-and **Drawings** (the SVG shop sheets fill the main panel; the sidebar carries the
-selector and the status line alone). The page polls
+and **Drawings** (the sheet list in the sidebar picks the shop drawing;
+the main panel shows the bare true-scale SVG, which carries its own
+dimensions and callouts). The page polls
 the server's version endpoint every two seconds, and that poll is the file watcher:
 the endpoint stamps the imported model sources (`model.py`, `model_steps.py`) with a
 content hash, and a save that changes them rebuilds the model inside the poll — the

@@ -47,10 +47,10 @@ async function fetchJson(file) {
 // The sidebar: a controlled component rendering the one navigation
 // control — the view selector Assembly | Exploded | Part | Drawings as
 // a 2×2 button grid — plus the section the selected view owns below
-// it: the grouped instance checkboxes (Assembly, Exploded) or the
-// part-type list with the step browser (Part); the Drawings view
-// carries no 3D controls, its sheet tabs live in the main panel. All
-// state lives in <shelf-viewer>, changes travel up as events.
+// it: the grouped instance checkboxes (Assembly, Exploded), the
+// part-type list with the step browser (Part), or the sheet radio list
+// (Drawings). All state lives in <shelf-viewer>, changes travel up as
+// events.
 class PartSidebar extends LitElement {
   static properties = {
     parts: { type: Array },
@@ -61,6 +61,8 @@ class PartSidebar extends LitElement {
     selectedType: { type: String },
     steps: { type: Array },
     stepIndex: { type: Number },
+    drawings: { type: Array },
+    selectedDrawing: { type: String },
     status: { type: String },
   };
 
@@ -80,12 +82,12 @@ class PartSidebar extends LitElement {
                border-bottom: 1px solid #ddd; }
     #viewsel button { margin-bottom: 0; font: inherit; font-size: 12px;
                       padding: 3px 0; box-sizing: border-box; }
-    #types, #parts, #stepper { margin-bottom: 10px; }
+    #types, #parts, #stepper, #sheets { margin-bottom: 10px; }
     .group { margin-top: 8px; font-weight: 600; font-size: 11px;
              text-transform: uppercase; letter-spacing: 0.05em; color: #999; }
     .group:first-child { margin-top: 0; }
     label { display: block; padding: 1px 0; cursor: pointer; user-select: none; }
-    #types label.selected { background: #fff; font-weight: 600; }
+    #types label.selected, #sheets label.selected { background: #fff; font-weight: 600; }
     #stepctl { display: flex; gap: 4px; align-items: center; }
     #stepctl button { margin-bottom: 0; padding: 2px 8px; }
     #stepctl input[type=range] { flex: 1; min-width: 0; }
@@ -105,6 +107,8 @@ class PartSidebar extends LitElement {
     this.selectedType = '';
     this.steps = null;
     this.stepIndex = 0;
+    this.drawings = [];
+    this.selectedDrawing = '';
     this.status = '';
   }
 
@@ -154,7 +158,17 @@ class PartSidebar extends LitElement {
               ${this.stepIndex + 1}/${this.steps.length} —
               ${this.steps[this.stepIndex]?.label}
             </div>
-          </div>` : null}` : this.view === 'drawings' ? null : html`
+          </div>` : null}` : this.view === 'drawings' ? html`
+        <div id="sheets">
+          <div class="group">Sheet</div>
+          ${this.drawings.map(d => html`
+            <label class=${d.name === this.selectedDrawing ? 'selected' : ''}>
+              <input type="radio" name="drawing" value=${d.name}
+                     .checked=${d.name === this.selectedDrawing}
+                     @change=${e => this.emit('drawing-select', e.target.value)}>
+              ${d.name}
+            </label>`)}
+        </div>` : html`
         <div id="parts">
           ${this.parts.map((part, i) => html`
             ${i === 0 || this.parts[i - 1].group !== part.group
@@ -394,8 +408,10 @@ class ViewerCanvas extends LitElement {
   }
 }
 
-// The shop-drawing sheets: one tab per sheet, the true-scale SVG scaled
-// to fit, cache-busted on every rebuild (v= the polled version counter).
+// The shop-drawing sheet: pure content — the selected sheet's
+// true-scale SVG scaled to fit, cache-busted on every rebuild (v= the
+// polled version counter). The sheet selection lives in the sidebar;
+// the SVG carries its own annotations.
 class DrawingsPanel extends LitElement {
   static properties = {
     drawings: { type: Array },
@@ -407,13 +423,9 @@ class DrawingsPanel extends LitElement {
     :host {
       display: flex;
       flex-direction: column;
-      padding: 12px 12px 0 12px;
+      padding: 12px;
       background: #fff;
     }
-    button { margin-bottom: 10px; }
-    button.active { background: #fff; font-weight: 600; }
-    #tabs { display: flex; gap: 4px; margin-bottom: 8px; }
-    #tabs button { margin-bottom: 0; }
     img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
   `;
 
@@ -427,12 +439,6 @@ class DrawingsPanel extends LitElement {
   render() {
     const current = this.drawings.find(d => d.name === this.selected);
     return html`
-      <div id="tabs">
-        ${this.drawings.map(d => html`
-          <button class=${d.name === this.selected ? 'active' : ''}
-                  @click=${() => this.dispatchEvent(
-                    new CustomEvent('drawing-select', { detail: d.name }))}>${d.name}</button>`)}
-      </div>
       ${current ? html`<img alt="shop drawing" src="${current.file}?v=${this.version}">` : null}
     `;
   }
@@ -648,6 +654,8 @@ class ShelfViewer extends LitElement {
         .selectedType=${this.selectedType}
         .steps=${this.view === 'part' ? this.stepsOf(this.selectedType) : null}
         .stepIndex=${this.stepIndex}
+        .drawings=${this.drawings}
+        .selectedDrawing=${this.selectedDrawing}
         .status=${this.status}
         @part-toggle=${e => {
           this.visibleParts = new Map(this.visibleParts).set(e.detail.name, e.detail.checked);
@@ -655,6 +663,7 @@ class ShelfViewer extends LitElement {
         @view-set=${e => this.setView(e.detail)}
         @type-set=${e => this.selectType(e.detail)}
         @step-set=${e => { this.stepIndex = e.detail; this.fetchSolo(); }}
+        @drawing-select=${e => { this.selectedDrawing = e.detail; }}
         @fit=${() => this.fitView()}
       ></part-sidebar>
       <viewer-canvas
@@ -669,7 +678,6 @@ class ShelfViewer extends LitElement {
         .drawings=${this.drawings}
         .selected=${this.selectedDrawing}
         .version=${this.version}
-        @drawing-select=${e => { this.selectedDrawing = e.detail; }}
       ></drawings-panel>
     `;
   }
