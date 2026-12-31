@@ -41,10 +41,12 @@ volume-exact tests pin the finished solids against closed-form analytic
 values.
 
 Each step model builds the physical part once, in its own frame: the
-two side boards are one board design (the second board is flipped in
-use), the two deck boards are one piece flipped in use (the step model
-builds the bottom orientation, notch on the top face), the two plates
-are one stamping, and the boxes are one molding.
+two side boards are one board design (the second board is its mirror —
+the bench routes it end-for-end and flips it belly-over at install,
+and the assembly places it as a reflection), the two deck boards are
+one piece flipped in use (the step model builds the bottom
+orientation, notch on the top face), the two plates are one stamping,
+and the boxes are one molding.
 
 Frame conventions (each part in its own frame, as in shelf.scad):
 
@@ -470,7 +472,7 @@ STEP_MODELS = {
 }
 
 # Which step model builds each viewer part: the physical parts are
-# built once and flipped or duplicated in use.
+# built once and mirrored, flipped, or duplicated in use.
 _PART_STEP_MODEL = {
     "side-left": "side",
     "side-right": "side",

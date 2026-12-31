@@ -80,7 +80,7 @@ GUARD_FIRINGS = [
     ("rows at least 1", {"rows": 0}, "must be at least 1"),
     ("inner_w between sections", {"base_side_clear": 10}, "must sit between the base width"),
     ("slit below pitch", {"slit_top_clear": 40}, "must be below the level pitch"),
-    ("bearing strip", {"slit_depth": 8}, "the bearing strip under the"),
+    ("rim to floor", {"slit_depth": 8}, "the lid rims must clear"),
     ("groove-bind ordering", {"step": 9.5, "base_side_clear": 2.5}, "the grooves bind first"),
     ("insertion guard", {"pane_side_clear": 0, "slit_depth": 8.5}, "the pane's back-entry"),
     ("slits merge into notch", {"slit_depth": 9.5}, "the slits merge into the back notch"),
@@ -124,7 +124,7 @@ def test_guard_fires_at_isolating_override(name, overrides, fragment):
 
 
 def test_nailing_land_predicate_fires():
-    """The nailing-land guard is subsumed by the bearing-strip bound in
+    """The nailing-land guard is subsumed by the rim-to-floor bound in
     the reachable space (notch_depth >= slit_depth >= lid_overlap + 1.5,
     far above 5); its own condition must still be false-able."""
     p = m.Params(notch_depth=4)

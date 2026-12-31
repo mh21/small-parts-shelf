@@ -46,16 +46,24 @@ short pieces are committed.
   entry, the ø4 shanks ride the 4.5 mm slot, and the ~2 mm seated
   heads nest in the 3 mm emboss pockets with about a millimetre to
   spare, so the whole back bears on the wall; drive depth is the
-  adjustment when the wall is not locally flat.
+  adjustment when the wall is not locally flat. The pair carries the
+  whole shelf: up to ~24 kg loaded plus a permanent ~40 N per side of
+  keyhole tension, because the load hangs well in front of the wall.
+  Solid masonry, concrete, brick, or a stud holds this with margin;
+  hollow drywall needs heavy-duty anchors rated for the load —
+  generic plugs hold a fraction of it, and the tension pulls them
+  out.
 - ~16–20 mm brads for the pane, wood glue
 - Optional 8 × 40 mm fluted beech dowels (side ↔ deck joints)
 - 4 × 15 mm screws for rubber feet (free-standing use only)
 
 ## Side board — make two from one plank
 
-Both side boards are identical: routed on the inner face, flipped in
-use. Work from `side.svg` (the routed inner face) and
-`side-rear.svg` (the rear band).
+The two side boards are a mirrored pair, not identical pieces: the
+slits are referenced to the bottom edge and the rebate to the top, so
+board 2 is routed to the same pattern end-for-end and flipped
+belly-over at install (see **Board 2** below). Work from `side.svg`
+(the routed inner face) and `side-rear.svg` (the rear band).
 
 1. **Rip and crosscut** to the echoed depth and height.
 2. **Back notch** — one rail-offset pass along the back edge of the
@@ -68,8 +76,11 @@ use. Work from `side.svg` (the routed inner face) and
    block is the design's only one, and its start line is real: below
    it the pane's wide section needs its groove walls intact, and above
    it the rebate already removes the groove's strip, so the full-height
-   notch cut changes nothing. The plunge depth shares its router
-   setting with the pane groove's width.
+   notch cut changes nothing. The rebate's plunge depth and the back
+   notch's rail offset both measure 3 mm at the defaults — a
+   coincidence of the pane's thickness matching the plate's emboss
+   depth, not one shared machine setting: a plunge stop for the
+   rebate, a fence offset for the notch.
 4. **Slits** — two stacked passes per row against the rail, full depth
    from the front edge into the back notch: the lower pass's floor is
    the bearing cheek, the upper pass offset by the echoed two-pass
@@ -87,6 +98,24 @@ use. Work from `side.svg` (the routed inner face) and
 7. **1:1 check** — lay the board on the printed side drawing: every
    slit, the notch, the rebate, and each hole center should fall on
    its printed line. Check the rear band against the rear drawing.
+
+**Board 2 — the mirror.** The second board routes the same pattern
+end-for-end: every height on both sheets is measured from the top
+edge instead of the bottom — the same numbers from the opposite edge.
+The first slit's cheek sits the echoed first-cheek height below the
+top edge, each next cheek one pitch lower; the rebate's stop line
+sits the echoed start height below the top edge and the rebate runs
+down to the bottom edge, open there; the plate pilots read the same,
+so the pair swaps ends. The back notch (full height, back edge) and
+the joinery (both corner bands, symmetric fractions) route exactly as
+on board 1. Mark the routed face of each board as you finish it —
+board 1 routed as drawn is R, board 2 routed end-for-end is L — and
+at install flip board L belly-over: routed face inward, back edge at
+the back, the edge its heights were measured from at the bottom, the
+rebate band ending up at the top like board 1's. The 1:1 check reads
+the same on both boards: lay each on the print with its measuring
+edge (the bottom edge on board 1, the top edge on board 2) at the
+print's bottom edge.
 
 ## Deck board — make two, identical
 
@@ -111,19 +140,37 @@ face from one setup. Work from `deck.svg`.
    ones that seat in the grooves and clear the sides' inner faces.
 2. **Jigsaw the two step corners** just outside the line — clearance
    cuts only, no routing.
-3. **Seat it from behind before wall-hanging**: bring it in through
-   the open space behind the carcass, align, and seat it — the wide
-   edges enter the grooves' mouths in the final millimetres, the
-   narrow upper section passes between the sides, the top edge tucks
-   into the top board's notch, and the front face lands on the lands.
-   The fit is exact (zero clearance): tap home gently; if it binds,
-   `notch_width_clear` is the one-line adjustment.
+3. **Seat it from behind before wall-hanging**: dry-fit the pane in
+   the routed grooves first, before the carcass is assembled — the
+   fit is exact (zero clearance), and a bind must surface while the
+   boards are still on the bench, not after glue-up when the fix is
+   re-routing finished boards. Then bring it in through the open
+   space behind the carcass, align, and seat it — the wide edges
+   enter the grooves' mouths in the final millimetres, the narrow
+   upper section passes between the sides, the top edge tucks into
+   the top board's notch, and the front face lands on the lands.
+   Tap home gently; if it binds, `notch_width_clear` is the one-line
+   adjustment. HDF swells in-plane with humidity — around 0.2% at
+   the seasonal extreme, ~0.8 mm across the pane's width — which
+   exceeds the `pane_side_clear` at the groove floors: a swollen
+   pane bottoms on the floors and crowns a millimetre toward the
+   boxes, cosmetic and harmless, but a build in a humid space can
+   bump `pane_side_clear` so the pane clears the floors year-round.
 4. **Nail from behind, all round** — brads through the pane into the
    lands. On the side edges aim each brad mid-web between the slits:
    the slit bands have no land at the pane's edge range, so a brad
-   aimed there passes through into the interior; the drawing's dashed
-   bands mark the voids. The top and bottom edges nail into the deck
-   boards' lands, which run uninterrupted.
+   aimed there passes through into the interior; the side drawing's
+   dashed slit lines mark the void rows. One brad per land segment:
+   the segments run from the pane's bottom edge to the first cheek,
+   between each slit's ceiling and the next cheek (the echoed slit
+   line bounds them), and from the second-top slit's ceiling to the
+   rebate's start line — at the defaults their midpoints sit 21.5,
+   83, 140, 197, 254, 311, 368 and 419 mm above the pane's bottom
+   edge, eight brads per side. The top and bottom edges nail into the
+   deck boards' lands, which run uninterrupted: three brads per edge
+   at even spacing (~128 mm apart at the defaults — a bench default,
+   not a model number), the bottom row about 4 mm above the pane's
+   bottom edge, the top row about 4 mm below its top edge.
 5. **1:1 check** against `pane.svg`.
 
 ## Hanging the plates
@@ -135,15 +182,22 @@ face from one setup. Work from `deck.svg`.
    plate holes' stamped dishes seat the countersunk heads.
 3. Hang on two wall screws per the README's wall-mounting section: the
    flush-constrained pair, driven near-flush so the whole back bears
-   on the wall.
+   on the wall. Mark both screws from one datum — the centerline plus
+   the echoed spacing — not one from each end: the ø9.5 entries
+   passing ~ø8.5 heads leave ±0.5 mm of lateral registration per
+   screw, so the pair must land within ±0.5 mm of the echoed spacing.
+   The hung shelf settles the echoed `keyhole_drop` lower; when the
+   shelf must land at a target height, mark the screws that much
+   higher.
 
 ## Assembly order
 
 1. Glue and screw one side board to the bottom board; attach the
-   other side. Dowels optional.
+   other side — board R goes in as routed, board L flipped
+   belly-over (see the side-board walkthrough). Dowels optional.
 2. Screw on the top board.
 3. Seat the pane from behind and nail all round.
-4. Screw the keyhole plates into their rebate pockets.
+4. Screw the keyhole plates into the rebate.
 5. Hang the boxes: tilt each box lid-up, hook its lid rim into the
    slit mouth at the front, flatten, and push home; reverse to
    remove.

@@ -7,8 +7,8 @@ and hang in slits routed directly into the side boards' inner faces:
 the compartment opening sits between the two section widths, each slit
 houses the wide lid section (its shoulder rides the slit's bottom
 cheek, the rim overlapping the groove), the narrow base hangs between
-the sides, and nothing sits below or between boxes. A pane_t pane
-closes the rear, stops the boxes and stiffens the carcass: its wide
+the sides, and nothing sits below or between boxes. An HDF pane closes
+the rear, stops the boxes and stiffens the carcass: its wide
 section rides the continuous rear void — one groove running edge to
 edge, deepened to the full stock width by the rebate above its start
 line — stepping narrow just below the plates, and enters from behind
@@ -43,7 +43,7 @@ class BoxDims(NamedTuple):
 
 @dataclass(frozen=True)
 class Params:
-    # Box — replace with measured values before cutting
+    # Box — measured values; each parameter's comment names its caliper point
     box: BoxDims = BoxDims(399, 303, 50)  # caliper: outer dims including lid and latch overhang (measured): width (across shelf) x depth x height
     lid_h: float = 22  # caliper: the top/lid section's thickness (measured)
     step: float = 8  # caliper: the base section's width reduction per side (measured)
@@ -126,7 +126,7 @@ class Params:
 @dataclass(frozen=True)
 class Derived:
     base_w: float  # the box's narrow lower section
-    lower_h: float  # the base section's height (box.z pending measurement)
+    lower_h: float  # the base section's height, derived as box.z - lid_h
     keyhole_drop: float  # slot apex above the entry center; derives from the measured total
     inner_w: float
     lid_overlap: float  # lid rims overlap the grooves
@@ -216,8 +216,9 @@ def check(p: Params, d: Derived) -> None:
     )
     assert p.slit_depth >= d.lid_overlap + 1.5, (
         f"slit_depth ({p.slit_depth}) must exceed the lid overlap"
-        f" ({d.lid_overlap}) by at least 1.5 — the bearing strip under the"
-        " shoulder; deepen the slit or narrow the opening (base_side_clear)"
+        f" ({d.lid_overlap}) by at least 1.5 — the lid rims must clear"
+        " the groove floors by that margin; deepen the slit or grow the"
+        " opening (base_side_clear)"
     )
     assert p.slit_depth >= d.lid_overlap + p.base_side_clear, (
         f"slit_depth ({p.slit_depth}) must keep the grooves looser than the"
@@ -402,12 +403,13 @@ def echo(p: Params, d: Derived) -> list[str]:
         f" {_g(d.side_h)} high ({p.rows} rows)",
         f"slit: {_g(d.slit_h)} tall x {_g(p.slit_depth)} deep, {_g(d.pitch)}"
         f" mm pitch, first cheek at Z = {_g(d.cheek_1)}; lid overlap"
-        f" {_g(d.lid_overlap)}, bearing strip {_g(p.slit_depth - d.lid_overlap)},"
+        f" {_g(d.lid_overlap)}, rim to floor {_g(p.slit_depth - d.lid_overlap)},"
         f" groove-bind margin"
         f" {_g(p.slit_depth - d.lid_overlap - p.base_side_clear)}, lateral"
         f" play {_g(min(p.base_side_clear, p.slit_depth - d.lid_overlap))}"
         f" (base {_g(p.base_side_clear)}, rims"
-        f" {_g(p.slit_depth - d.lid_overlap)})",
+        f" {_g(p.slit_depth - d.lid_overlap)}); the shoulder bears"
+        f" {_g(d.lid_overlap)} x {_g(p.box.y)} per side",
         f"back notch: {_g(p.notch_depth)} deep x {_g(d.notch_width)} wide;"
         " side boards edge to edge, full height (the rebate starts at Z ="
         f" {_g(d.rebate_bottom)} and swallows the groove's strip above;"

@@ -226,6 +226,12 @@ def side_drawing(p, d):
     sh.title([
         "side board - inner face (1:1)",
         "Z from the bottom edge · Y from the back edge · rows pitched from the first cheek",
+        "the two boards are a mirrored pair: board 2 is this pattern routed",
+        "end-for-end - every height measured from the TOP edge (the same",
+        "numbers from the opposite edge; the rebate runs to the bottom edge,",
+        "open there) - flipped belly-over at install, routed face in, back",
+        "edge back - mark after routing: this sheet as drawn = board R,",
+        "the end-for-end board = board L",
     ])
     return sh
 
