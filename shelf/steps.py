@@ -190,44 +190,37 @@ def side_board_steps(p: Params, d: Derived):
     """Yield (label, shape) per construction step of one side board,
     BUILD.md's side-board order: slab, notch, rebate, slits, joinery,
     plate pilots."""
-    # The cut solids are named module functions (see the module docstring)
-    # resolved from this module's namespace at call time.
-    notch = notch_cut(p, d)
-    rebate = rebate_cut(p, d) if p.wall_mount else None
-    slits = slit_cuts(p, d)
-    joinery = joinery_cuts(p, d)
-    pilots = plate_pilot_cuts(p, d) if p.wall_mount else []
-
     board = Box(p.wood, p.depth, d.side_h, align=(MM, MM, MM))
     yield ("raw slab", board)
 
     # Back notch: rail-offset pass along the back edge, edge to edge
     # the full board height — no stop block.
-    board = board - notch
+    board = board - notch_cut(p, d)
     yield ("back notch routed", board)
 
     if p.wall_mount:
         # Hanger-plate rebate: rail passes across the full stock
         # width, from its stop block (the design's only one) to the
         # top edge (open there).
-        board = board - rebate
+        board = board - rebate_cut(p, d)
         yield ("hanger rebate routed", board)
 
     # Slits: two stacked passes per row, full depth from the front
     # edge into the back notch, marked from the first cheek at the
     # pitch — one step per row.
-    for k, cut in enumerate(slits):
+    for k, cut in enumerate(slit_cuts(p, d)):
         board = board - cut
         yield (f"slit {k + 1} routed", board)
 
     # Joinery at the corner bands: dowel holes and screw
     # through-holes drilled from the inner face.
+    joinery = joinery_cuts(p, d)
     if joinery:
         board = board - joinery
         yield ("joinery drilled", board)
 
     if p.wall_mount:
-        board = board - pilots
+        board = board - plate_pilot_cuts(p, d)
         yield ("plate pilots drilled", board)
 
 
