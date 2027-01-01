@@ -9,6 +9,11 @@ Byte comparison is too strict: build123d's ExportSVG writes glyph
 outlines in set-iteration order, which varies between runs; the
 element multiset is invariant under that reordering.
 
+Every sheet also carries the white background write() injects behind
+the ink (ExportSVG emits none) — pinned on the committed artifacts and
+on a fresh write: present, covering the viewBox exactly, with the 1:1
+print relations intact (woodkit.testing.assert_background).
+
 The dimension labels also carry the cut list: each sheet's labels must
 contain the numbers the model's cut list carries for that part — the
 field-list pattern (woodkit.testing), both sides read as data with no
@@ -22,6 +27,7 @@ import pytest
 
 from shelf import drawings
 from shelf import model as m
+from woodkit import drafting
 from woodkit import testing as wk
 from viewer import server
 
@@ -47,6 +53,34 @@ def test_server_lists_every_committed_sheet():
     for name, filename in server.DRAWINGS.items():
         assert filename == f"{name}.svg"
         assert (drawings.OUT / filename).exists()
+
+
+@pytest.mark.parametrize("name", sorted(drawings.SHEETS))
+def test_every_committed_sheet_carries_the_background(name):
+    """The background is part of the committed artifacts: present on
+    every sheet, covering the viewBox exactly, first child of the root
+    (behind all ink)."""
+    wk.assert_background(drawings.OUT / f"{name}.svg")
+
+
+def test_write_injects_the_background(tmp_path):
+    """The injection is write()'s contract, independent of the committed
+    files: a freshly written sheet carries the background too."""
+    p, d = m.checked(m.Params())
+    fresh = tmp_path / "pane.svg"
+    drawings.SHEETS["pane"](p, d).write(fresh)
+    wk.assert_background(fresh)
+
+
+def test_the_background_pin_fires_without_the_injection(monkeypatch, tmp_path):
+    """Firing proof: write() with the injection patched out produces a
+    sheet the background pin rejects — the check is not vacuous."""
+    monkeypatch.setattr(drafting, "_add_white_background", lambda path: None)
+    p, d = m.checked(m.Params())
+    fresh = tmp_path / "pane.svg"
+    drawings.SHEETS["pane"](p, d).write(fresh)
+    with pytest.raises(AssertionError, match="not the white background"):
+        wk.assert_background(fresh)
 
 
 # --- the labels carry the cut list ---

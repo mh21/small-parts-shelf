@@ -8,7 +8,11 @@ collects the annotation layers: ExtensionLine dims with labels,
 hand-built leader callouts taking the native Arrow for the head
 (the one hand-built annotation the API leaves to you), centerlines,
 x-marks, and note lines. write() exports through build123d's ExportSVG
-with the layer conventions (Part / Center / Dims).
+with the layer conventions (Part / Center / Dims), then injects a
+pure-white background rect covering the viewBox as the svg root's
+first child — ExportSVG emits no background, and a transparent sheet
+renders as black line-work illegible on the viewer's dark backdrop
+and inconsistent in print.
 
 The body font is pinned to the file fontconfig resolves "Arial" to:
 glyph outlines bake into the SVG at export, so the resolved FILE is
@@ -19,11 +23,15 @@ fonts-liberation where it is missing).
 The sheets are pageless true-scale outlines in millimetres (tileable
 across sheets), not TechnicalDrawing pages: a 1:1 half-metre-tall board
 fits no standard page. Export at 100% — never fit-to-page — and lay the
-routed board on the printout to verify feature positions.
+routed board on the printout to verify feature positions. The
+background rect copies the viewBox's own numbers and touches no other
+attribute, so the 1:1 print property survives it.
 """
 
 import math
+import re
 import subprocess
+from pathlib import Path
 
 from build123d import (
     Arrow,
@@ -60,6 +68,28 @@ except OSError:
 def _text(txt, size, at, align=(TextAlign.LEFT, TextAlign.BOTTOM)):
     t = Text(txt, size, font_path=FONT_FILE, text_align=align)
     return Pos(at[0], at[1], 0) * t
+
+
+def _add_white_background(path):
+    """Inject a white rect covering the viewBox as the svg root's first
+    child: the viewer's dark backdrop and print both need the sheet to
+    carry its own background. The rect copies the viewBox's own tokens,
+    so it covers it exactly; as the first child it paints behind every
+    layer of ink, and no other attribute is touched, so the 1:1 print
+    property stands."""
+    path = Path(path)
+    text = path.read_text(encoding="utf-8")
+    root = re.search(r"<svg\b[^>]*>", text)
+    box = re.search(r'viewBox="([^"]+)"', root.group(0)) if root else None
+    if box is None:
+        raise ValueError(
+            f"{path}: the exported svg carries no root viewBox — "
+            "cannot inject the white background"
+        )
+    x, y, w, h = box.group(1).split()
+    rect = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#ffffff"/>'
+    path.write_text(text[:root.end()] + "\n  " + rect + text[root.end():],
+                    encoding="utf-8")
 
 
 class Sheet:
@@ -158,6 +188,7 @@ class Sheet:
         exporter.add_shape(self.dims, layer="Dims")
         exporter.add_shape(self.notes, layer="Dims")
         exporter.write(path)
+        _add_white_background(path)
 
 
 DRAFT = Drafting(font_size=10, arrow_length=4, line_width=0.35,

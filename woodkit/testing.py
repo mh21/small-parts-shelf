@@ -10,6 +10,10 @@
   (tag, attributes) pairs — build123d's ExportSVG writes glyph
   outlines in set-iteration order, which varies between runs, so byte
   comparison is too strict and the element multiset is the invariant.
+- The background pin: assert_background holds the white background
+  rect Sheet.write() injects — present, covering the viewBox exactly,
+  first child of the svg root (behind all ink), with the sheet's 1:1
+  relations intact.
 - The field-list pattern: a design's cut list is data (frozen
   dataclasses) and its sheet labels carry the same numbers —
   assert_labels_carry_fields holds them together, each field path's
@@ -78,6 +82,28 @@ def element_set(path) -> Counter:
     return Counter(
         (el.tag, tuple(sorted(el.attrib.items()))) for el in root.iter()
     )
+
+
+def assert_background(path) -> None:
+    """The white background Sheet.write() injects: a pure-white rect
+    covering the viewBox exactly, first child of the svg root — before
+    the exporter's flip group, so it paints behind every layer of ink.
+    The root's width/height still equal the viewBox extents in
+    millimetres: the rect adds an element and touches no attribute, so
+    the 1:1 print property stays pinned."""
+    root = ET.parse(path).getroot()
+    first = root[0]
+    # the root's xmlns prefixes every parsed tag — compare local names
+    tag = first.tag.rsplit("}", 1)[-1]
+    assert tag == "rect" and first.attrib.get("fill") == "#ffffff", (
+        f"{path}: the svg root's first child is not the white background"
+    )
+    box = root.attrib["viewBox"].split()
+    assert [first.attrib[k] for k in ("x", "y", "width", "height")] == box, (
+        f"{path}: the background does not cover the viewBox exactly"
+    )
+    assert root.attrib["width"] == f"{box[2]}mm", f"{path}: not true-scale"
+    assert root.attrib["height"] == f"{box[3]}mm", f"{path}: not true-scale"
 
 
 # --- the field-list pattern ---
