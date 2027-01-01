@@ -65,12 +65,12 @@ class Params:
 
     # Material and tooling
     wood: float = 18  # caliper: side/bottom/top stock thickness — measured
+    depth: float = 300  # caliper: the stock board's width — the depth of every carcass board (measured)
     pane_t: float = 3  # caliper: HDF pane thickness — measured
     bit_d: float = 16  # caliper: straight router bit diameter — measured; sets the slit two-pass offset
 
     # Clearances
     vert_clear: float = 7  # vertical gap above each box's lid, under the next box's hanging base
-    front_recess: float = 4  # box front sits this far behind the carcass front
     base_side_clear: float = 1  # play between each box's hanging base and the side boards' inner faces, per side
     slit_top_clear: float = 1.5  # play above the lid section inside its slit
     pane_side_clear: float = 0.5  # pane side play, per side: lower edges stop short of the groove floors, upper section clears the sides
@@ -129,7 +129,7 @@ class Derived:
     base_hang_clear: float  # the tilt-entry clearance under every hanging base, uniform with the inter-box gap
     cheek_1: float  # first slit's cheek: clears the bottom board by the hanging base
     side_h: float  # the gap above the top box equals the inter-box clearance
-    depth: float
+    protrusion: float  # the boxes' front faces stand this far past the carcass front (negative: recessed)
     plate_x: float  # plate center: centered across the rear edge thickness
     plate_center: float  # the plate straddles the top slit, centered on it
     plate_bottom: float  # the plate's lower edge
@@ -150,6 +150,7 @@ def derive(p: Params) -> Derived:
     pitch = p.box.z + p.vert_clear
     keyhole_drop = p.keyhole_total - p.keyhole_d / 2
     inner_w = p.box.x - 2 * p.step + 2 * p.base_side_clear
+    notch_width = p.pane_t + p.notch_width_clear
     cheek_1 = p.wood + lower_h + p.vert_clear
     # the plate straddles the top slit, centered on it
     top_slit_center = cheek_1 + (p.rows - 1) * pitch + slit_h / 2
@@ -163,12 +164,12 @@ def derive(p: Params) -> Derived:
         inner_w=inner_w,
         lid_overlap=(p.box.x - inner_w) / 2,
         slit_h=slit_h,
-        notch_width=p.pane_t + p.notch_width_clear,
+        notch_width=notch_width,
         pitch=pitch,
         base_hang_clear=p.vert_clear,
         cheek_1=cheek_1,
         side_h=side_h,
-        depth=p.pane_t + p.notch_width_clear + p.box.y + p.front_recess,
+        protrusion=p.box.y + notch_width - p.depth,
         plate_x=p.wood / 2,
         plate_center=top_slit_center,
         plate_bottom=plate_bottom,
@@ -195,6 +196,12 @@ def check(p: Params, d: Derived) -> None:
     assert p.rows >= 1, (
         f"rows ({p.rows}) must be at least 1 — the tower holds one box"
         " per level"
+    )
+    assert d.protrusion <= 15, (
+        f"the boxes' front protrusion ({d.protrusion}) must stay under 15"
+        " — the stock has to house them: wider stock (a larger depth) or"
+        " smaller boxes; past that the lid loses bearing reach and the"
+        " tilt entry loses its clearance over the box below's front edge"
     )
     assert d.base_w < d.inner_w < p.box.x, (
         f"inner_w ({d.inner_w}) must sit between the base width ({d.base_w})"
@@ -401,7 +408,7 @@ class SlitSpec:
     lateral_play: float  # the box's play: the tighter of base and rims
     base_side_clear: float  # the hanging base's per-side play
     rim_play: float  # the rims' play to the groove floors
-    bearing_d: float  # the shoulder bears lid_overlap x this per side
+    bearing_d: float  # the lid's engagement in the slit: the shoulder bears lid_overlap x this per side
 
 
 @dataclass(frozen=True)
@@ -451,6 +458,7 @@ class CutList:
 
     carcass_w: float
     depth: float
+    protrusion: float  # the boxes' fronts past the carcass face (negative: recessed)
     height: float  # side_h
     rows: int
     slit: SlitSpec
@@ -466,7 +474,8 @@ def cut_list(p: Params, d: Derived) -> CutList:
     rim_to_floor = p.slit_depth - d.lid_overlap
     return CutList(
         carcass_w=d.inner_w + 2 * p.wood,
-        depth=d.depth,
+        depth=p.depth,
+        protrusion=d.protrusion,
         height=d.side_h,
         rows=p.rows,
         slit=SlitSpec(
@@ -480,7 +489,7 @@ def cut_list(p: Params, d: Derived) -> CutList:
             lateral_play=min(p.base_side_clear, rim_to_floor),
             base_side_clear=p.base_side_clear,
             rim_play=rim_to_floor,
-            bearing_d=p.box.y,
+            bearing_d=min(p.box.y, p.depth - d.notch_width),
         ),
         notch=NotchSpec(
             depth=p.notch_depth,
@@ -492,14 +501,14 @@ def cut_list(p: Params, d: Derived) -> CutList:
                 name="side boards",
                 qty=2,
                 length=d.side_h,
-                depth=d.depth,
+                depth=p.depth,
                 thickness=p.wood,
             ),
             BoardCut(
                 name="deck boards",
                 qty=2,
                 length=d.inner_w,
-                depth=d.depth,
+                depth=p.depth,
                 thickness=p.wood,
             ),
         ),
@@ -560,7 +569,8 @@ def render(c: CutList) -> list[str]:
     slit, notch, pane, wall = c.slit, c.notch, c.pane, c.wall
     return [
         f"carcass: {fmt(c.carcass_w)} wide x {fmt(c.depth)} deep x"
-        f" {fmt(c.height)} high ({fmt(c.rows)} rows)",
+        f" {fmt(c.height)} high ({fmt(c.rows)} rows); the boxes' fronts"
+        f" stand {fmt(c.protrusion)} past the carcass face",
         f"slit: {fmt(slit.height)} tall x {fmt(slit.depth)} deep, {fmt(slit.pitch)}"
         f" mm pitch, first cheek at Z = {fmt(slit.first_cheek)}; lid overlap"
         f" {fmt(slit.lid_overlap)}, rim to floor {fmt(slit.rim_to_floor)},"

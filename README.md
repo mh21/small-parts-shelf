@@ -19,7 +19,10 @@ that step:
   bottom cheek with the rim overlapping the groove, while the narrow
   base hangs between the sides.
 - Boxes enter by **tilt**: hook the lid rim into the slit mouth at the
-  front, flatten, push home; reverse to remove.
+  front, flatten, push home; reverse to remove. Seated against the
+  pane, the boxes' fronts stand a few millimetres proud of the carcass
+  face — the stock width sets the tower's depth and the boxes are
+  deeper than that; `make echo` prints the exact protrusion.
 - A stepped HDF pane closes the rear — its wide section seated in the
   **continuous rear void** (one groove running edge to edge, deepened to
   the full stock width by the rebate above its start line) — stopping
@@ -31,7 +34,8 @@ that step:
   plane.
 
 The layout is a single-column tower — the number of rows is a
-parameter; the default is 8 levels (two 4-packs stacked). A second
+parameter; the default is 8 levels (two 4-packs stacked), standing
+roughly 42 cm wide, 30 cm deep and 50 cm high. A second
 column would need a partition board carrying grooves on both faces, and
 twice the groove depth exceeds the stock thickness, leaving nothing —
 single-column is inherent to the construction. Both side boards fit one
@@ -252,12 +256,12 @@ tunables as documented choices.
 | `rebate_clear`                               | The rebate starts this far below the plate's bottom edge                                                                                                                             | choose    |
 | `screw_web_margin`                           | The plate screws' rims clear the top slit's cheek and ceiling by this                                                                                                                | choose    |
 | `wood`                                       | Side/bottom/top stock thickness                                                                                                                                                      | _measure_ |
+| `depth`                                      | Stock board width — the depth of every carcass board; the boxes' front protrusion past the carcass face derives from it                                                              | _measure_ |
 | `pane_t`                                     | HDF pane thickness                                                                                                                                                                   | _measure_ |
 | `bit_d`                                      | Straight router bit diameter; sets the slit two-pass offset                                                                                                                          | _measure_ |
 | `notch_depth`                                | Back-notch depth into the board thickness; sized to the plate's centered line so the back view carries one offset; the pane's nailing land is this wide                              | choose    |
 | `slit_depth`                                 | Groove depth into the board thickness; equals `notch_depth` by default — one plunge setting for every groove                                                                         | choose    |
 | `vert_clear`                                 | Vertical gap above each box's lid, under the next box's hanging base — and under the first box's base, above the bottom board (the tilt-entry clearance, uniform bottom/between/top) | tune      |
-| `front_recess`                               | Box front sits this far behind the carcass front                                                                                                                                     | tune      |
 | `base_side_clear`                            | Play between each box's hanging base and the sides' inner faces, per side                                                                                                            | tune      |
 | `slit_top_clear`                             | Play above the lid section inside its slit                                                                                                                                           | tune      |
 | `pane_side_clear`                            | Pane side play, per side: groove reach and clearance between the sides                                                                                                               | tune      |
@@ -347,8 +351,9 @@ instruction naming exactly what to put the calipers on.
 
 - **The boxes** — outer dims including lid and latch overhang → `box`;
   the lid section's thickness and the per-side step → `lid_h`, `step`.
-- **Stock and tooling** — the side/bottom/top stock, the router bit,
-  the HDF pane → `wood`, `bit_d`, `pane_t`.
+- **Stock and tooling** — the side/bottom/top stock (thickness and
+  board width), the router bit, the HDF pane → `wood`, `depth`,
+  `bit_d`, `pane_t`.
 - **The hanger plates** — the `plate_*` and `keyhole_*` parameters
   cover the stadium outline (overall length as mounted and width), the
   base and embossed thicknesses, the keyhole's entry diameter, slot

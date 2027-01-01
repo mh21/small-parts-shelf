@@ -39,9 +39,9 @@ def side_drawing(p, d):
     board depth (back edge at 0), Z up."""
     board = ms.side_board_steps(p, d).final
     sh = Sheet(board, (-1, 0, 0), (0, 0, 1), mirror=True)
-    depth, height = d.depth, d.side_h
-    dowel_y = [f * d.depth for f in p.dowel_yf]
-    screw_y = [f * d.depth for f in p.screw_yf]
+    depth, height = p.depth, d.side_h
+    dowel_y = [f * p.depth for f in p.dowel_yf]
+    screw_y = [f * p.depth for f in p.screw_yf]
 
     for k in range(p.rows):
         zc = d.cheek_1 + k * d.pitch
@@ -130,8 +130,8 @@ def deck_drawing(p, d):
     both): X across the width, Y the depth (back edge at 0)."""
     board = ms.deck_board_steps(p, d).final
     sh = Sheet(board, (0, 0, 1), (0, 1, 0))
-    dowel_y = [f * d.depth for f in p.dowel_yf]
-    screw_y = [f * d.depth for f in p.screw_yf]
+    dowel_y = [f * p.depth for f in p.dowel_yf]
+    screw_y = [f * p.depth for f in p.screw_yf]
 
     for yy in dowel_y + screw_y:
         sh.centerline((-40, yy), (-2, yy))
@@ -140,7 +140,7 @@ def deck_drawing(p, d):
         sh.xmark((d.inner_w, yy))
 
     sh.dim((0, 0), (d.inner_w, 0), (0, -30), fmt(d.inner_w))
-    sh.dim((d.inner_w, 0), (d.inner_w, d.depth), (30, 0), fmt(d.depth))
+    sh.dim((d.inner_w, 0), (d.inner_w, p.depth), (30, 0), fmt(p.depth))
     sh.dim((0, 0), (0, d.notch_width), (-30, 0), fmt(d.notch_width))
     sh.dim((0, 0), (0, dowel_y[0]), (-54, 0), fmt(dowel_y[0]))
     sh.dim((0, 0), (0, dowel_y[1]), (-78, 0), fmt(dowel_y[1]))

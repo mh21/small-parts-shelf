@@ -78,6 +78,7 @@ def test_guards_pass_at_defaults():
 GUARD_FIRINGS = [
     # (name, overrides, message fragment matched in the AssertionError)
     ("rows at least 1", {"rows": 0}, "must be at least 1"),
+    ("protrusion bound", {"depth": 280}, "must stay under 15"),
     ("inner_w between sections", {"base_side_clear": 10}, "must sit between the base width"),
     ("slit below pitch", {"slit_top_clear": 40}, "must be below the level pitch"),
     ("rim to floor", {"slit_depth": 8}, "the lid rims must clear"),
@@ -157,13 +158,13 @@ def test_top_merge_predicate_fires():
 
 def side_board_analytic_volume(p, d):
     return (
-        p.wood * d.depth * d.side_h
+        p.wood * p.depth * d.side_h
         # the groove's exclusive span: its full-height cut minus the
         # rebate's swallow above the start line (the rebate cuts at
         # least the groove's width through the full stock thickness)
         - d.notch_width * p.notch_depth * d.rebate_bottom
         - p.plate_emboss * p.wood * (d.side_h - d.rebate_bottom)
-        - p.rows * d.slit_h * p.slit_depth * d.depth
+        - p.rows * d.slit_h * p.slit_depth * p.depth
         # each lower slit's cut overlaps the groove (same depth, the
         # groove's width); the top slit overlaps the rebate instead
         + (p.rows - 1) * d.slit_h * p.slit_depth * d.notch_width
@@ -232,7 +233,7 @@ def test_deck_board_volume_exact():
     p, d = m.checked(m.Params())
     deck = ms.deck_board_steps(p, d).final
     expected = (
-        d.inner_w * d.depth * p.wood
+        d.inner_w * p.depth * p.wood
         - d.notch_width * p.notch_depth * d.inner_w
         - 4 * math.pi * (p.dowel_d / 2) ** 2 * p.dowel_depth_deck
         - 4 * math.pi * (p.screw_pilot_d / 2) ** 2 * p.screw_pilot_depth
@@ -376,8 +377,9 @@ def test_box_seating_check_fires_when_mis_seated():
 
 def test_boxes_stop_on_the_pane():
     """Each box's back face lands on the pane's front face — the pane is
-    the travel stop — and the box front sits front_recess behind the
-    carcass front."""
+    the travel stop — and the box front stands protrusion past the
+    carcass front: the boxes are deeper than the measured stock is wide,
+    and the pane seats them against the back."""
     p, d, parts = assembled_parts()
     pane = solid(parts["pane"])
     pane_front = pane.bounding_box().max.Y
@@ -385,8 +387,52 @@ def test_boxes_stop_on_the_pane():
         box = solid(parts[f"box-{k}"])
         assert box.bounding_box().min.Y == pytest.approx(pane_front, abs=1e-4)
         assert box.bounding_box().max.Y == pytest.approx(
-            d.depth - p.front_recess, abs=1e-4
+            d.notch_width + p.box.y, abs=1e-4
         )
+        assert (
+            box.bounding_box().max.Y - p.depth
+            == pytest.approx(d.protrusion, abs=1e-4)
+        )
+
+
+def _tilted_entry_box(p, d, deg, level=2):
+    """The box hooked at a slit's mouth, front dipped by deg degrees —
+    the flattening phase's worst pose, pivoting on the step plane's
+    rear edge resting on the cheek at the boards' front edge. The pose
+    where the proud boxes matter: the base dips over the level below's
+    protruding front."""
+    box = ms.box_steps(p, d).final
+    loc = (
+        Pos((d.inner_w - p.box.x) / 2, p.depth, d.cheek_1 + (level - 1) * d.pitch)
+        * Rot(-deg, 0, 0)
+        * Pos(0, 0, -d.lower_h)
+    )
+    return loc * box
+
+
+def test_tilt_entry_clears_the_proud_box_below():
+    """The entry's flattening phase keeps the inter-box clearance with
+    the boxes standing proud of the carcass face: at a 20-degree
+    front-down overshoot — a generous hand motion — the dipped base
+    clears the seated box below's protruding front edge and the boards.
+    The overshoot binds near 28 degrees; the bottom-box entry against
+    the full-depth bottom board binds near 37 and is unchanged by the
+    stock width."""
+    p, d, parts = assembled_parts()
+    tilted = _tilted_entry_box(p, d, 20)
+    for other in ("box-1", "side-left", "side-right"):
+        assert volume(tilted & solid(parts[other])) < 1e-6, (
+            f"the tilted entry box interferes with {other}"
+        )
+
+
+def test_tilt_entry_check_fires_at_a_wild_overshoot():
+    """Firing proof: a 35-degree overshoot dips the base into the
+    seated box below's protruding front edge and the check must catch
+    it."""
+    p, d, parts = assembled_parts()
+    tilted = _tilted_entry_box(p, d, 35)
+    assert volume(tilted & solid(parts["box-1"])) > 0
 
 
 # --- the pane: seating and step ---
@@ -621,7 +667,7 @@ def test_dowel_blind_check_fires_when_pierced():
     p, d = m.checked(m.Params())
     board = ms.side_board_steps(p, d).final
     pierced = board - (
-        Pos(-1, p.dowel_yf[0] * d.depth, p.wood / 2)
+        Pos(-1, p.dowel_yf[0] * p.depth, p.wood / 2)
         * Rot(0, 90, 0)
         * Cylinder(
             p.dowel_d / 2,

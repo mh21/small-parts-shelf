@@ -134,9 +134,9 @@ def test_assembled_parts_gain_material_monotonically():
 def test_step_zero_is_the_raw_stock():
     p, d = m.checked(m.Params())
     first = steps_of("side-left").shapes[0]
-    assert first.volume == pytest.approx(p.wood * d.depth * d.side_h, abs=1e-4)
+    assert first.volume == pytest.approx(p.wood * p.depth * d.side_h, abs=1e-4)
     first = steps_of("bottom").shapes[0]
-    assert first.volume == pytest.approx(d.inner_w * d.depth * p.wood, abs=1e-4)
+    assert first.volume == pytest.approx(d.inner_w * p.depth * p.wood, abs=1e-4)
     first = steps_of("pane").shapes[0]
     lower_w = d.inner_w + 2 * (p.notch_depth - p.pane_side_clear)
     assert first.volume == pytest.approx(

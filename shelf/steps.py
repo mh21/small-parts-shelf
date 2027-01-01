@@ -73,7 +73,7 @@ def slit_cuts(p: Params, d: Derived) -> list[Shape]:
     """The per-row slit cut solids, in the side board's frame."""
     return [
         Pos(-1, -1, d.cheek_1 + k * d.pitch)
-        * Box(p.slit_depth + 1, d.depth + 2, d.slit_h, align=(MM, MM, MM))
+        * Box(p.slit_depth + 1, p.depth + 2, d.slit_h, align=(MM, MM, MM))
         for k in range(p.rows)
     ]
 
@@ -100,14 +100,14 @@ def joinery_cuts(p: Params, d: Derived) -> list[Shape]:
     cuts = []
     if p.show_dowels:
         cuts += [
-            Pos(-1, yf * d.depth, zy) * Rot(0, 90, 0)
+            Pos(-1, yf * p.depth, zy) * Rot(0, 90, 0)
             * axis_cylinder(p.dowel_d / 2, p.dowel_depth_side + 1)
             for zy in (p.wood / 2, d.side_h - p.wood / 2)
             for yf in p.dowel_yf
         ]
     if p.show_screws:
         cuts += [
-            Pos(-1, yf * d.depth, zy) * Rot(0, 90, 0)
+            Pos(-1, yf * p.depth, zy) * Rot(0, 90, 0)
             * axis_cylinder(p.screw_d / 2, p.wood + 2)
             for zy in (p.wood / 2, d.side_h - p.wood / 2)
             for yf in p.screw_yf
@@ -198,7 +198,7 @@ def side_board_steps(p: Params, d: Derived):
     joinery = joinery_cuts(p, d)
     pilots = plate_pilot_cuts(p, d) if p.wall_mount else []
 
-    board = Box(p.wood, d.depth, d.side_h, align=(MM, MM, MM))
+    board = Box(p.wood, p.depth, d.side_h, align=(MM, MM, MM))
     yield ("raw slab", board)
 
     # Back notch: rail-offset pass along the back edge, edge to edge
@@ -236,7 +236,7 @@ def deck_board_steps(p: Params, d: Derived):
     """Yield (label, shape) per construction step of one deck board,
     built in the bottom orientation (notch on the top face); the top
     board is the same piece flipped in use."""
-    board = Box(d.inner_w, d.depth, p.wood, align=(MM, MM, MM))
+    board = Box(d.inner_w, p.depth, p.wood, align=(MM, MM, MM))
     yield ("raw slab", board)
 
     # Back notch: rail-offset pass, edge to edge, on the inner face.
@@ -253,14 +253,14 @@ def deck_board_steps(p: Params, d: Derived):
     if p.show_dowels or p.show_screws:
         if p.show_dowels:
             board = board - [
-                Pos(x, yf * d.depth, p.wood / 2) * Rot(0, rot, 0)
+                Pos(x, yf * p.depth, p.wood / 2) * Rot(0, rot, 0)
                 * axis_cylinder(p.dowel_d / 2, p.dowel_depth_deck + 1)
                 for x, rot in ((-1, 90), (d.inner_w + 1, -90))
                 for yf in p.dowel_yf
             ]
         if p.show_screws:
             board = board - [
-                Pos(x, yf * d.depth, p.wood / 2) * Rot(0, rot, 0)
+                Pos(x, yf * p.depth, p.wood / 2) * Rot(0, rot, 0)
                 * axis_cylinder(p.screw_pilot_d / 2, p.screw_pilot_depth + 1)
                 for x, rot in ((-1, 90), (d.inner_w + 1, -90))
                 for yf in p.screw_yf

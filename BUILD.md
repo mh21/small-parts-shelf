@@ -14,10 +14,11 @@ dimension line has exactly one thing it can mean.
 
 ## Stock
 
-Two standard 1200 × 330 × 18 mm pine planks cover the carcass at the
-default height: nest both side boards into one plank along its length
-(rip to depth first, then crosscut, one kerf between the boards), and
-both deck boards into the other. The tower grows with rows — set your
+Two 1200 × 300 × 18 mm planks — the measured stock: 18 mm thick, 300 mm
+wide — cover the carcass at the default height: nest both side boards
+into one along its length (the stock's width is the board depth —
+crosscut only, one kerf between the boards), and both deck boards into
+the other. The tower grows with rows — set your
 row count, read the echoed board lengths, and check them against the
 plank before buying; add a plank when the sides do not nest. The
 pane is one HDF cut: a small sheet or an offcut larger than its echoed
@@ -65,7 +66,8 @@ board 2 is routed to the same pattern end-for-end and flipped
 belly-over at install (see **Board 2** below). Work from `side.svg`
 (the routed inner face) and `side-rear.svg` (the rear band).
 
-1. **Rip and crosscut** to the echoed depth and height.
+1. **Crosscut** to the echoed depth and height — the stock's width is
+   the depth; rip first only if your stock runs wider.
 2. **Back notch** — one rail-offset pass along the back edge of the
    inner face: set the rail so the bit removes exactly the echoed
    notch width from the edge, plunge to the echoed depth, and run
@@ -123,7 +125,8 @@ Both deck boards carry the same cuts; the pieces flip in use, so the
 notch lands on the bottom board's top face and the top board's bottom
 face from one setup. Work from `deck.svg`.
 
-1. **Rip and crosscut** to the echoed depth and length.
+1. **Crosscut** to the echoed depth and length — the stock's width is
+   the depth; rip first only if your stock runs wider.
 2. **Back notch** — one rail-offset pass, edge to edge, on the inner
    face.
 3. **End faces** — drill per the callouts: the dowel holes and the
@@ -200,4 +203,9 @@ face from one setup. Work from `deck.svg`.
 4. Screw the keyhole plates into the rebate.
 5. Hang the boxes: tilt each box lid-up, hook its lid rim into the
    slit mouth at the front, flatten, and push home; reverse to
-   remove.
+   remove. Seated against the pane, each box stands 6 mm proud of the
+   carcass face — the measured stock is 300 wide against the boxes'
+   306 of depth behind their fronts; `make echo` prints the exact
+   figure. The tilt entry keeps its margin over the proud front
+   below: a 20° front-down overshoot at the mouth still leaves 3 mm
+   of the 7 mm inter-box gap.
